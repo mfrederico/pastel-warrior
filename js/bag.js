@@ -40,9 +40,12 @@ Object.assign(World, {
   dropAt(i) { const o = this.itemAt(i), p = this.player; if (!o) return; this.setAt(i, null); if (i < this.SLOTS.length) this.emit('unequip', o.key, { by: 'player' }, o);
     Object.assign(o, { x: p.x, y: p.y, z: 0, vz: 0, hop: 0, gx: 0, gy: 0, spin: 0, met: true, gone: false }); const it = { key: o.key, obj: o }; this.items.push(it); Stage.add(it);
     this.emit('dropped', o.key, { by: 'player' }, o); },
-  /* selling happens in town: the smith hears `sell` and pays (its piece) */
+  /* selling happens in a town: the starting town, the City (Highcrest), or beside a smith or an armourer anywhere; the smith hears
+     `sell` and pays at its prices (its piece). Anywhere else the smith hears it too, with away 'yes', and the player is told to go to town */
+  canSell() { const p = this.player, a = this.area(); if (this.inTown() || (a && a.kind === 'city')) return true;
+    return this.town.some(t => (t.key === 'smith' || t.key === 'armourer') && Math.hypot(t.obj.x - p.x, t.obj.y - p.y) < CFG.SELL.near); },
   inTown() { const p = this.player; return Math.hypot(p.x, p.y) < CFG.WORLD.townR; },
-  sellAt(i) { const o = this.itemAt(i), smith = this.town.find(t => t.key === 'smith'); if (!o || !smith || !this.inTown()) return; this.emit('sell', 'smith', { item: o.key, price: o.price || 0, slot: i }, smith.obj); },
+  sellAt(i) { const o = this.itemAt(i), smith = this.town.find(t => t.key === 'smith'); if (!o || !smith) return; this.emit('sell', 'smith', { item: o.key, price: o.price || 0, slot: i, away: this.canSell() ? 'no' : 'yes' }, smith.obj); },
   /* food (a bag item with a heal: bread, honey bun, berry pie) is eaten from the bag screen: it hears `eat` with its slot and whether
      the player is already at full health; its piece heals and uses one up (js/pieces/group-food.js) */
   isFood(o) { return !!o && o.slot === 'bag' && +o.heal > 0; },

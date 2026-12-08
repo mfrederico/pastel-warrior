@@ -210,12 +210,12 @@ const Scenes = {
       /* the chosen item: its name, what it does, and what it would sell for */
       const o = World.itemAt(this.sel), dx = P.x + 480, smith = World.town.find(t => t.key === 'smith');
       if (o) { Draw.text(o.title || o.key, dx, P.y + 120, 26, '#6b5a86'); Render.about(o).forEach((line, j) => Draw.text(line, dx, P.y + 156 + j * 24, 17, '#7d6b99'));
-        const worth = Math.floor((o.price || 0) * (smith ? smith.obj.sell_share : 0)); Draw.text(World.inTown() ? 'The smith pays ' + worth + ' gold' : 'Sell it in town', dx, P.y + 330, 16, '#a497b8'); }
+        const worth = Math.floor((o.price || 0) * (smith ? smith.obj.sell_share : 0)); Draw.text(World.canSell() ? 'Sells for ' + worth + ' gold' : 'Sell it in a town', dx, P.y + 330, 16, '#a497b8'); }
       else Draw.text('An empty slot', dx, P.y + 120, 22, '#c2b6d6');
       /* the newest line for the player (a food's "You're full"), while it lasts, and the health food would mend */
       const m = Game.msgs.filter(x => x.t > 0).pop(); if (m) { Draw.ctx.globalAlpha = Math.min(1, m.t); Draw.text(m.text, dx, P.y + 362, 18, CFG.PAL.tell); Draw.ctx.globalAlpha = 1; }
       Draw.text('hp ' + p.hp + ' / ' + p.max_hp, dx, P.y + 300, 16, '#a497b8');
-      const worn = this.sel < S.length, can = !!o, sell = can && World.inTown(), food = World.isFood(o);
+      const worn = this.sel < S.length, can = !!o, sell = can && World.canSell(), food = World.isFood(o);
       [[food ? 'EAT' : worn ? 'TAKE OFF' : 'EQUIP', can && (food || worn || S.includes(o.slot))], ['DROP', can], ['SELL', sell]].forEach(([label, ok], j) => { const r = this.btn(j); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8', 17); });
       const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#6b5a86', 17);
       if (!Input.touch) Draw.text((food ? 'arrows choose · E or Enter eat' : 'arrows choose · E equip') + ' · X drop · V sell · I close', P.x + 36, P.y + P.h - 26, 14, '#a497b8'); },

@@ -24,13 +24,16 @@ when('smith', 'buy', function (e) {
   Events.run('PlaySound', { sound: 'buy' }, this);
 });
 
-// When the player sells an item (in town, from the bag): the item goes and the smith pays sell_share of its price. A thing with no
-// price (a quest item, such as the ogre tusk) the smith will not take.
+// When the player sells an item from the bag (anywhere in the town or the City, or beside a smith or an armourer): the item goes and
+// the smith pays sell_share of its price, told on the bag screen (the player may be far from the forge). A thing with no price (a quest
+// item, such as the ogre tusk) the smith will not take. Away from any town (away 'yes') nothing is sold: the player is told to go to town.
 when('smith', 'sell', function (e) {
-  if (e.price <= 0) { Events.run('Say', { text: 'I have no use for that.' }, this); Events.run('PlaySound', { sound: 'shoo' }, this); return; }
+  if (e.away === 'yes') { Events.run('Tell', { text: 'Go to a town to sell' }, this); Events.run('PlaySound', { sound: 'shoo' }, this); return; }
+  if (e.price <= 0) { Events.run('Tell', { text: 'The smith has no use for that.' }, this); Events.run('PlaySound', { sound: 'shoo' }, this); return; }
   Events.run('TakeItem', { slot: e.slot }, this);
-  Events.run('GiveGold', { amount: Math.floor(e.price * this.sell_share) }, this);
-  Events.run('Say', { text: 'A fair trade.' }, this);
+  const paid = Math.floor(e.price * this.sell_share);
+  Events.run('GiveGold', { amount: paid }, this);
+  Events.run('Tell', { text: 'Sold for ' + paid + ' gold. A fair trade.' }, this);
   Events.run('PlaySound', { sound: 'coin' }, this);
 });
 

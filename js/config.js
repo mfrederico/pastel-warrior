@@ -121,6 +121,8 @@ const CFG = {
   // takes and how high it goes, their fall, spin and how fast they roll to the player once inside their magnet
   // the name tag over a thing on the ground (hovered, or the one E would pick up): how high above it, its font, padding, height, corner and colours
   ITEM_TAG: { h: 34, font: 'bold 14px "Trebuchet MS", sans-serif', pad: 8, tall: 22, round: 8, ink: '#ffffff', hover: 'rgba(107,90,134,0.85)', reach: 'rgba(214,107,150,0.9)' },
+  // selling from the bag: besides anywhere in the town or the City, within near of a smith or an armourer
+  SELL: { near: 220 },
   DROP: { near: 30, far: 60, fan: 0.9, hop: 0.45, height: 40, gravity: 700, spin: 5, roll: 320 },
   // the smith's shop: what it sells, in the order shown (each a piece; its price is the smith's)
   SHOP: { stock: ['twig-sword', 'quilted-vest', 'hopper-boots'] },
@@ -381,7 +383,7 @@ const CFG = {
     map: { keys: ['Tab'], click: 'the MAP touch button' }, // the big map of the area (any key or tap closes it)
     quests: { keys: ['KeyQ'], click: 'the QUESTS button' }, // the quest log (and a click or tap on the QUESTS button)
     drop: { keys: ['KeyX', 'Delete'] }, // the inventory: drop the chosen item (or the DROP button)
-    sell: { keys: ['KeyV'] }, // the inventory, in town: sell the chosen item to the smith (or the SELL button)
+    sell: { keys: ['KeyV'] }, // the inventory, in a town or the City: sell the chosen item at the smith's prices (or the SELL button)
     pause: { keys: ['Escape', 'KeyP'] },
     confirm: { keys: ['Space', 'Enter'] }, // menus: start, continue (a tap on the button does it by touch)
     newrun: { keys: ['KeyN'] }, // the title, with a saved run: start a new run instead of continuing (or the NEW RUN button)
