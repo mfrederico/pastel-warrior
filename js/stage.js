@@ -503,7 +503,8 @@ const Stage = {
       this.box(m, 22, 5, 22, o.crown || '#ffd86b', -1, 55, 0); for (let k = -1; k <= 1; k++) for (const s of [-1, 1]) this.box(m, 4, 7, 4, o.crown || '#ffd86b', s * 9, 59, k * 8); /* a crown of points */
       const eg = this.glowMat(o.eye || '#9fe8ff', 0.95); this.box(m, 2, 4, 4, o.eye || '#9fe8ff', 9.6, 42, -4, eg); this.box(m, 2, 4, 4, o.eye || '#9fe8ff', 9.6, 42, 4, eg);
       const P = m.userData.parts; this.box(P.armR, 3, 44, 3, '#b9aed0', 0, -34, 0); this.box(P.armR, 9, 9, 9, bn, 0, -40, 0); /* the sceptre and its skull */
-      g.userData.parts = P; }
+      const held = new this.T.Group(); held.position.set(0, (o.size || 1.6) * 70, 0); body.add(held); this.box(held, 30, 6, 6, bn, 0, 0, 0); for (const e of [-1, 1]) this.box(held, 8, 10, 10, bn, e * 15, 0, 0); /* a bone he lifts over his head (shown only while he aims a throw) */
+      held.visible = false; g.userData.held = held; g.userData.parts = P; }
     else if (f.key === 'bog-frog') { /* a fat squat frog: a wide body, a pale belly, back legs folded at its sides, a broad head with two gold eyes on top, a throat sac
         that swells while it aims, and its tongue (a long pink strip, shown only while it lashes) */
       const eye = o.eye || '#ffd86b', bl = o.belly || '#e9f3bf'; this.box(body, r * 1.9, r * 0.9, r * 1.7, c, -r * 0.1, 0, 0); this.box(body, r * 1.6, r * 0.25, r * 1.4, bl, 0, 0, 0);
@@ -630,7 +631,7 @@ const Stage = {
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
         /* the ogre's slam: the club rises over its head while the ring shows, then is down in front of it for a moment */
         if (P && (f.key === 'ogre' || f.key === 'golem' || f.key === 'skeleton-king' || f.key === 'frost-troll' || f.key === 'warlord') && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
-        if (g.userData.held) { const up = o.aimT > 0; g.userData.held.visible = up; if (up) { const k = Math.min(1, (1 - o.aimT / o.aimWarn) * 3); P.armR.rotation.z = 3 * k; P.armL.rotation.z = 3 * k; } } /* the Frost Troll heaving his block of ice up over his head: about to throw */
+        if (g.userData.held) { const up = o.aimT > 0; g.userData.held.visible = up; if (up) { const k = Math.min(1, (1 - o.aimT / o.aimWarn) * 3); P.armR.rotation.z = 3 * k; P.armL.rotation.z = 3 * k; } } /* the Frost Troll heaving his block of ice, or the Skeleton King a bone, up over his head: about to throw */
         const sh = g.userData.shield; if (sh) { const k = g.userData.shieldUp += ((o.crouchT > 0 || o.lungeT > 0 ? 1 : 0) - g.userData.shieldUp) * 0.3, s = o.size || 1; /* a shield raised before a bash: from the left side up before the face (the warning), down after */
           sh.position.set((2 + 12 * k) * s, (26 + 8 * k) * s, (-15 + 13 * k) * s); sh.rotation.y = -Math.PI / 2 * k; if (P && k > 0.05) P.armL.rotation.z = 1.4 * k; B.scale.setScalar(fl); continue; }
         const low = o.crouchT > 0 ? 0.62 : 1; B.scale.set(fl * (o.crouchT > 0 ? 1.1 : 1), low * fl, fl); B.rotation.z = o.crouchT > 0 ? -0.12 : o.lungeT > 0 ? 0.1 : 0; } }
