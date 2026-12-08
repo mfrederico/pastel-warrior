@@ -75,6 +75,8 @@ Object.assign(World, {
   /* ---- the Studio's jumps ---- */
   /* ?at=pass: a good sword and armour, the north gate open, just arrived in the Pass */
   toPass() { const p = this.player; if (!p.gear.weapon || p.gear.weapon.key === 'twig-sword') p.gear.weapon = this.makeItem('ember-edge'); if (!p.gear.armour) p.gear.armour = this.makeItem('shell-mail'); this.openGate('north'); this.enterArea('frostpine'); },
+  /* the Studio's jump (and ?at=boots): in the Pass with boots on, walking north (away from the camera) over the snow drifts, to see the feet stay on top of the ground */
+  toBoots() { const p = this.player; this.toPass(); p.gear.boots = this.makeItem(CFG.BOOTS_JUMP.boots); p.target = { x: p.x, y: p.y - CFG.BOOTS_JUMP.walk }; p.useOn = null; },
   passArea() { return this.areas.find(x => x.kind === 'pass'); },
   /* ?at=icewolf: in the Pass, CFG.PASS_JUMP.stand from the ice wolf nearest the way in, facing it */
   toPassFoe(key) { this.toPass(); const a = this.passArea(), f = this.nearest(this.foes.filter(t => t.key === key), a.arrive, Infinity); if (!f) return;

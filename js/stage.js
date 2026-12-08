@@ -51,7 +51,7 @@ const Stage = {
 
   /* ---- the world as voxels ---- */
   build(Wd) {
-    if (this.root) this.scene.remove(this.root); const g = this.root = new this.T.Group(); this.scene.add(g);
+    if (this.root) this.scene.remove(this.root); const g = this.root = new this.T.Group(); this.scene.add(g); this.tops = []; /* the raised ground, for groundAt */
     const W = CFG.WORLD, P = CFG.PAL, K = Wd.KIND, c = W.cell, n = Wd.n, cells = [];
     /* the ground: one block per cell, the river's blocks sunk below the grass */
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = Wd.cells[j * n + i], p = Wd.cellAt(i, j), h = (i * 7 + j * 13 + ((i * j) % 5));
@@ -151,13 +151,13 @@ const Stage = {
     this.wave = { a, v0, n, foam: this.many(g, foam), swell: this.many(g, swell) }; this.waves(0); },
   /* the Desert (js/desert.js): its ground blocks (sand, dunes raised by their rise, baked flats a little lower with darker cracks), past its
      edges one slab; the rocks framing it, the cacti (a trunk, an arm or two, a pink flower on top) and the bones (a skull and a few ribs) */
-  buildDesert(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, D = CFG.DESERT, K = Wd.DESK, c = a.cell, cells = [], cracks = [];
+  buildDesert(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, D = CFG.DESERT, K = Wd.DESK, c = a.cell, cells = [], cracks = [], tops = this.topsOf(a);
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
       if (x < a.x0 - c * 3 || x > a.x1 + c * 3 || y < a.y0 - c * 3 || y > a.y1 + c * 3) continue; /* past its edges: the slab below */
-      if (k === K.lake || k === K.salt) { const L = CFG.LAKEBED, lake = k === K.lake, top = lake ? -L.sink : -L.sink * 0.4; cells.push([x, -W.depth, y, c, W.depth + top, c, this.pick(lake ? P.lakebed : P.salt, h)]); /* the old lakebed's clay, sunk below the sand, and the salt crust of its shore */
+      if (k === K.lake || k === K.salt) { const L = CFG.LAKEBED, lake = k === K.lake, top = lake ? -L.sink : -L.sink * 0.4; tops[j * a.n + i] = top; cells.push([x, -W.depth, y, c, W.depth + top, c, this.pick(lake ? P.lakebed : P.salt, h)]); /* the old lakebed's clay, sunk below the sand, and the salt crust of its shore */
         if (lake) cracks.push([x + (h % 5 - 2) * 5, top, y + (h % 3 - 1) * 6, (h % 2 ? c * 0.9 : 4), 1, (h % 2 ? 4 : c * 0.9), P.lakeCrack], [x - (h % 4) * 3, top, y, (h % 2 ? 4 : c * 0.6), 1, (h % 2 ? c * 0.6 : 4), P.lakeCrack]); /* the clay crazed into plates */
         continue; }
-      const top = k === K.flat ? -2 : a.rise[j * a.n + i]; cells.push([x, -W.depth, y, c, W.depth + top, c, this.pick(k === K.dune ? P.dune : k === K.flat ? P.flat : P.sand, h)]);
+      const top = k === K.flat ? -2 : a.rise[j * a.n + i]; tops[j * a.n + i] = top; cells.push([x, -W.depth, y, c, W.depth + top, c, this.pick(k === K.dune ? P.dune : k === K.flat ? P.flat : P.sand, h)]);
       if (k === K.flat && h % 3 === 0) cracks.push([x + (h % 5 - 2) * 4, -2, y, (h % 2 ? c * 0.8 : 3), 1, (h % 2 ? 3 : c * 0.8), P.crack]); }
     this.many(g, cells); this.many(g, cracks); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.sand[1], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2); /* the slab under it all, its top below the cells' bottoms (the flats and the lakebed sink below 0) */
     const rocks = []; for (const r of a.rocks) rocks.push([r.x, 0, r.y, r.r * 2, r.r * 1.2, r.r * 1.8, this.pick(P.desertRock, r.look * 7)], [r.x - r.r * 0.2, r.r * 1.2, r.y + r.r * 0.1, r.r * 1.2, r.r * 0.7, r.r, this.pick(P.desertRock, r.look * 11 + 1)]);
@@ -216,11 +216,11 @@ const Stage = {
      little raised), past its edges one slab; lily pads on the water, reeds along the pools (thin stalks with brown heads), willows (a short
      trunk under a drooping mound of leaves with strands hanging to the ground), the drowned shrine (broken mossy pillars round its
      platform, a stone altar and, until taken, the Oldguard Blade standing point-down in it) and the mist */
-  buildMarsh(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, M = CFG.MARSH, K = Wd.MARSHK, c = a.cell, cells = [], col = { [K.peat]: P.peat, [K.moss]: P.moss, [K.bog]: P.bog, [K.stone]: P.shrine };
+  buildMarsh(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, M = CFG.MARSH, K = Wd.MARSHK, c = a.cell, cells = [], tops = this.topsOf(a), col = { [K.peat]: P.peat, [K.moss]: P.moss, [K.bog]: P.bog, [K.stone]: P.shrine };
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
       if (x < a.x0 - c * 3 || x > a.x1 + c * 3 || y < a.y0 - c * 3 || y > a.y1 + c * 3) continue; /* past its edges: the slab below */
-      if (k === K.bog) { cells.push([x, -W.depth, y, c, W.depth - M.sink, c, this.pick(P.bog, h)]); if (h % 11 === 0) cells.push([x + 6, -M.sink, y - 4, 12, 0.6, 5, P.bogShine]); continue; } /* murky water sunk below the peat, a glint on it here and there */
-      cells.push([x, -W.depth, y, c - (k === K.stone ? 1 : 0), W.depth + (k === K.stone ? 3 : 0), c - (k === K.stone ? 1 : 0), this.pick(col[k], h)]); } /* flagstones a hair apart, so their joints show */
+      if (k === K.bog) { tops[j * a.n + i] = -M.sink; cells.push([x, -W.depth, y, c, W.depth - M.sink, c, this.pick(P.bog, h)]); if (h % 11 === 0) cells.push([x + 6, -M.sink, y - 4, 12, 0.6, 5, P.bogShine]); continue; } /* murky water sunk below the peat, a glint on it here and there */
+      if (k === K.stone) tops[j * a.n + i] = 3; cells.push([x, -W.depth, y, c - (k === K.stone ? 1 : 0), W.depth + (k === K.stone ? 3 : 0), c - (k === K.stone ? 1 : 0), this.pick(col[k], h)]); } /* flagstones a hair apart, so their joints show */
     this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.peat[1], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2);
     const bits = []; for (const q of a.pads) bits.push([q.x, -M.sink, q.y, q.r * 2, 1.2, q.r * 1.7, P.lilyPad]);
     for (const r of a.reeds) { const hh = 34 * r.h, n = 3 + Math.floor(r.look * 3); for (let k = 0; k < n; k++) { const dx = Math.cos(k * 2.4 + r.look * 6) * 7, dz = Math.sin(k * 2.4 + r.look * 6) * 7, kh = hh * (0.7 + 0.3 * ((k * 37) % 10) / 10);
@@ -238,12 +238,12 @@ const Stage = {
   /* the Frostpine Pass (js/pass.js): its ground blocks (deep snow rising and falling in soft drifts, the packed track a little lower, the
      ice sunk below with streaks of shine), past its edges one slab; pines (a trunk under four tiers of boughs, snow on each), snowy rocks,
      the ruined watchtower at the back of the lair, and the snow that falls round the player (snowStep) */
-  buildPass(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, S = CFG.PASS, K = Wd.PASSK, c = a.cell, cells = [];
+  buildPass(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, S = CFG.PASS, K = Wd.PASSK, c = a.cell, cells = [], tops = this.topsOf(a);
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
       if (x < a.x0 - c * 3 || x > a.x1 + c * 3 || y < a.y0 - c * 3 || y > a.y1 + c * 3) continue; /* past its edges: the slab below */
-      if (k === K.ice) { cells.push([x, -W.depth, y, c, W.depth - S.iceSink, c, this.pick(P.ice, h)]); if (h % 7 === 0) cells.push([x + 4, -S.iceSink, y - 6, 18, 0.6, 4, P.iceShine]); continue; } /* sunk a little, a streak of shine here and there */
+      if (k === K.ice) { tops[j * a.n + i] = -S.iceSink; cells.push([x, -W.depth, y, c, W.depth - S.iceSink, c, this.pick(P.ice, h)]); if (h % 7 === 0) cells.push([x + 4, -S.iceSink, y - 6, 18, 0.6, 4, P.iceShine]); continue; } /* sunk a little, a streak of shine here and there */
       const drift = k === K.snow ? S.drift * (0.5 + 0.5 * Math.sin(x * 0.006 + Math.cos(y * 0.004) * 2) * Math.cos(y * 0.005 - x * 0.002)) : 0; /* soft swells of deep snow */
-      cells.push([x, -W.depth, y, c, W.depth + drift, c, this.pick(k === K.track ? P.track : P.snow, h)]); }
+      tops[j * a.n + i] = drift; cells.push([x, -W.depth, y, c, W.depth + drift, c, this.pick(k === K.track ? P.track : P.snow, h)]); }
     this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.snow[1], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2);
     const bits = [], R = S.pineR;
     for (const t of a.pines) { const hh = 16 * t.h, col = this.pick(P.pine, t.look * 7); bits.push([t.x, 0, t.y, R * 0.8, hh, R * 0.8, P.pineWood]); /* the trunk, */
@@ -579,15 +579,25 @@ const Stage = {
     this.box(piv, L, th, wd, col, 12.75 + L / 2, -th / 2, 0, mat); this.box(piv, tip, th * 0.8, wd * 0.55, col, 12.75 + L + tip / 2, -th * 0.4, 0, mat);
     const S = CFG.STAGE.sword, reach = L + tip + 13; piv.userData.rest = L >= S.shoulderAt ? S.shoulder : -Math.min(S.restDown, Math.asin(Math.min(1, S.clear / reach)));
     fig.userData.blade = piv; fig.userData.bladeKey = w.key; return piv; },
+  /* an area's uneven ground (each cell's top above or below y 0: the Desert's dunes, flats and lakebed, the Marsh's flagstones and bog, the
+     Pass's drifts and ice), kept as its blocks are built so figures can stand on it (groundAt) */
+  topsOf(a) { const t = new Float32Array(a.n * a.m); this.tops.push({ a, t }); return t; },
+  /* how high the ground is at the plane point (x, y): the highest block top within CFG.STAGE.feet.reach of it (the feet's width), so no
+     foot sinks into a step; 0 outside the uneven areas */
+  groundAt(x, y) { let top = -Infinity; const r = CFG.STAGE.feet.reach;
+    for (const { a, t } of this.tops || []) { const c = a.cell; if (x < a.gx0 - r || y < a.gy0 - r || x > a.gx0 + a.n * c + r || y > a.gy0 + a.m * c + r) continue;
+      for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const i = Math.floor((x + dx - a.gx0) / c), j = Math.floor((y + dy - a.gy0) / c); if (i >= 0 && j >= 0 && i < a.n && j < a.m) top = Math.max(top, t[j * a.n + i]); } }
+    return top === -Infinity ? 0 : top; },
   /* the worn armour as a vest over the tunic and the worn boots on the feet, in each piece's colour; rebuilt when they change */
   wear(m, gear) { if (!gear) return; const U = m.userData, a = gear.armour, b = gear.boots, sig = (a ? a.key : '') + '|' + (b ? b.key : ''); if (U.wearSig === sig) return; U.wearSig = sig;
     for (const x of U.worn || []) x.parent.remove(x); U.worn = [];
     if (a) U.worn.push(this.box(m, 15, 14, 22, a.color || CFG.PAL.item, 0, 20, 0));
-    if (b) for (const leg of [U.parts.legL, U.parts.legR]) U.worn.push(this.box(leg, 10, 6, 10, b.color || CFG.PAL.item, 1, -16, 0)); },
+    const B = CFG.STAGE.boot; if (b) for (const leg of [U.parts.legL, U.parts.legR]) U.worn.push(this.box(leg, B.w, B.h, B.d, b.color || CFG.PAL.item, B.x, B.y, 0)); },
   /* each frame: the living things where the world has them, walking, and bushes wobbling */
   sync(Wd) { if (!this.ok || !this.root) return;
+    /* a figure stands on the ground under its feet (groundAt: a dune, a drift), its soles a hair above it, bobbing as it walks */
     const pose = (o, ob) => { if (!o) return; o.position.set(ob.x, 0, ob.y); o.rotation.y = -ob.face; const s = ob.moving ? Math.sin(ob.walk) * 0.7 : 0, P = o.userData.parts;
-      P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; o.position.y = ob.moving ? Math.abs(Math.cos(ob.walk)) * 2 : 0; };
+      P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; o.position.y = this.groundAt(ob.x, ob.y) + CFG.STAGE.feet.lift + (ob.moving ? Math.abs(Math.cos(ob.walk)) * 2 : 0); };
     pose(Wd.player.mesh, Wd.player); for (const f of Wd.folk) pose(f.mesh, f); for (const t of Wd.town) pose(t.obj.mesh, t.obj);
     /* the spear guards: a thrust winding up draws the spear back and lowers it level, the jab drives it forward with the arm out */
     for (const t of Wd.guards || []) { const o = t.obj, m = o.mesh; if (!m) continue; pose(m, o); const sp = m.userData.spear, k = o.thrustT > 0 ? 1 - o.thrustT / o.thrustWarn : 0;

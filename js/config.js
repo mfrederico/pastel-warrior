@@ -12,6 +12,12 @@ const CFG = {
     // the sword held at rest: how far down a blade tilts at most (radians), how high over the ground its tip stays (world units); a
     // blade this long or longer (a greatsword) rests on the shoulder instead, tilted up and back this much (radians)
     sword: { restDown: 1.1, clear: 26, shoulderAt: 56, shoulder: 2.1 },
+    // the feet: how far over the ground's top a figure's soles stand (so they never share its surface and flicker), and how far round
+    // its middle the ground is felt (the highest block within it is stood on: a dune, a snow drift, a flagstone)
+    feet: { lift: 1, reach: 8 },
+    // worn boots, on each leg (whose box is 8 wide and 16 long down from the hip): their size, how far forward (x) and down (y, the
+    // top of the sole below the hip) they sit; a touch wider and lower than the leg, so no face of the boot lies on a face of the leg
+    boot: { w: 11, h: 6.6, d: 10.6, x: 1, y: -16.4 },
     treeShake: { freq: 34, lean: 0.16, sway: 5 } }, // a shaken tree's canopy: how fast it sways, how far it tips (radians) and shifts sideways (world units)
   // the pastel palette every voxel is painted from (the Art direction: mint grass, lilac trunks, peach rooftops, baby-blue water)
   PAL: {
@@ -304,6 +310,7 @@ const CFG = {
     snow: 150, snowBox: [900, 420], fall: 70, sway: 18, sky: '#e8eef8', fogNear: 1450, fogFar: 3000, light: 1.5, wolves: [5, 2, 3], signOut: 0.55, signSide: 0.3 },
   // the Studio's jumps into the Pass (?at=icewolf, ?at=troll, ?at=ice): stand is how far from the foe the player starts, ice how far
   // south of a sheet of ice on the track
+  BOOTS_JUMP: { boots: 'hopper-boots', walk: 600 }, // the Studio's jump "Boots in the snow" (and ?at=boots): the boots worn, and how far north the player walks from the Pass's way in, over the drifts
   PASS_JUMP: { stand: 230, ice: 60 },
   // the North Gate (js/army.js): the field outside Highcrest's north wall where the Army of the North comes, an area of its own east of all
   // the others, level with the City, its ground CFG.AREAS.apart from theirs. name, music and mapTitle as the Seaside's; w, h its size, pad

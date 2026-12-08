@@ -41,6 +41,7 @@ const Scenes = {
       if (at === 'shrine') { Game.go('play'); World.toShrine(); return; } /* ?at=shrine: before the drowned shrine's altar */
       if (at === 'sheathe') { Game.go('play'); World.toSheathe(); return; } /* ?at=sheathe: the blade just drawn, the scabbard in the bag */
       if (at === 'marshmap') { Game.go('play'); World.toMarsh(); World.fogStep(); Game.go('map'); return; } /* ?at=marshmap: the big map in the Marsh */
+      if (at === 'boots') { Game.go('play'); World.toBoots(); return; } /* ?at=boots: walking north over the Pass's drifts in boots */
       if (at === 'pass') { Game.go('play'); World.toPass(); return; } /* ?at=pass: just arrived in the Frostpine Pass */
       if (at === 'icewolf') { Game.go('play'); World.toPassFoe('ice-wolf'); return; } /* ?at=icewolf: before the ice wolf nearest the way in */
       if (at === 'troll') { Game.go('play'); World.toTroll(); return; } /* ?at=troll: in the lair, before the Frost Troll */
@@ -441,7 +442,7 @@ Stage.ready(async () => {
     { id: 'marsh', label: 'The Sunken Marsh', go: () => { Game.go('play'); World.toMarsh(); } }, { id: 'frog', label: 'A bog frog', go: () => { Game.go('play'); World.toMarshFoe('bog-frog'); } },
     { id: 'wisp', label: "A will-o'-wisp", go: () => { Game.go('play'); World.toMarshFoe('will-o-wisp'); } }, { id: 'shrine', label: 'The drowned shrine', go: () => { Game.go('play'); World.toShrine(); } },
     { id: 'sheathe', label: 'The Oldguard Blade', go: () => { Game.go('play'); World.toSheathe(); } },
-    { id: 'pass', label: 'The Frostpine Pass', go: () => { Game.go('play'); World.toPass(); } }, { id: 'icewolf', label: 'An ice wolf', go: () => { Game.go('play'); World.toPassFoe('ice-wolf'); } },
+    { id: 'pass', label: 'The Frostpine Pass', go: () => { Game.go('play'); World.toPass(); } }, { id: 'boots', label: 'Boots in the snow', go: () => { Game.go('play'); World.toBoots(); } }, { id: 'icewolf', label: 'An ice wolf', go: () => { Game.go('play'); World.toPassFoe('ice-wolf'); } },
     { id: 'troll', label: 'The Frost Troll', go: () => { Game.go('play'); World.toTroll(); } }, { id: 'trolldrop', label: 'The War Banner', go: () => { Game.go('play'); World.toTrollDrop(); } },
     { id: 'ice', label: 'Ice on the Pass', go: () => { Game.go('play'); World.toIce(); } },
     { id: 'palaceshut', label: 'The Palace, barred', go: () => { Game.go('play'); World.toPalaceShut(); } }, { id: 'palace', label: 'The Palace guards', go: () => { Game.go('play'); World.toPalace(); } },
