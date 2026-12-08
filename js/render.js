@@ -14,12 +14,20 @@ const Render = {
     for (const f of World.foes) { const o = f.obj;
       if (o.crouchT > 0) { const L = o.lungeS * o.lungeLen, a = Stage.project(o.x, o.y), b = Stage.project(o.x + Math.cos(o.lungeA) * L, o.y + Math.sin(o.lungeA) * L);
         c.save(); c.globalAlpha = 0.5 + 0.3 * Math.sin(Game.time * 30); c.strokeStyle = '#ff7fa8'; c.lineWidth = 9; c.lineCap = 'round'; c.setLineDash([14, 12]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore(); }
+      if (o.slamT > 0) this.ring(c, o.slamX, o.slamY, o.slamR, 1 - o.slamT / o.slamWarn); /* the slam's ring: where the club will land */
       if (o.hp > 0 && o.hp < o.max_hp) { const s = Stage.project(o.x, o.y, (o.radius || 16) * 2.4 + 12), w = 36;
         Draw.roundRect(s.x - w / 2, s.y - 4, w, 7, 3, 'rgba(74,58,102,0.6)'); Draw.roundRect(s.x - w / 2 + 1, s.y - 3, (w - 2) * o.hp / o.max_hp, 5, 2, '#ff8fb1'); } }
     /* what E would do to the nearest thing in reach: a small tag over it (the piece's prompt) */
-    const near = p && World.nearestUsable(p.x, p.y, CFG.WALK.use); if (near && near.obj.prompt && !World.says.some(s => s.obj === near.obj)) { const s = Stage.project(near.obj.x, near.obj.y, 74), txt = (Input.touch ? 'USE · ' : 'E · ') + near.obj.prompt;
+    /* a "!" over a townsperson with a quest to give, a "?" over one whose quest's things are in the bag, bobbing */
+    const Q = CFG.QUEST; for (const t of World.town) { const st = World.questStage(t.obj); if (st !== 'offer' && st !== 'ready') continue;
+      const s = Stage.project(t.obj.x, t.obj.y, Q.markH + Math.sin(Game.time * 4) * Q.bob); Draw.text(st === 'offer' ? '!' : '?', s.x, s.y, Q.markSize, st === 'offer' ? Q.offer : Q.ready, 'center'); }
+    const near = p && World.nearestUsable(p.x, p.y, CFG.WALK.use); if (near && near.obj.prompt && !World.says.some(s => s.obj === near.obj)) { const st = World.questStage(near.obj), what = st === 'offer' ? near.obj.prompt_quest : st === 'ready' ? near.obj.prompt_ready : near.obj.prompt;
+      const s = Stage.project(near.obj.x, near.obj.y, 74), txt = (Input.touch ? 'USE · ' : 'E · ') + what;
       c.save(); c.font = 'bold 14px "Trebuchet MS", sans-serif'; const tw = c.measureText(txt).width + 16; Draw.roundRect(s.x - tw / 2, s.y - 22, tw, 22, 8, 'rgba(107,90,134,0.85)'); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, s.x, s.y - 10); c.restore(); }
     for (const s of World.says) this.bubble(c, s); },
+  /* a slam's warning on the ground: a ring of radius r round (x, y), its inside filling as the blow comes (k from 0 to 1) */
+  ring(c, x, y, r, k) { c.save(); c.beginPath(); for (let i = 0; i <= 32; i++) { const a = i / 32 * TAU, s = Stage.project(x + Math.cos(a) * r, y + Math.sin(a) * r); if (i) c.lineTo(s.x, s.y); else c.moveTo(s.x, s.y); }
+    c.globalAlpha = 0.18 + 0.32 * k; c.fillStyle = '#ff7fa8'; c.fill(); c.globalAlpha = 0.6 + 0.3 * Math.sin(Game.time * 24); c.strokeStyle = '#ff5f92'; c.lineWidth = 5; c.stroke(); c.restore(); },
   /* a rounded speech bubble over a thing's head, fading out at the end */
   bubble(c, s) { const at = Stage.project(s.obj.x, s.obj.y, 70), size = CFG.SAY.size; c.save(); c.font = `bold ${size}px "Trebuchet MS", sans-serif`;
     const w = c.measureText(s.text).width + 22, h = size + 14; c.globalAlpha = Math.min(1, s.t * 2);
@@ -41,7 +49,9 @@ const Render = {
       Draw.text('★ ' + (p.fame || 0), 112 * k, 74 * k, 22 * k, '#a48ad6'); /* fame: the score */
       Draw.text(p.gear.weapon ? 'Sling · ' + (p.gear.weapon.title || p.gear.weapon.key) : 'Sling · no sword', 24 * k, 104 * k, 15 * k, '#7d6b99');
       /* the BAG button: opens the inventory by mouse or touch (I on the keyboard); a click on it does not walk */
-      const b = this.bagRect(), n = p.bag.filter(Boolean).length; Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'BAG ' + n + '/' + p.bag.length, n >= p.bag.length ? '#ffc6d6' : 'rgba(255,255,255,0.85)', '#6b5a86', Math.round(16 * k)); Controls.hud = [b]; }
+      const b = this.bagRect(), n = p.bag.filter(Boolean).length; Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'BAG ' + n + '/' + p.bag.length, n >= p.bag.length ? '#ffc6d6' : 'rgba(255,255,255,0.85)', '#6b5a86', Math.round(16 * k)); Controls.hud = [b];
+      /* the quests under way, top right: what each wants and how many the bag holds */
+      World.questList().forEach((q, i) => { const y = (Input.touch ? CFG.QUEST.touchY : 0) + (34 + i * 24) * k; /* on a phone, below the kit's fullscreen and pause buttons */ Draw.text(q.title + '  ' + q.have + '/' + q.need, Game.W - 20 * k, y, 16 * k, q.have >= q.need ? CFG.QUEST.ready : '#7d6b99', 'right'); }); }
     if (!Input.touch) Draw.text('WASD or click to walk · E beg / use · Space, J or hold click: sling · L or right click: sword', 20 * k, CFG.H - 24 * k, 15 * k, '#7d6b99');
     Game.drawMsgs(20 * k, CFG.H - 120 * k, 16 * k); },
 };

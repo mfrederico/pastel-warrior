@@ -1,0 +1,52 @@
+// Quests, the Bridge Ogre and the saved run, as engine. Where each giver's quest stands (its item and count are the giver's piece
+// values: quest_item, quest_count, needs_sword), taking the quest's things out of the bag, the quests under way for the HUD; the Bridge
+// Ogre placed in the river beside the bridge, and its slam (a ring on the ground for slam_warn seconds, then the blow, sent as `slam`);
+// the run saved each time the player walks into town (and on pause), and restored by Continue on the title. What a giver says and pays
+// and what the ogre does are in their pieces (js/pieces/group-quest.js, baker.js, miller.js, ogre.js).
+Object.assign(World, {
+  quests: {}, slain: [], taken: [], wasInTown: true,
+
+  /* ---- quests ---- */
+  /* where a giver's quest stands: none (no quest), locked (not yet: the miller wants the player armed), offer (a "!" over them),
+     active, ready (its things are in the bag: a "?"), done */
+  questStage(o) { if (!o || !o.quest_item || !this.player) return 'none'; const q = this.quests[this.giverKey(o)];
+    if (q === 'done') return 'done'; if (q === 'active') return this.countItem(o.quest_item) >= o.quest_count ? 'ready' : 'active';
+    return o.needs_sword && !this.player.gear.weapon ? 'locked' : 'offer'; },
+  giverKey(o) { const t = this.town.find(t => t.obj === o); return t ? t.key : null; },
+  /* how many of an item the bag holds, stacks counted */
+  countItem(key) { let n = 0; for (const x of this.player.bag) if (x && x.key === key) n += x.count || 1; return n; },
+  /* the TakeItems function: n of an item leave the bag (from its stacks, first slot first) */
+  takeItems(key, n) { const bag = this.player.bag; for (let i = 0; i < bag.length && n > 0; i++) { const x = bag[i]; if (!x || x.key !== key) continue;
+      const k = Math.min(n, x.count || 1); x.count = (x.count || 1) - k; n -= k; if (x.count <= 0) bag[i] = null; } },
+  /* the StartQuest and FinishQuest functions: the giver's quest is under way / done (done sends `quest-done` to the giver for its reward) */
+  startQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k]) return; this.quests[k] = 'active'; this.save(); },
+  finishQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k] === 'done') return; this.quests[k] = 'done'; this.emit('quest-done', k, { quest: k }, o); this.save(); },
+  /* the quests under way, for the HUD: its title, how many of its things the bag holds and how many it wants */
+  questList() { const out = []; for (const t of this.town) if (this.quests[t.key] === 'active') { const o = t.obj; out.push({ title: o.quest_title || t.key, have: Math.min(o.quest_count, this.countItem(o.quest_item)), need: o.quest_count }); } return out; },
+
+  /* ---- the Bridge Ogre: wades in the river just below the bridge, on the town's half of the water ---- */
+  genLair() { if (this.slain.includes('ogre')) return; const L = CFG.LAIR, b = this.bridge, y = b.y + b.w / 2 + L.below, x = this.riverX(y) - this.river.side * CFG.WORLD.riverW * L.toBank;
+    this.spawnFoe('ogre', x, y, { x, y }); },
+  /* the Studio's jump (and ?at=ogre): the player, with a sword, on the bank beside the ogre's lair */
+  toLair() { const o = this.foes.find(f => f.key === 'ogre'), p = this.player; if (!o) return; if (!p.gear.weapon) this.giveItem('twig-sword');
+    p.x = o.obj.home.x - this.river.side * (CFG.WORLD.riverW * 0.5 + CFG.LAIR.stand); p.y = o.obj.home.y; p.face = Math.atan2(o.obj.y - p.y, o.obj.x - p.x); Stage.focus.x = p.x; Stage.focus.y = p.y; },
+  /* the Slam function: the foe stops, a ring of `radius` shows on the ground `ahead` of it for `warn` seconds, then the blow lands */
+  slam(o, radius, warn, ahead) { if (o.slamT > 0 || o.knockT > 0) return false; o.slamT = warn; o.slamWarn = warn; o.slamR = radius; o.slamX = o.x + Math.cos(o.face) * ahead; o.slamY = o.y + Math.sin(o.face) * ahead; return true; },
+  /* a step of a slam winding up: when the warning runs out the foe hears `slam`, with hit yes when the player is inside the ring */
+  stepSlam(f, dt) { const o = f.obj, p = this.player; o.slamT -= dt; o.face = Math.atan2(o.slamY - o.y, o.slamX - o.x) || o.face;
+    if (o.slamT > 0) return; o.slamT = 0; o.slamAfter = CFG.FOE.slamAfter; const hit = Math.hypot(p.x - o.slamX, p.y - o.slamY) < o.slamR + p.radius;
+    Stage.burst(o.slamX, o.slamY, CFG.PAL.path[0], CFG.FOE.slamDust); this.emit('slam', f.key, { hit: hit ? 'yes' : 'no' }, o); },
+
+  /* ---- the saved run: walking into town saves it; Continue on the title brings it back ---- */
+  /* each step: the moment the player walks into town the run is saved */
+  watchTown() { const inT = this.inTown(); if (inT && !this.wasInTown && this.save()) Game.msg('Run saved', CFG.QUEST.saved); this.wasInTown = inT; },
+  save() { const p = this.player; if (!p || p.hp <= 0 || typeof Save === 'undefined') return false; const it = o => o ? { key: o.key, count: o.count || 1 } : null;
+    return Save.write({ seed: this.seed, gold: p.gold || 0, fame: p.fame || 0, hp: p.hp, gear: Object.fromEntries(this.SLOTS.map(s => [s, it(p.gear[s])])), bag: p.bag.map(it),
+      quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice() }); },
+  /* the saved run's player: gold, fame, health, the bag and the worn gear (each item a fresh copy of its piece) */
+  applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
+    p.gold = d.gold || 0; p.fame = d.fame || 0; p.hp = U.clamp(d.hp || p.max_hp, 0.5, p.max_hp); Game.score = p.fame;
+    for (const s of this.SLOTS) p.gear[s] = make(d.gear && d.gear[s]); (d.bag || []).slice(0, p.bag.length).forEach((s, i) => { p.bag[i] = make(s); }); },
+  /* Continue: the same world from the saved seed, with the saved quests, the bosses slain and the lost gear already found */
+  restore(d) { this.reset(d.seed, d); },
+});

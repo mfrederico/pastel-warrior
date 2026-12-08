@@ -23,16 +23,18 @@
     },
     "baker": {
       "name": "The baker",
-      "about": "The baker: stands at the bakery door in a tall white hat; kind, so a beg often gets a coin (later gives the gel quest)",
+      "about": "The baker: stands at the bakery door in a tall white hat; kind, so a beg often gets a coin; gives the gel quest (bring 5 gels)",
       "groups": [
-        "folk"
+        "folk",
+        "quest"
       ]
     },
     "miller": {
       "name": "The miller",
-      "about": "The miller: flour-dusted and grumpy at the mill house door, worried about the thing under the bridge (later gives the ogre quest)",
+      "about": "The miller: flour-dusted and grumpy at the mill house door; once you carry a sword, gives the ogre quest (bring the Bridge Ogre's tusk)",
       "groups": [
-        "folk"
+        "folk",
+        "quest"
       ]
     },
     "elder": {
@@ -225,6 +227,30 @@
       "groups": [
         "pickup"
       ]
+    },
+    "ogre": {
+      "name": "Bridge Ogre",
+      "about": "Bridge Ogre: a big rose-grey ogre with a club wading under the bridge; slow, it slams, and a ring on the ground shows where a beat before; drops the ogre tusk and gold",
+      "groups": [
+        "enemy",
+        "boss"
+      ]
+    },
+    "ogre-tusk": {
+      "name": "Ogre tusk",
+      "about": "Ogre tusk: a curved ivory tusk the Bridge Ogre drops; the miller's quest item, takes a bag slot, cannot be sold",
+      "groups": [
+        "item",
+        "quest-item",
+        "pickup"
+      ]
+    },
+    "screen:title": {
+      "name": "The title",
+      "about": "The title: PLAY, or CONTINUE the saved run and NEW RUN when there is one, and the sound switch",
+      "groups": [
+        "ui"
+      ]
     }
   },
   "events": {
@@ -243,7 +269,7 @@
     },
     "use": {
       "say": "it is used",
-      "about": "the player pressed use (E) beside it, or clicked it and walked up to it",
+      "about": "the player pressed use (E) beside it, or clicked it and walked up to it (a townsperson with a quest gives it or takes it in; otherwise a beg)",
       "fields": {
         "by": {
           "about": "who used it",
@@ -287,7 +313,8 @@
             "arrow",
             "slime",
             "thornwolf",
-            "goblin"
+            "goblin",
+            "ogre"
           ]
         }
       }
@@ -340,7 +367,8 @@
             "player",
             "slime",
             "thornwolf",
-            "goblin"
+            "goblin",
+            "ogre"
           ]
         }
       }
@@ -457,7 +485,8 @@
             "gel",
             "leafsteel",
             "ember-shard",
-            "moonstone"
+            "moonstone",
+            "ogre-tusk"
           ]
         }
       }
@@ -479,7 +508,8 @@
             "gel",
             "leafsteel",
             "ember-shard",
-            "moonstone"
+            "moonstone",
+            "ogre-tusk"
           ]
         },
         "price": {
@@ -515,6 +545,32 @@
         "dist": {
           "kind": "number",
           "about": "how far the player is (a foe's timer)"
+        }
+      }
+    },
+    "quest-done": {
+      "say": "its quest is done",
+      "about": "the player handed in what its quest wanted (the giver pays its reward)",
+      "fields": {
+        "quest": {
+          "about": "whose quest",
+          "values": [
+            "baker",
+            "miller"
+          ]
+        }
+      }
+    },
+    "slam": {
+      "say": "its slam lands",
+      "about": "its club came down at the end of the slam's warning ring",
+      "fields": {
+        "hit": {
+          "about": "yes when the player was still inside the ring",
+          "values": [
+            "yes",
+            "no"
+          ]
         }
       }
     }
@@ -559,7 +615,8 @@
             "leafsteel",
             "ember-shard",
             "moonstone",
-            "berry"
+            "berry",
+            "ogre-tusk"
           ]
         },
         "count": {
@@ -736,6 +793,48 @@
           "default": ""
         }
       }
+    },
+    "StartQuest": {
+      "about": "its quest is under way (the HUD lists it; its \"!\" goes)"
+    },
+    "FinishQuest": {
+      "about": "its quest is done: it hears quest-done, and the run is saved"
+    },
+    "TakeItems": {
+      "about": "that many of an item leave the player's bag (handed in)",
+      "params": {
+        "item": {
+          "default": "gel",
+          "values": [
+            "gel",
+            "ogre-tusk",
+            "leafsteel",
+            "ember-shard",
+            "moonstone"
+          ]
+        },
+        "count": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    },
+    "Slam": {
+      "about": "it stops and raises its club; a ring shows on the ground for warn seconds, then the club comes down (it hears slam)",
+      "params": {
+        "radius": {
+          "kind": "number",
+          "default": 95
+        },
+        "warn": {
+          "kind": "number",
+          "default": 0.9
+        },
+        "ahead": {
+          "kind": "number",
+          "default": 45
+        }
+      }
     }
   },
   "state": {
@@ -766,6 +865,17 @@
     "player.fame": {
       "about": "the fame the player has earned this run (the score)",
       "kind": "number"
+    },
+    "self.quest": {
+      "about": "where its quest stands: none, locked (it wants you armed), offer, active, ready (the things are in the bag), done",
+      "values": [
+        "none",
+        "locked",
+        "offer",
+        "active",
+        "ready",
+        "done"
+      ]
     }
   },
   "targets": {

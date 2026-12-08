@@ -26,7 +26,7 @@ Object.assign(World, {
   /* a new item for the player (bought, a reward); with no room the player hears `full` */
   giveItem(key) { const o = this.makeItem(key), where = this.stow(o); if (!where) this.emit('full', 'player', { item: key }, this.player); return where; },
   /* a thing on the ground goes into the bag; with no room it stays where it lies and the player hears `full` */
-  takeUp(o) { const where = this.stow(o); if (!where) { this.emit('full', 'player', { item: o.key }, this.player); return; } o.gone = true; this.emit('stowed', o.key, { where }, o); },
+  takeUp(o) { const where = this.stow(o); if (!where) { this.emit('full', 'player', { item: o.key }, this.player); return; } o.gone = true; if (o.loot !== undefined && !this.taken.includes(o.loot)) this.taken.push(o.loot); this.emit('stowed', o.key, { where }, o); },
 
   /* ---- what the inventory screen does to slot i ---- */
   /* a bag item is worn (what was worn in its slot goes to the bag in its place); a worn item goes back to the bag */
@@ -64,5 +64,6 @@ Object.assign(World, {
   genLoot() { const W = CFG.WORLD, L = CFG.LOOT, h = W.size / 2 - W.cell * W.border;
     for (let k = 0; k < L.count; k++) for (let t = 0; t < W.tries; t++) { const x = Rng.rand(-h, h), y = Rng.rand(-h, h);
       if (Math.hypot(x, y) < L.minDist || !this.free(x, y, W.treeGap)) continue;
-      const o = this.makeItem(Rng.pick(L.lost)); Object.assign(o, { x, y, z: 0, vz: 0, hop: 0, gx: 0, gy: 0, spin: Rng.rand(0, TAU), met: false }); this.items.push({ key: o.key, obj: o }); break; } },
+      const o = this.makeItem(Rng.pick(L.lost)); Object.assign(o, { x, y, z: 0, vz: 0, hop: 0, gx: 0, gy: 0, spin: Rng.rand(0, TAU), met: false, loot: k });
+      if (!this.taken.includes(k)) this.items.push({ key: o.key, obj: o }); break; } }, /* lost gear already found in a saved run stays found (its place is still drawn, so the world is the same) */
 });

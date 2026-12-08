@@ -11,19 +11,19 @@ const World = {
   KIND: Object.fromEntries(['grass', 'path', 'plaza', 'water'].map((k, i) => [k, i])), // what each ground cell is (cells holds one number per cell)
 
   /* ---- a run: a new seed builds a new world around the same central town ---- */
-  reset(seed) {
-    const W = CFG.WORLD; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
+  reset(seed, keep) { /* keep: a saved run being continued (js/quests.js): its quests, bosses slain, lost gear found and player */
+    const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
     this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.bushes = []; this.trees = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
     this.player = { x: 0, y: W.plazaR * 0.5, face: Math.PI / 2, walk: 0, moving: false, target: null, useOn: null, touching: null, reload: 0, dashT: 0, swingT: 0, swingFace: 0, swingHalf: 0 };
-    this.emit('spawn', 'player', {}, this.player); this.newBag();
+    this.emit('spawn', 'player', {}, this.player); this.newBag(); if (keep) this.applySave(keep);
     /* the townsfolk with a trade: each stands in front of their own house's door, facing the square */
     this.TOWNSFOLK.forEach((key, i) => { const h = this.houses[i % this.houses.length], r = W.houseRing - W.houseW / 2 - W.folkStand;
       const o = { x: Math.cos(h.a) * r, y: Math.sin(h.a) * r, face: h.a + Math.PI, home: h.a + Math.PI, walk: 0, moving: false }; this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); });
     for (let i = 0; i < W.folk; i++) { const a = Rng.rand(0, TAU), f = { x: Math.cos(a) * W.folkRoam * 0.5, y: Math.sin(a) * W.folkRoam * 0.5, face: a, walk: 0, moving: false, goal: null, wait: Rng.rand(0, W.folkWait), look: i % CFG.PAL.folk.length };
       this.folk.push(f); this.emit('spawn', 'passerby', {}, f); }
-    this.genLoot(); this.genCamps(); this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
+    this.genLoot(); this.genCamps(); this.genLair(); this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
     if (typeof Stage !== 'undefined' && Stage.ok) Stage.build(this);
   },
   emit(ev, key, facts, obj) { if (typeof Events !== 'undefined') Events.emit(ev, key, facts, obj); },
@@ -88,16 +88,16 @@ const World = {
     for (let j = by - 1; j <= by + 1; j++) for (let i = bx - 1; i <= bx + 1; i++) { const L = this.buckets.get(i + ',' + j); if (L) for (const s of L) if (fn(s) === false) return; } },
   near(x, y, gap) { let hit = false; this.eachNear(x, y, s => { if (Math.hypot(s.x - x, s.y - y) < gap + (s.kind === 'tree' ? 0 : s.r)) { hit = true; return false; } }); return hit; },
   /* a mover of radius r goes by (dx, dy): blocked by water, pushed out of solids, kept on the map */
-  move(o, dx, dy, r) { const h = CFG.WORLD.size / 2 - r;
-    if (!this.wet(o.x + dx, o.y)) o.x += dx; if (!this.wet(o.x, o.y + dy)) o.y += dy;
-    this.eachNear(o.x, o.y, s => { const ddx = o.x - s.x, ddy = o.y - s.y, d = Math.hypot(ddx, ddy), m = s.r + r; if (d < m && d > 0) { const nx = o.x + ddx / d * (m - d), ny = o.y + ddy / d * (m - d); if (!this.wet(nx, ny)) { o.x = nx; o.y = ny; } } });
+  move(o, dx, dy, r) { const h = CFG.WORLD.size / 2 - r; /* a wader (the Bridge Ogre: its piece's wades) walks in the river too */
+    if (o.wades || !this.wet(o.x + dx, o.y)) o.x += dx; if (o.wades || !this.wet(o.x, o.y + dy)) o.y += dy;
+    this.eachNear(o.x, o.y, s => { const ddx = o.x - s.x, ddy = o.y - s.y, d = Math.hypot(ddx, ddy), m = s.r + r; if (d < m && d > 0) { const nx = o.x + ddx / d * (m - d), ny = o.y + ddy / d * (m - d); if (o.wades || !this.wet(nx, ny)) { o.x = nx; o.y = ny; } } });
     o.x = U.clamp(o.x, -h, h); o.y = U.clamp(o.y, -h, h); },
 
   /* ---- a step of play ---- */
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
     this.updatePlayer(dt); this.updateFoes(dt); for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
-    this.updateItems(dt); this.updateShots(dt); this.updateGear(dt);
+    this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
     this.fadeSays(dt);
     const p = this.player, k = U.damp(CFG.STAGE.cam.follow, dt); Stage.focus.x += (p.x - Stage.focus.x) * k; Stage.focus.y += (p.y - Stage.focus.y) * k; },
@@ -196,10 +196,16 @@ const World = {
   bot(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botAim = null;
     /* a look in the bag now and then (the bag screen's own bot wears what it finds there, then closes it) */
     if (this.botBag <= 0) { this.botBag = B.bagEvery; Input.tapKey('KeyI'); return; }
+    /* inside a slam's ring on the ground: walk straight out of it, away from its centre */
+    const ring = this.foes.find(f => f.obj.slamT > 0 && Math.hypot(p.x - f.obj.slamX, p.y - f.obj.slamY) < f.obj.slamR + p.radius * B.ringPad);
+    if (ring) { const o = ring.obj, a = Math.atan2(p.y - o.slamY, p.x - o.slamX) || 0, r = o.slamR + p.radius * B.ringOut; p.target = { x: o.slamX + Math.cos(a) * r, y: o.slamY + Math.sin(a) * r }; p.useOn = null; return; }
     const room = this.bagFree() > 0, coin = this.nearest(this.items.filter(it => it.key === 'coin' || room), p, B.coinSeek); if (coin) { p.target = { x: coin.obj.x, y: coin.obj.y }; p.useOn = null; return; }
     /* the smith: for the sword first, then for whatever in the stock the bot can afford and has not got */
     const smith = this.town.find(t => t.key === 'smith'), want = CFG.SHOP.stock.find(k => !this.owns(k) && p.gold >= Events.values(k).price);
     if (smith && want && (!p.gear.weapon || room)) { if (p.useOn !== smith) { p.target = { x: smith.obj.x, y: smith.obj.y }; p.useOn = smith; } return; }
+    /* a giver with a quest to give ("!") or one whose things are in the bag ("?"): walk to them and talk (handing in walks back to town) */
+    const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready'; });
+    if (giver) { if (p.useOn !== giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; } return; }
     if (!p.gear.weapon) { if (p.useOn) return; /* on the way to someone: let the walk finish and the use happen */
       const folk = this.town.filter(t => t.key !== 'smith').concat(this.folk.map(f => ({ key: 'passerby', obj: f }))), ready = folk.filter(t => this.t >= (this.botBeg.get(t.obj) || 0));
       const who = this.nearest(ready.length ? ready : folk, p, Infinity); if (who) { this.botBeg.set(who.obj, this.t + B.begWait); p.target = { x: who.obj.x, y: who.obj.y }; p.useOn = who; } return; }
@@ -235,7 +241,7 @@ const World = {
     /* a pebble (or any thing that struck something) deals a hit to what it struck */
     Events.action('Damage', (ctx, a) => { const t = ctx.target.struck; if (!t) return; if (t.key === 'player') this.harm(+a.amount || 1, ctx.key || 'arrow'); else this.hitThing(t, +a.amount || 1, ctx.key || 'pebble'); });
     /* the run ends: the fame earned is the score, kept as the best when it beats it */
-    Events.action('EndRun', () => { Game.score = Math.max(0, (this.player && this.player.fame) || 0); Game.setBest(); Game.go('gameover'); });
+    Events.action('EndRun', () => { if (typeof Save !== 'undefined') Save.clear(); /* the run is lost: no Continue */ Game.score = Math.max(0, (this.player && this.player.fame) || 0); Game.setBest(); Game.go('gameover'); });
     /* the foes' functions (js/foes.js): hurt the player, be knocked back, lunge, shoot */
     Events.action('Harm', (ctx, a) => this.harm(+a.amount || 1, ctx.key || 'harm'));
     Events.action('Knock', (ctx, a) => this.knock(ctx.target, +a.force || 0));
@@ -252,6 +258,12 @@ const World = {
     Events.state('player.armour', () => this.player && this.player.gear ? this.armourNow() : 0);
     Events.state('player.fame', () => this.player ? this.player.fame || 0 : 0);
     Events.state('game.time', () => this.t);
+    /* quests and the ogre's slam (js/quests.js) */
+    Events.action('StartQuest', (ctx) => this.startQuest(ctx.target));
+    Events.action('FinishQuest', (ctx) => this.finishQuest(ctx.target));
+    Events.action('TakeItems', (ctx, a) => this.takeItems(String(a.item), Math.max(1, Math.round(+a.count || 1))));
+    Events.action('Slam', (ctx, a) => this.slam(ctx.target, +a.radius, +a.warn, +a.ahead || 0));
+    Events.state('self.quest', (t) => this.questStage(t));
     Events.target('player', () => this.player ? [{ key: 'player', obj: this.player }] : []);
     Events.target('nearby', (ctx, a) => this.things().filter(t => t.obj !== ctx.target && Math.hypot(t.obj.x - ctx.x, t.obj.y - ctx.y) < a.radius));
   },

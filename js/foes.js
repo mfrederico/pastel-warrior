@@ -16,7 +16,7 @@ Object.assign(World, {
       break; } },
   /* a foe comes to be: its piece gives its values and hp on `spawn` */
   spawnFoe(key, x, y, camp) { const o = { x, y, face: Rng.rand(0, TAU), home: { x: camp.x, y: camp.y }, walk: 0, moving: false, z: 0, state: 'idle', thinkT: Rng.rand(0, 1), n: 0,
-      hopT: Rng.rand(0, 1), hopLeft: 0, hopA: 0, crouchT: 0, lungeT: 0, lungeA: 0, knockT: 0, kx: 0, ky: 0, flashT: 0, goal: null, wait: Rng.rand(0, CFG.FOE.rest), spin: Rng.next() < 0.5 ? 1 : -1, touching: false };
+      hopT: Rng.rand(0, 1), slamT: 0, slamAfter: 0, hopLeft: 0, hopA: 0, crouchT: 0, lungeT: 0, lungeA: 0, knockT: 0, kx: 0, ky: 0, flashT: 0, goal: null, wait: Rng.rand(0, CFG.FOE.rest), spin: Rng.next() < 0.5 ? 1 : -1, touching: false };
     this.emit('spawn', key, {}, o); const f = { key, obj: o }; this.foes.push(f); return f; },
   isFoe(key) { return this.foes.some(f => f.key === key); },
   /* a hit on something the player can strike: a foe flashes and turns on the player; its piece decides what the hit does */
@@ -26,15 +26,17 @@ Object.assign(World, {
 
   /* ---- a step of every foe ---- */
   updateFoes(dt) { const p = this.player; p.safeT = Math.max(0, (p.safeT || 0) - dt);
-    for (let i = this.foes.length - 1; i >= 0; i--) { const f = this.foes[i]; if (!f.obj.gone) this.updateFoe(f, dt); if (f.obj.gone) { Stage.remove(f); this.foes.splice(i, 1); } } },
+    for (let i = this.foes.length - 1; i >= 0; i--) { const f = this.foes[i]; if (!f.obj.gone) this.updateFoe(f, dt); if (f.obj.gone) { if (f.obj.unique && f.obj.hp <= 0) this.slain.push(f.key); /* a one-off foe (the ogre) stays slain in the saved run */ Stage.remove(f); this.foes.splice(i, 1); } } },
   updateFoe(f, dt) { const o = f.obj, p = this.player, F = CFG.FOE, W = CFG.WORLD; o.flashT = Math.max(0, o.flashT - dt);
-    const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(o.x - o.home.x, o.y - o.home.y), inTown = Math.hypot(p.x, p.y) < W.townR, busy = o.crouchT > 0 || o.lungeT > 0;
+    const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(o.x - o.home.x, o.y - o.home.y), inTown = Math.hypot(p.x, p.y) < W.townR, busy = o.crouchT > 0 || o.lungeT > 0 || o.slamT > 0;
     /* who it is after: it notices the player within its sight, gives up when the player gets away, hides in town or it strays too far, then goes home */
     if (o.state === 'idle' && d < o.sight && !inTown) o.state = 'chase';
-    else if (o.state === 'chase' && !busy && (d > o.sight * F.lose || far > CFG.CAMPS.leash || inTown)) o.state = 'home';
+    else if (o.state === 'chase' && !busy && (d > o.sight * F.lose || far > (o.leash || CFG.CAMPS.leash) || inTown)) o.state = 'home';
     else if (o.state === 'home' && far < F.homeNear) o.state = 'idle';
     let vx = 0, vy = 0; const lunging = o.lungeT > 0; /* (a lunge that starts this step has not moved yet) */ const toward = (x, y, sp) => { const ax = x - o.x, ay = y - o.y, l = Math.hypot(ax, ay) || 1; vx = ax / l * sp; vy = ay / l * sp; };
     if (o.knockT > 0) { o.knockT -= dt; vx = o.kx; vy = o.ky; }
+    else if (o.slamT > 0) this.stepSlam(f, dt); /* winding up a slam (js/quests.js): it stands still, the ring shows */
+    else if (o.slamAfter > 0) o.slamAfter -= dt; /* the club down after the blow: a moment to hit back */
     else if (o.brain === 'hop') { /* bursts: a hop every hop_time, toward the player when hunting */
       o.hopT -= dt; if (o.hopT <= 0) { o.hopT = o.hop_time; o.hopLeft = o.hop_len;
         o.hopA = o.state === 'chase' ? Math.atan2(dy, dx) + U.rand(-0.3, 0.3) : o.state === 'home' ? Math.atan2(o.home.y - o.y, o.home.x - o.x) : U.rand(0, TAU); }
@@ -57,6 +59,7 @@ Object.assign(World, {
     if (o.state !== 'chase' && o.brain !== 'hop' && (vx || vy) && o.knockT <= 0) o.face = Math.atan2(vy, vx); /* strolling or going home: it looks where it walks */
     const was = { x: o.x, y: o.y }; if (vx || vy) this.move(o, vx * dt, vy * dt, o.radius);
     const td = Math.hypot(o.x, o.y), keep = W.townR + F.townPad; if (td < keep) { o.x = o.x / (td || 1) * keep; o.y = o.y / (td || 1) * keep; } /* no foe enters town */
+    if (o.wades) o.z = this.wet(o.x, o.y) ? -CFG.WORLD.waterDrop : 0; /* a wader stands down in the water */
     const moved = Math.hypot(o.x - was.x, o.y - was.y); o.moving = moved > 0.01; o.walk += moved / (o.radius || 10);
     if (lunging && o.lungeT > 0 && moved < o.lungeS * dt * CFG.WALK.stuck) o.lungeT = 0; /* a lunge into a tree stops there */
     if (o.goal && moved < o.speed * F.stroll * dt * CFG.WALK.stuck) { o.goal = null; o.wait = F.rest; }

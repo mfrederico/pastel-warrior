@@ -104,6 +104,10 @@ const Stage = {
     else if (f.key === 'goblin') { const m = this.figure(body, { tunic: o.hood || '#ffc6a5', legs: o.legs || '#b7a3c9', hat: o.hood || '#ffc6a5', skin: o.skin || '#c6e8a8' }); m.scale.setScalar(0.85);
       this.box(m, 3, 30, 3, o.bow || '#d6a87c', 14, 18, -16); this.box(m, 2, 26, 2, '#ffffff', 12, 20, -16); /* the bow, strung */
       g.userData.parts = m.userData.parts; }
+    else if (f.key === 'ogre') { const m = this.figure(body, { tunic: c, legs: o.legs || '#a99aae', hat: o.hair || '#8f7a96', skin: o.skin || '#e9c6cf' }); m.scale.setScalar(o.size || 2);
+      this.box(m, 15, 8, 22, c, 0, 0, 0); /* a broad belly over the belt */ this.box(m, 2, 6, 2, o.tusk || '#fffaf0', 10, 36, -5); this.box(m, 2, 6, 2, o.tusk || '#fffaf0', 10, 36, 5); /* two tusks jutting up */
+      this.box(m.userData.parts.armR, 9, 22, 9, o.club || '#b48a6a', 0, -36, 0); this.box(m.userData.parts.armR, 4, 6, 4, '#8f7a96', 0, -18, 0); /* the club in its right fist */
+      g.userData.parts = m.userData.parts; }
     else { this.box(body, r * 2, r * 1.5, r * 2, c, 0, 0, 0); this.box(body, r * 1.3, r * 0.5, r * 1.3, o.shine || '#d8f8e2', -r * 0.1, r * 1.5, 0); /* a wobbling cube with a shine on top */
       this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, -r * 0.4); this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, r * 0.4); }
     g.position.set(o.x, 0, o.y); return g; },
@@ -128,6 +132,7 @@ const Stage = {
     if (t.key === 'arrow') { this.box(o, 26, 2, 2, t.obj.color || '#d6a87c', 0, -1, 0); this.box(o, 5, 4, 4, '#ffffff', -12, -2, 0); this.box(o, 4, 3, 3, '#8f86a6', 14, -1.5, 0); } /* a shaft, white fletching, a grey tip, along +x */
     else if (t.obj.shape === 'berry') { this.box(o, r * 1.6, r * 1.6, r * 1.6, t.obj.color || P.berry, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.5, '#9fdcb0', 0, r * 1.6, 0); }
     else if (t.obj.shape === 'gem') { this.box(o, r * 1.2, r * 1.8, r * 1.2, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 0.6, r * 0.6, r * 0.6, '#ffffff', r * 0.2, r * 1.2, r * 0.2); }
+    else if (t.obj.shape === 'tusk') { const c = t.obj.color || '#fff4e0'; this.box(o, r * 1.8, r * 0.7, r * 0.7, c, 0, 0, 0); this.box(o, r * 0.7, r * 1.2, r * 0.7, c, r * 0.9, r * 0.5, 0); this.box(o, r * 0.6, r * 0.6, r * 0.8, '#e8c9a8', -r * 1.1, 0, 0); } /* a curved ivory tusk, its root darker */
     else if (t.obj.shape === 'blob') { this.box(o, r * 1.8, r * 1.1, r * 1.8, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 1.0, r * 0.5, r * 1.0, t.obj.color || P.item, 0, r * 1.1, 0); }
     else if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
     else if (t.obj.slot) { const c = t.obj.color || P.item; /* a piece of gear on the ground: a little parcel of its colour with a white glint */
@@ -163,6 +168,8 @@ const Stage = {
       g.position.set(o.x, o.z || 0, o.y); g.rotation.y = -o.face;
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
+        /* the ogre's slam: the club rises over its head while the ring shows, then is down in front of it for a moment */
+        if (P && f.key === 'ogre' && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
         const low = o.crouchT > 0 ? 0.62 : 1; B.scale.set(fl * (o.crouchT > 0 ? 1.1 : 1), low * fl, fl); B.rotation.z = o.crouchT > 0 ? -0.12 : o.lungeT > 0 ? 0.1 : 0; } }
     for (const b of Wd.bushes) if (b.mesh) { const w = b.wob > 0 ? Math.sin(b.wob * 40) * b.wob * 0.6 : 0; b.mesh.rotation.z = w * 0.4; b.mesh.rotation.x = w * 0.3; b.mesh.scale.y = 1 + Math.abs(w) * 0.3; } },
   /* draws the scene from the fixed isometric camera, looking at focus */

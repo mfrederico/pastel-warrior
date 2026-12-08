@@ -50,7 +50,7 @@ const CFG = {
   // the player's walk: how near a clicked spot counts as reached, and how near a thing must be to use it with E (world units)
   WALK: { reachIn: 0.7, arrive: 10, use: 70, pick: 2.2, stuck: 0.2, turn: 5, holdFire: 0.25, doubleTap: 0.28, tapMin: 0.5, tapSame: 0.7 }, // reachIn: how far into the sword's reach a click on a foe walks before it swings (a share of the reach); doubleTap: the most seconds between two taps of a direction that make a dash (Dash Boots); tapMin: how far the stick or keys must push to count as a tap; tapSame: how alike the two taps' directions must be (cosine); turn: how fast the townsfolk turn to face you; holdFire: how long the left mouse button is held before it starts slinging (a quick click walks); pick: how many of a thing's radii a click may land from it and still pick it; stuck: a walker that covers less than this share of its step gives up the walk
   // the autopilot (soak tests): how long it walks toward each waypoint before picking another, and how near counts as reached
-  BOT: { leg: 7, near: 40, useEvery: 0.8, coinSeek: 260, begWait: 10, slingAt: 300, bushTime: 2.5, bagEvery: 12, fightSeek: 2400, dodge: 260, stuck: 1.5, stuckMove: 24, skip: 8 }, // fightSeek: how far it goes for a foe; dodge: how near a crouching wolf before it steps aside; stuck: how often (seconds) it checks it is getting somewhere, stuckMove how far it must have gone, skip how long (seconds) it then leaves that target alone; coinSeek: how far it goes for a coin; begWait: how long before it asks the same person again; slingAt: how near a bush before it slings at it; bushTime: how long it swings at one bush; bagEvery: how often it opens the bag
+  BOT: { leg: 7, near: 40, useEvery: 0.8, coinSeek: 260, begWait: 10, slingAt: 300, bushTime: 2.5, bagEvery: 12, fightSeek: 2400, dodge: 260, stuck: 1.5, stuckMove: 24, skip: 8, ringPad: 2, ringOut: 3 }, // ringPad: how many of its radii outside a slam ring still counts as in it, ringOut how far past the ring it walks to; fightSeek: how far it goes for a foe; dodge: how near a crouching wolf before it steps aside; stuck: how often (seconds) it checks it is getting somewhere, stuckMove how far it must have gone, skip how long (seconds) it then leaves that target alone; coinSeek: how far it goes for a coin; begWait: how long before it asks the same person again; slingAt: how near a bush before it slings at it; bushTime: how long it swings at one bush; bagEvery: how often it opens the bag
   // coins and other pickups popping out of a thing: how far they hop (near to far), the spread of their fan (radians), how long a hop
   // takes and how high it goes, their fall, spin and how fast they roll to the player once inside their magnet
   DROP: { near: 30, far: 60, fan: 0.9, hop: 0.45, height: 40, gravity: 700, spin: 5, roll: 320 },
@@ -70,8 +70,15 @@ const CFG = {
   // must get before it gives up; homeNear is how near its camp counts as back home; stroll is the share of its speed it ambles at,
   // rest the longest it stands about (seconds); townPad keeps foes this far outside the town; knock is how long a knock-back lasts
   // (seconds); hopH is how high a slime's hop goes; flee is how much faster an archer runs away than it walks; strafe is the share
-  // of its speed it sidesteps at; flash is how long a hit foe flashes (seconds); hurtBlink is how fast the hurt player blinks
-  FOE: { lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18 },
+  // of its speed it sidesteps at; flash is how long a hit foe flashes (seconds); hurtBlink is how fast the hurt player blinks; slamAfter is
+  // how long (seconds) a slam's blow holds the club down before the foe moves again; slamDust is how many cubes of dust it throws up
+  // the Bridge Ogre's lair: how far downstream of the bridge it stands in the river, and how far from the river's middle toward the
+  // town's bank (a share of the river's width), so it can be reached from the bank and the bridge
+  LAIR: { below: 40, toBank: 0.25, stand: 90 }, // stand: how far up the bank the Studio's jump to the ogre puts the player
+  // quests and the saved run: the "!" (a quest to give) and "?" (ready to hand in) over a giver's head, how high (world units) and how
+  // big they are drawn, how fast they bob; the colour of the "Run saved" message
+  QUEST: { markH: 96, markSize: 40, bob: 4, offer: '#ffcf4a', ready: '#7fd6a0', saved: '#8fcfa8', touchY: 80 }, // touchY: how far down (canvas units) the HUD's quest list moves on a touch screen, below the corner buttons
+  FOE: { lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14 },
   // the bindings: game code asks for an action, never a key. keys: keyboard codes; mouse: 0 left, 2 right; click: what a click
   // or tap does. Left click on the ground walks there (click to move); left click on a thing fires at it or uses it; right click attacks.
   CONTROLS: {
@@ -85,6 +92,7 @@ const CFG = {
     sell: { keys: ['KeyV'] }, // the inventory, in town: sell the chosen item to the smith (or the SELL button)
     pause: { keys: ['Escape', 'KeyP'] },
     confirm: { keys: ['Space', 'Enter'] }, // menus: start, continue (a tap on the button does it by touch)
+    newrun: { keys: ['KeyN'] }, // the title, with a saved run: start a new run instead of continuing (or the NEW RUN button)
     sound: { keys: ['KeyM'] }, // the title's sound switch
   },
 };

@@ -4,31 +4,41 @@
 /* the phone's play buttons (FIRE, HIT, USE) show only in play: on a menu they would sit over its buttons and catch their taps */
 const playButtons = on => { for (const b of TOUCH.buttons) if (['fire', 'attack', 'use'].includes(b.id)) b.hidden = !on; };
 const Scenes = {
+  // the title: PLAY; with a saved run, CONTINUE (confirm: Space / Enter, or a tap) and NEW RUN (N, or a tap) instead; the sound switch
   title: {
-    t: 0, enter() { this.t = 0; playButtons(false); if (!World.player) World.reset(); },
-    update(dt) { this.t += dt; World.t += dt;
-      if (Controls.once('confirm') || Input.tapped(this.playRect())) Game.go('play');
+    t: 0, enter() { this.t = 0; playButtons(false); Save.load(); if (!World.player) World.reset(); },
+    update(dt) { this.t += dt; World.t += dt; const saved = Save.has();
+      if (new URLSearchParams(location.search).get('at') === 'ogre') { Game.go('play'); return; } /* ?at=ogre goes straight to the ogre (screenshots) */
+      if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
+      if ((saved ? Controls.once('newrun') : Controls.once('confirm')) || Input.tapped(this.playRect())) { Game.go('play'); return; }
       if (Controls.once('sound') || Input.tapped(this.soundRect())) Settings.toggleSound(); },
-    playRect() { return { x: Game.W / 2 - 120, y: CFG.H / 2 + 60, w: 240, h: 60 }; },
-    soundRect() { return { x: Game.W / 2 - 90, y: CFG.H / 2 + 140, w: 180, h: 40 }; },
+    contRect() { return { x: Game.W / 2 - 120, y: CFG.H / 2 + 60, w: 240, h: 60 }; },
+    playRect() { return Save.has() ? { x: Game.W / 2 - 100, y: CFG.H / 2 + 134, w: 200, h: 44 } : { x: Game.W / 2 - 120, y: CFG.H / 2 + 60, w: 240, h: 60 }; },
+    soundRect() { return { x: Game.W / 2 - 90, y: CFG.H / 2 + (Save.has() ? 196 : 140), w: 180, h: 40 }; },
     draw(c) {
       Render.stage(c); c.fillStyle = 'rgba(255,240,250,0.35)'; c.fillRect(0, 0, Game.W, CFG.H);
       Draw.text('PASTEL WARRIOR', Game.W / 2, CFG.H / 2 - 70, 72, '#ff9fc4', 'center');
       Draw.text('From beggar to hero of Puddlebrook', Game.W / 2, CFG.H / 2 - 10, 22, '#7d6b99', 'center');
       if (Game.best > 0) Draw.text('Best fame ' + Game.best, Game.W / 2, CFG.H / 2 + 30, 18, '#a48ad6', 'center');
-      const r = this.playRect(); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, 'PLAY', '#c9b6ff', '#4a3a66');
+      const r = this.playRect(), d = Save.data;
+      if (d) { const cr = this.contRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CONTINUE', '#c9b6ff', '#4a3a66');
+        Draw.text('★ ' + (d.fame || 0) + '  ·  ' + (d.gold || 0) + ' gold  ·  saved ' + Save.when(), Game.W / 2, cr.y + cr.h + 22, 15, '#7d6b99', 'center');
+        Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, 'NEW RUN', 'rgba(255,255,255,0.8)', '#6b5a86', 17); }
+      else Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, 'PLAY', '#c9b6ff', '#4a3a66');
       const s = this.soundRect(); Draw.button(s.x + s.w / 2, s.y + s.h / 2, s.w, s.h, Settings.data.sound ? 'SOUND ON' : 'SOUND OFF', 'rgba(255,255,255,0.7)', '#6b5a86', 15);
     },
     bot(dt) { if (this.t > 0.5) Input.tapKey('Space'); },
   },
   play: {
-    enter() { Game.score = 0; Game.msgs = []; playButtons(true); World.reset(); },
+    /* a new run (its old save is gone), or the saved run continued: the same world from its seed, with its gold, bag, gear and quests */
+    enter(a) { Game.score = 0; Game.msgs = []; playButtons(true); if (a && a.save) World.restore(a.save); else { Save.clear(); World.reset(); }
+      if (new URLSearchParams(location.search).get('at') === 'ogre') World.toLair(); }, /* ?at=ogre: straight to the Bridge Ogre (screenshots) */
     update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } if (Controls.once('bag') || Input.tapped(Render.bagRect())) { Game.go('bag'); return; } World.update(dt); },
     draw(c) { Render.world(c); Render.hud(c); },
     bot(dt) { World.bot(dt); },
   },
   paused: {
-    enter() { playButtons(false); },
+    enter() { playButtons(false); World.save(); }, /* pausing saves the run too */
     update(dt) { if (Controls.once('pause') || Controls.once('confirm') || Input.taps.length) Game.go('play_resume'); },
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('PAUSED', Game.W / 2, CFG.H / 2, 56, '#fff', 'center'); },
     bot(dt) { Input.tapKey('KeyP'); },
@@ -138,4 +148,10 @@ Stage.ready(async () => {
   TOUCH.buttons.push({ id: 'use', code: 'KeyE', rx: 220, y: 650, r: 40, label: 'USE' }, { id: 'attack', code: 'KeyL', rx: 150, y: 545, r: 40, label: 'HIT' });
   Game.boot({ id: 'pastel-warrior', title: 'pastel warrior', W: CFG.W, H: CFG.H, WMIN: CFG.W_MIN, WMAX: CFG.W_MAX, scenes: Scenes, start: 'title' });
   Controls.init(Game.canvas);
+  /* the Studio's jumps: the screens, and the Bridge Ogre's lair with a sword in hand */
+  window.forgeScenes = [{ id: 'title', label: 'Title', go: () => Game.go('title') }, { id: 'play', label: 'New run', go: () => Game.go('play') },
+    { id: 'ogre', label: 'The Bridge Ogre', go: () => { Game.go('play'); World.toLair(); } }, { id: 'shop', label: "The smith's shop", go: () => { Game.go('play'); Game.go('shop'); } },
+    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
+  /* the Studio's play: continue the saved run when there is one, else start a new one */
+  window.forgePlay = () => { if (Game.state !== 'title') return null; if (Save.load()) { Game.go('play', { save: Save.data }); return 'Continued the saved run.'; } Game.go('play'); return 'Started a new run.'; };
 });

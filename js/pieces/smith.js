@@ -22,8 +22,10 @@ when('smith', 'buy', function (e) {
   Events.run('PlaySound', { sound: 'buy' }, this);
 });
 
-// When the player sells an item (in town, from the bag): the item goes and the smith pays sell_share of its price.
+// When the player sells an item (in town, from the bag): the item goes and the smith pays sell_share of its price. A thing with no
+// price (a quest item, such as the ogre tusk) the smith will not take.
 when('smith', 'sell', function (e) {
+  if (e.price <= 0) { Events.run('Say', { text: 'I have no use for that.' }, this); Events.run('PlaySound', { sound: 'shoo' }, this); return; }
   Events.run('TakeItem', { slot: e.slot }, this);
   Events.run('GiveGold', { amount: Math.floor(e.price * this.sell_share) }, this);
   Events.run('Say', { text: 'A fair trade.' }, this);
