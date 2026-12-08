@@ -89,9 +89,9 @@ const Render = {
   wrap(s, w, size) { const c = Draw.ctx, out = []; let line = ''; c.font = `bold ${size}px ${Draw.FONT}`;
     for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (line && c.measureText(t).width > w) { out.push(line); line = word; } else line = t; }
     if (line) out.push(line); return out; },
-  /* one line of text kept inside w: drawn as it is when it fits, else squeezed sideways about x until it does */
+  /* one line of panel text (Draw.ink: no outline, for the light panels of the bag and other screens) kept inside w: drawn as it is when it fits, else squeezed sideways about x until it does */
   textW(s, x, y, w, size, color, align) { const c = Draw.ctx; c.font = `bold ${size}px ${Draw.FONT}`; const tw = c.measureText(s).width;
-    if (tw <= w) { Draw.text(s, x, y, size, color, align); return; } c.save(); c.translate(x, y); c.scale(w / tw, 1); Draw.text(s, 0, 0, size, color, align); c.restore(); },
+    if (tw <= w) { Draw.ink(s, x, y, size, color, align); return; } c.save(); c.translate(x, y); c.scale(w / tw, 1); Draw.ink(s, 0, 0, size, color, align); c.restore(); },
   /* text kept inside a box (x, y the top left, or the top middle when align is 'center'; w wide, h tall): the paragraphs wrapped to
      w, shrinking a point at a time from size toward min until every line fits in w and all of them in h (a line is 1.25 × size tall).
      What still does not fit at min is cut and its last line ends in "…". Returns the height it used, so text below can follow it */

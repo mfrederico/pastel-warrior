@@ -145,24 +145,24 @@ const Scenes = {
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H);
       const p = World.player, cx = Game.W / 2, cy = CFG.H / 2, forge = this.tab === 'forge';
       Draw.roundRect(cx - 330, cy - 270, 660, 490, 22, 'rgba(255,248,252,0.96)', 'rgba(107,90,134,0.5)', 3);
-      Draw.text(this.obj.shop_title || 'THE SHOP', cx, cy - 222, 30, '#ff9fc4', 'center');
-      if (this.forges()) ['SHOP', 'FORGE'].forEach((label, j) => { const r = this.tabRect(j), on = (j === 1) === forge; Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, on ? '#ffc6dc' : 'rgba(255,255,255,0.8)', on ? '#4a3a66' : '#a497b8', 17); });
+      Draw.ink(this.obj.shop_title || 'THE SHOP', cx, cy - 222, 30, '#c2406f', 'center');
+      if (this.forges()) ['SHOP', 'FORGE'].forEach((label, j) => { const r = this.tabRect(j), on = (j === 1) === forge; Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, on ? '#ffc6dc' : 'rgba(255,255,255,0.8)', on ? '#4a3a66' : '#5e4f78', 17); });
       this.list().forEach((k, i) => { const r = this.card(i), v = Events.values(k), on = i === this.sel, own = this.owned(k), rc = forge && World.recipe(k);
         Draw.roundRect(r.x, r.y, r.w, r.h, 14, on ? '#f1e8ff' : '#ffffff', on ? '#b49ae6' : 'rgba(107,90,134,0.25)', on ? 4 : 2);
         Draw.roundRect(r.x + r.w / 2 - 22, r.y + 14, 44, 44, 8, v.color || CFG.PAL.item);
-        Draw.text(v.title || k, r.x + r.w / 2, r.y + 80, 18, '#6b5a86', 'center');
-        Render.about(v).slice(0, 2).forEach((line, j) => Draw.text(line, r.x + r.w / 2, r.y + 102 + j * 17, 13, '#7d6b99', 'center'));
+        Draw.ink(v.title || k, r.x + r.w / 2, r.y + 80, 18, '#33264d', 'center');
+        Render.about(v).slice(0, 2).forEach((line, j) => Draw.ink(line, r.x + r.w / 2, r.y + 102 + j * 17, 13, '#463862', 'center'));
         /* a recipe: each element it needs, how many the bag holds of it (green when there are enough) */
         if (rc) Object.keys(rc.needs).forEach((e, j) => { const have = World.countItem(e), need = rc.needs[e];
-          Draw.text((Events.values(e).title || e) + ' ' + Math.min(have, need) + '/' + need, r.x + r.w / 2, r.y + 142 + j * 17, 14, have >= need ? '#5fb987' : '#c58aa6', 'center'); });
+          Draw.ink((Events.values(e).title || e) + ' ' + Math.min(have, need) + '/' + need, r.x + r.w / 2, r.y + 142 + j * 17, 14, have >= need ? '#2a6b44' : '#9a3c64', 'center'); });
         const py = r.y + r.h - 10;
-        if (own) Draw.text('OWNED', r.x + r.w / 2, py, 17, '#a497b8', 'center');
-        else { Draw.circle(r.x + r.w / 2 - 18, py - 7, 8, CFG.PAL.coin, CFG.PAL.coinEdge, 2); Draw.text(String(this.price(k)), r.x + r.w / 2 - 4, py, 20, '#c99a2e'); } });
-      Draw.text('You have ' + (p.gold || 0) + ' gold · bag ' + World.bagFree() + ' free', cx, cy + 120, 17, '#7d6b99', 'center');
+        if (own) Draw.ink('OWNED', r.x + r.w / 2, py, 17, '#5e4f78', 'center');
+        else { Draw.circle(r.x + r.w / 2 - 18, py - 7, 8, CFG.PAL.coin, CFG.PAL.coinEdge, 2); Draw.ink(String(this.price(k)), r.x + r.w / 2 - 4, py, 20, '#7f5a0c'); } });
+      Draw.ink('You have ' + (p.gold || 0) + ' gold · bag ' + World.bagFree() + ' free', cx, cy + 120, 17, '#463862', 'center');
       const b = this.buyRect(), ok = this.ready(), l = this.leaveRect();
-      Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, forge ? 'FORGE' : 'BUY', ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8');
-      Draw.button(l.x + l.w / 2, l.y + l.h / 2, l.w, l.h, 'LEAVE', 'rgba(255,255,255,0.9)', '#6b5a86');
-      if (!Input.touch) Draw.text((this.forges() ? 'up / down: shop or forge · ' : '') + 'left / right choose · Space ' + (forge ? 'forge' : 'buy') + ' · E leave', cx, cy + 204, 13, '#a497b8', 'center'); },
+      Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, forge ? 'FORGE' : 'BUY', ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#5e4f78');
+      Draw.button(l.x + l.w / 2, l.y + l.h / 2, l.w, l.h, 'LEAVE', 'rgba(255,255,255,0.9)', '#33264d');
+      if (!Input.touch) Draw.ink((this.forges() ? 'up / down: shop or forge · ' : '') + 'left / right choose · Space ' + (forge ? 'forge' : 'buy') + ' · E leave', cx, cy + 204, 13, '#5e4f78', 'center'); },
     /* the autopilot forges the first sword it can (on the FORGE tab), else buys the first thing it can afford and does not own; at the
        bakery it buys the dearest food it can afford, once; then it leaves */
     bot(dt) { if (this.t < 0.6) return; const fr = this.forges() && World.player.gear.weapon && World.canForge(), gold = World.player.gold || 0, stock = this.list('buy');
@@ -197,36 +197,36 @@ const Scenes = {
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.5)'; c.fillRect(0, 0, Game.W, CFG.H);
       const P = this.panel(), p = World.player, S = World.SLOTS, n = this.count();
       Draw.roundRect(P.x, P.y, P.w, P.h, 24, 'rgba(255,248,252,0.97)', 'rgba(107,90,134,0.5)', 3);
-      Draw.text('YOUR BAG', P.x + 36, P.y + 52, 30, '#ff9fc4');
+      Draw.ink('YOUR BAG', P.x + 36, P.y + 52, 30, '#c2406f');
       /* the character: level and experience by the heading, each attribute and its first effect in the strip under the bag */
-      const nx = CFG.XP.levels[(p.level || 1) - 1]; Draw.text('lv ' + (p.level || 1) + ' · ' + (p.xp || 0) + (nx ? ' / ' + nx : '') + ' xp', P.x + 230, P.y + 50, 18, '#8f6ad6');
+      const nx = CFG.XP.levels[(p.level || 1) - 1]; Draw.ink('lv ' + (p.level || 1) + ' · ' + (p.xp || 0) + (nx ? ' / ' + nx : '') + ' xp', P.x + 230, P.y + 50, 18, '#5b36a8');
       World.ATTRS.forEach((k, i) => { const r = this.chip(i), n = World.attrNow(k); Draw.roundRect(r.x, r.y, r.w, r.h, 10, '#f4eefc', 'rgba(107,90,134,0.2)', 2);
-        Draw.text(k.slice(0, 3).toUpperCase() + ' ' + n, r.x + r.w / 2, r.y + 20, 16, '#6b5a86', 'center'); Render.textW(World.attrLines(k, n)[0], r.x + r.w / 2, r.y + 38, r.w - 8, 10, '#a497b8', 'center'); });
-      Draw.text('WORN', P.x + 36, P.y + 80, 18, '#a497b8'); Draw.text('BAG · ' + World.bagFree() + ' free of ' + p.bag.length, P.x + 36, P.y + 214, 18, '#a497b8');
+        Draw.ink(k.slice(0, 3).toUpperCase() + ' ' + n, r.x + r.w / 2, r.y + 20, 16, '#33264d', 'center'); Render.textW(World.attrLines(k, n)[0], r.x + r.w / 2, r.y + 38, r.w - 8, 10, '#5e4f78', 'center'); });
+      Draw.ink('WORN', P.x + 36, P.y + 80, 18, '#5e4f78'); Draw.ink('BAG · ' + World.bagFree() + ' free of ' + p.bag.length, P.x + 36, P.y + 214, 18, '#5e4f78');
       for (let i = 0; i < n; i++) { const r = this.cell(i), o = World.itemAt(i), on = i === this.sel;
-        Draw.roundRect(r.x, r.y, r.w, r.h, 12, i < S.length ? '#f4eefc' : '#ffffff', on ? '#ff9fc4' : 'rgba(107,90,134,0.25)', on ? 5 : 2);
+        Draw.roundRect(r.x, r.y, r.w, r.h, 12, i < S.length ? '#f4eefc' : '#ffffff', on ? '#c2406f' : 'rgba(107,90,134,0.25)', on ? 5 : 2);
         /* the item's swatch and its name under it, inside the slot: a name that needs two lines ("Ring of the Dead King") gets a
            smaller swatch and the room under it, wrapping and shrinking to fit (Render.textBox) */
         if (o) { const name = o.title || o.key, two = Render.wrap(name, r.w - 12, 13).length > 1, sw = two ? 32 : 40;
           Draw.roundRect(r.x + r.w / 2 - sw / 2, r.y + (two ? 8 : 14), sw, sw, 8, o.color || CFG.PAL.item);
-          Render.textBox([name], r.x + r.w / 2, r.y + (two ? 44 : 66), r.w - 12, two ? 40 : 20, 13, 9, '#6b5a86', 'center');
-          if (o.count > 1) Draw.text('x' + o.count, r.x + r.w - 8, r.y + 24, 16, '#6b5a86', 'right'); } /* a stack (gel, elements): how many */
-        else if (i < S.length) Draw.text(S[i], r.x + r.w / 2, r.y + r.h / 2 + 6, 17, '#c2b6d6', 'center'); }
+          Render.textBox([name], r.x + r.w / 2, r.y + (two ? 44 : 66), r.w - 12, two ? 40 : 20, 13, 9, '#33264d', 'center');
+          if (o.count > 1) Draw.ink('x' + o.count, r.x + r.w - 8, r.y + 24, 16, '#33264d', 'right'); } /* a stack (gel, elements): how many */
+        else if (i < S.length) Draw.ink(S[i], r.x + r.w / 2, r.y + r.h / 2 + 6, 17, '#6f6290', 'center'); }
       /* the chosen item: its name, what it does, and what it would sell for */
       /* the details column runs from dx to the panel's right edge less its margin; the name (up to two lines) and what the item does
          (down to the hp line) wrap and shrink to stay in it */
       const o = World.itemAt(this.sel), dx = P.x + 480, dw = P.x + P.w - 36 - dx, smith = World.town.find(t => t.key === 'smith');
-      if (o) { const th = Render.textBox([o.title || o.key], dx, P.y + 100, dw, 66, 26, 15, '#6b5a86');
-        Render.textBox(Render.about(o), dx, P.y + 104 + th, dw, P.y + 288 - (P.y + 104 + th), 17, 12, '#7d6b99');
-        const worth = Math.floor((o.price || 0) * (smith ? smith.obj.sell_share : 0)); Draw.text(World.canSell() ? 'Sells for ' + worth + ' gold' : 'Sell it in a town', dx, P.y + 330, 16, '#a497b8'); }
-      else Draw.text('An empty slot', dx, P.y + 120, 22, '#c2b6d6');
+      if (o) { const th = Render.textBox([o.title || o.key], dx, P.y + 100, dw, 66, 26, 15, '#33264d');
+        Render.textBox(Render.about(o), dx, P.y + 104 + th, dw, P.y + 288 - (P.y + 104 + th), 17, 12, '#463862');
+        const worth = Math.floor((o.price || 0) * (smith ? smith.obj.sell_share : 0)); Draw.ink(World.canSell() ? 'Sells for ' + worth + ' gold' : 'Sell it in a town', dx, P.y + 330, 16, '#5e4f78'); }
+      else Draw.ink('An empty slot', dx, P.y + 120, 22, '#6f6290');
       /* the newest line for the player (a food's "You're full"), while it lasts, and the health food would mend */
-      const m = Game.msgs.filter(x => x.t > 0).pop(); if (m) { Draw.ctx.globalAlpha = Math.min(1, m.t); Render.textBox([m.text], dx, P.y + 346, dw, 56, 18, 12, CFG.PAL.tell); Draw.ctx.globalAlpha = 1; }
-      Draw.text('hp ' + p.hp + ' / ' + p.max_hp, dx, P.y + 300, 16, '#a497b8');
+      const m = Game.msgs.filter(x => x.t > 0).pop(); if (m) { Draw.ctx.globalAlpha = Math.min(1, m.t); Render.textBox([m.text], dx, P.y + 346, dw, 56, 18, 12, CFG.PAL.tellInk); Draw.ctx.globalAlpha = 1; }
+      Draw.ink('hp ' + p.hp + ' / ' + p.max_hp, dx, P.y + 300, 16, '#5e4f78');
       const worn = this.sel < S.length, can = !!o, sell = can && World.canSell(), food = World.isFood(o);
-      [[food ? 'EAT' : worn ? 'TAKE OFF' : 'EQUIP', can && (food || worn || S.includes(o.slot))], ['DROP', can], ['SELL', sell]].forEach(([label, ok], j) => { const r = this.btn(j); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8', 17); });
-      const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#6b5a86', 17);
-      if (!Input.touch) Draw.text((food ? 'arrows choose · E or Enter eat' : 'arrows choose · E equip') + ' · X drop · V sell · I close', P.x + 36, P.y + P.h - 26, 14, '#a497b8'); },
+      [[food ? 'EAT' : worn ? 'TAKE OFF' : 'EQUIP', can && (food || worn || S.includes(o.slot))], ['DROP', can], ['SELL', sell]].forEach(([label, ok], j) => { const r = this.btn(j); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#5e4f78', 17); });
+      const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#33264d', 17);
+      if (!Input.touch) Draw.ink((food ? 'arrows choose · E or Enter eat' : 'arrows choose · E equip') + ' · X drop · V sell · I close', P.x + 36, P.y + P.h - 26, 14, '#5e4f78'); },
     /* the autopilot eats when its health is low and it carries food (CFG.BOT.eatAt), else wears the first thing in the bag that can
        be worn, then closes the bag */
     bot(dt) { if (this.t < 0.5) return; const S = World.SLOTS, p = World.player, i = p.bag.findIndex(o => o && S.includes(o.slot)), f = World.botFood();
@@ -251,17 +251,17 @@ const Scenes = {
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.5)'; c.fillRect(0, 0, Game.W, CFG.H);
       const P = this.panel(), p = World.player, ready = this.t >= CFG.ATTR.wait;
       Draw.roundRect(P.x, P.y, P.w, P.h, 24, 'rgba(255,248,252,0.97)', 'rgba(107,90,134,0.5)', 3);
-      Draw.text('LEVEL ' + p.level + '!', P.x + P.w / 2, P.y + 58, 40, '#ff9fc4', 'center');
-      Draw.text('Choose what to raise · ' + p.points + (p.points > 1 ? ' points' : ' point') + ' to spend · max hp now ' + p.max_hp, P.x + P.w / 2, P.y + 92, 17, '#7d6b99', 'center');
+      Draw.ink('LEVEL ' + p.level + '!', P.x + P.w / 2, P.y + 58, 40, '#c2406f', 'center');
+      Draw.ink('Choose what to raise · ' + p.points + (p.points > 1 ? ' points' : ' point') + ' to spend · max hp now ' + p.max_hp, P.x + P.w / 2, P.y + 92, 17, '#463862', 'center');
       World.ATTRS.forEach((k, i) => { const r = this.card(i), on = i === this.sel, n = World.attrNow(k), now = World.attrLines(k, n), next = World.attrLines(k, n + 1);
         Draw.roundRect(r.x, r.y, r.w, r.h, 14, on ? '#f1e8ff' : '#ffffff', on ? '#b49ae6' : 'rgba(107,90,134,0.25)', on ? 4 : 2);
-        Draw.text(k.toUpperCase(), r.x + r.w / 2, r.y + 36, 19, '#6b5a86', 'center');
-        Draw.text(n + '  →  ' + (n + 1), r.x + r.w / 2, r.y + 84, 34, on ? '#8f6ad6' : '#a497b8', 'center');
-        now.forEach((line, j) => Draw.text(line, r.x + r.w / 2, r.y + 120 + j * 20, 13, '#a497b8', 'center'));
-        Draw.text('then', r.x + r.w / 2, r.y + 172, 12, '#c2b6d6', 'center');
-        next.forEach((line, j) => Draw.text(line, r.x + r.w / 2, r.y + 194 + j * 20, 14, '#4f9a6c', 'center')); });
-      const b = this.raiseRect(); Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'RAISE ' + World.ATTRS[this.sel].toUpperCase(), ready ? '#c9b6ff' : '#e4dcef', ready ? '#4a3a66' : '#a497b8', 17);
-      if (!Input.touch) Draw.text('left / right choose · Space, Enter or E raise', P.x + P.w / 2, P.y + P.h - 18, 14, '#a497b8', 'center'); },
+        Draw.ink(k.toUpperCase(), r.x + r.w / 2, r.y + 36, 19, '#33264d', 'center');
+        Draw.ink(n + '  →  ' + (n + 1), r.x + r.w / 2, r.y + 84, 34, on ? '#5b36a8' : '#5e4f78', 'center');
+        now.forEach((line, j) => Draw.ink(line, r.x + r.w / 2, r.y + 120 + j * 20, 13, '#5e4f78', 'center'));
+        Draw.ink('then', r.x + r.w / 2, r.y + 172, 12, '#6f6290', 'center');
+        next.forEach((line, j) => Draw.ink(line, r.x + r.w / 2, r.y + 194 + j * 20, 14, '#2a6b44', 'center')); });
+      const b = this.raiseRect(); Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'RAISE ' + World.ATTRS[this.sel].toUpperCase(), ready ? '#c9b6ff' : '#e4dcef', ready ? '#4a3a66' : '#5e4f78', 17);
+      if (!Input.touch) Draw.ink('left / right choose · Space, Enter or E raise', P.x + P.w / 2, P.y + P.h - 18, 14, '#5e4f78', 'center'); },
     /* the autopilot raises its lowest attribute (the first of equals, strength first), then goes back to play */
     bot(dt) { if (this.t < CFG.ATTR.wait + 0.2) return; const A = World.ATTRS; this.sel = A.reduce((b, k, i) => World.attr(k) < World.attr(A[b]) ? i : b, 0); Input.tapKey('Space'); },
   },
@@ -292,28 +292,28 @@ const Scenes = {
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.5)'; c.fillRect(0, 0, Game.W, CFG.H);
       const P = this.panel(), L = World.questLog(), top = this.top;
       Draw.roundRect(P.x, P.y, P.w, P.h, 24, 'rgba(255,248,252,0.97)', 'rgba(107,90,134,0.5)', 3);
-      Draw.text('QUEST LOG', P.x + 36, P.y + 52, 30, '#ff9fc4');
-      Draw.text('UNDER WAY · ' + L.active.length, P.x + 36, P.y + 90, 18, '#a497b8'); Draw.text('DONE · ' + L.done.length, P.x + 532, P.y + 90, 18, '#a497b8');
+      Draw.ink('QUEST LOG', P.x + 36, P.y + 52, 30, '#c2406f');
+      Draw.ink('UNDER WAY · ' + L.active.length, P.x + 36, P.y + 90, 18, '#5e4f78'); Draw.ink('DONE · ' + L.done.length, P.x + 532, P.y + 90, 18, '#5e4f78');
       /* the quests under way: title, giver and want, the bar of how many the bag holds, the reward */
       L.active.slice(this.from(L.active, this.fits()), this.from(L.active, this.fits()) + this.fits()).forEach((q, i) => { const r = this.row(i), col = q.ready ? CFG.QUEST.ready : '#c9b6ff';
         Draw.roundRect(r.x, r.y, r.w, r.h, 12, '#ffffff', q.ready ? CFG.QUEST.ready : 'rgba(107,90,134,0.25)', q.ready ? 4 : 2);
-        Draw.text(q.title, r.x + 16, r.y + 28, 20, '#6b5a86');
-        Draw.text('for the ' + q.giver + ' · bring ' + q.need + ' ' + String(q.want).toLowerCase(), r.x + 16, r.y + 52, 15, '#7d6b99');
+        Draw.ink(q.title, r.x + 16, r.y + 28, 20, '#33264d');
+        Draw.ink('for the ' + q.giver + ' · bring ' + q.need + ' ' + String(q.want).toLowerCase(), r.x + 16, r.y + 52, 15, '#463862');
         const bx = r.x + 16, by = r.y + 64, bw = r.w - 150; Draw.roundRect(bx, by, bw, 10, 5, '#efe8f8'); if (q.have > 0) Draw.roundRect(bx, by, Math.max(10, bw * q.have / q.need), 10, 5, col);
-        Draw.text(q.have + ' / ' + q.need, bx + bw + 12, by + 10, 15, q.ready ? '#4f9a6c' : '#7d6b99');
-        Draw.text((q.gold ? q.gold + ' gold · ' : '') + '★ ' + q.fame, r.x + r.w - 16, r.y + 28, 16, '#c99a2e', 'right');
-        if (q.ready) Draw.text('Hand it in!', r.x + r.w - 16, r.y + 52, 15, '#4f9a6c', 'right'); });
-      if (!L.active.length) { Draw.text('No quest under way.', P.x + 36, P.y + 134, 20, '#c2b6d6'); Draw.text('Townsfolk with a ! over their head have one for you.', P.x + 36, P.y + 162, 16, '#a497b8'); }
+        Draw.ink(q.have + ' / ' + q.need, bx + bw + 12, by + 10, 15, q.ready ? '#2a6b44' : '#463862');
+        Draw.ink((q.gold ? q.gold + ' gold · ' : '') + '★ ' + q.fame, r.x + r.w - 16, r.y + 28, 16, '#7f5a0c', 'right');
+        if (q.ready) Draw.ink('Hand it in!', r.x + r.w - 16, r.y + 52, 15, '#2a6b44', 'right'); });
+      if (!L.active.length) { Draw.ink('No quest under way.', P.x + 36, P.y + 134, 20, '#6f6290'); Draw.ink('Townsfolk with a ! over their head have one for you.', P.x + 36, P.y + 162, 16, '#5e4f78'); }
       /* the quests done: a tick, the title, the fame it brought */
       L.done.slice(this.from(L.done, this.doneFits()), this.from(L.done, this.doneFits()) + this.doneFits()).forEach((q, i) => { const r = this.doneRow(i);
         Draw.roundRect(r.x, r.y, r.w, r.h, 12, '#f4eefc', 'rgba(107,90,134,0.2)', 2);
-        Draw.text('✓ ' + q.title, r.x + 14, r.y + 31, 17, '#6b5a86'); Draw.text('★ ' + q.fame, r.x + r.w - 14, r.y + 31, 15, '#a48ad6', 'right'); });
-      if (!L.done.length) Draw.text('None yet.', P.x + 532, P.y + 134, 20, '#c2b6d6');
+        Draw.ink('✓ ' + q.title, r.x + 14, r.y + 31, 17, '#33264d'); Draw.ink('★ ' + q.fame, r.x + r.w - 14, r.y + 31, 15, '#5b36a8', 'right'); });
+      if (!L.done.length) Draw.ink('None yet.', P.x + 532, P.y + 134, 20, '#6f6290');
       /* the key items carried (no bag slot: the key to the city), along the foot of the panel */
-      if (L.keys.length) Draw.text('KEYS · ' + L.keys.join(' · '), P.x + 150, P.y + P.h - 26, 17, '#c99a2e');
-      if (this.most() > 0) { const u = this.upRect(), d = this.downRect(); Draw.button(u.x + u.w / 2, u.y + u.h / 2, u.w, u.h, '▲', 'rgba(255,255,255,0.9)', '#6b5a86', 15); Draw.button(d.x + d.w / 2, d.y + d.h / 2, d.w, d.h, '▼', 'rgba(255,255,255,0.9)', '#6b5a86', 15); }
-      const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#6b5a86', 17);
-      if (!Input.touch) Draw.text('up / down scroll · Q close', P.x + P.w - 36, P.y + P.h - 26, 14, '#a497b8', 'right'); },
+      if (L.keys.length) Draw.ink('KEYS · ' + L.keys.join(' · '), P.x + 150, P.y + P.h - 26, 17, '#7f5a0c');
+      if (this.most() > 0) { const u = this.upRect(), d = this.downRect(); Draw.button(u.x + u.w / 2, u.y + u.h / 2, u.w, u.h, '▲', 'rgba(255,255,255,0.9)', '#33264d', 15); Draw.button(d.x + d.w / 2, d.y + d.h / 2, d.w, d.h, '▼', 'rgba(255,255,255,0.9)', '#33264d', 15); }
+      const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#33264d', 17);
+      if (!Input.touch) Draw.ink('up / down scroll · Q close', P.x + P.w - 36, P.y + P.h - 26, 14, '#5e4f78', 'right'); },
     /* the autopilot reads the log a moment (CFG.BOT.questLook), then closes it */
     bot(dt) { if (this.t > CFG.BOT.questLook) Input.tapKey('KeyQ'); },
   },

@@ -16,7 +16,8 @@ const CFG = {
   // the pastel palette every voxel is painted from (the Art direction: mint grass, lilac trunks, peach rooftops, baby-blue water)
   PAL: {
     fameLow: '#e07a9a', // fame below zero in the HUD, and a fame loss's message
-    tell: '#ff8fb1', // a line told to the player (a food's "You're full"): the message log and the bag screen
+    tell: '#ff8fb1', // a line told to the player (a food's "You're full"): the message log
+    tellInk: '#b02e62', // the same line on the bag screen's light panel: dark enough to read without an outline
     grass: ['#bfe8c4', '#c8eecb', '#b4e2bc', '#cdeed2'], // the ground's cells, picked at random so the meadow is not flat
     path: ['#f5e2bd', '#f0d9b0'], plaza: ['#f8ead6', '#f3e1cb'], // the dirt paths and the town square
     water: ['#a8d8f4', '#b7e0f8'], bank: '#9fd1a9', // the river's cells, and the grass edge that drops into it
