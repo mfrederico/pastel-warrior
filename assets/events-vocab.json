@@ -802,7 +802,7 @@
     },
     "catacomb": {
       "name": "Catacomb entrance",
-      "about": "Catacomb entrance: a small stone crypt at the east end of the Graveyard's gravel lane, pillars either side of a dark doorway with steps leading down, barred by an old iron grate; the Skeleton King's catacomb lies below",
+      "about": "Catacomb entrance: a small stone crypt at the east end of the Graveyard's gravel lane, pillars either side of a dark doorway with steps leading down, its old iron grate rusted half open; E there takes the player down into the catacomb",
       "groups": [
         "prop",
         "landmark",
@@ -823,6 +823,67 @@
       "groups": [
         "prop",
         "graveyard"
+      ]
+    },
+    "catacomb-stair": {
+      "name": "Catacomb stair",
+      "about": "Catacomb stair: worn stone steps rising at the back of the catacomb's entrance hall under a pale shaft of daylight; walking into it climbs back up to the Graveyard, before the crypt's doorway",
+      "groups": [
+        "prop",
+        "way",
+        "catacomb"
+      ]
+    },
+    "skeleton-king": {
+      "name": "Skeleton King",
+      "about": "Skeleton King: the catacomb's boss, a tall crowned skeleton in a tattered lilac robe with a skull-topped sceptre, before his bone throne; hurls spinning bones from afar, up close raises his sceptre while a ring shows on the ground and slams; at 2/3 and 1/3 health he calls up two skeleton archers; drops the Ring of the Dead King, the sealed scroll and gold",
+      "groups": [
+        "enemy",
+        "boss",
+        "catacomb"
+      ]
+    },
+    "bone": {
+      "name": "Thrown bone",
+      "about": "Thrown bone: what the Skeleton King hurls at the player, spinning end over end in a straight line; step aside",
+      "groups": [
+        "shot",
+        "foe-shot"
+      ]
+    },
+    "ring-of-the-dead-king": {
+      "name": "Ring of the Dead King",
+      "about": "Ring of the Dead King: a heavy ring of pale violet bone with a cold blue stone, from the Skeleton King; worn, each foe its wearer slays gives back 2 health, and it takes 5% off each hit",
+      "groups": [
+        "item",
+        "gear",
+        "ring",
+        "magic"
+      ]
+    },
+    "sealed-scroll": {
+      "name": "Sealed scroll",
+      "about": "Sealed scroll: old yellowed vellum under a black wax seal, from among the Skeleton King's bones, in a tongue no one in town reads; the city scholar can read it; a quest item, cannot be sold",
+      "groups": [
+        "item",
+        "quest-item",
+        "pickup"
+      ]
+    },
+    "sarcophagus": {
+      "name": "Sarcophagus",
+      "about": "Sarcophagus: a long stone coffin with the sleeper carved on its lid, in the catacomb's burial halls (solid)",
+      "groups": [
+        "prop",
+        "catacomb"
+      ]
+    },
+    "bone-throne": {
+      "name": "Bone throne",
+      "about": "Bone throne: the Skeleton King's stone seat at the back of his hall, a row of skulls along its tall back (solid)",
+      "groups": [
+        "prop",
+        "catacomb"
       ]
     }
   },
@@ -1500,6 +1561,15 @@
       "say": "it looses its arrow",
       "about": "the end of a skeleton's draw (Aim): its bow was raised and aimed for its draw time, and now it shoots along that line",
       "fields": {}
+    },
+    "slay": {
+      "say": "its wearer slays a foe",
+      "about": "worn gear hears it each time the player kills a foe (the Ring of the Dead King heals on it)",
+      "fields": {
+        "foe": {
+          "about": "the key of the foe slain"
+        }
+      }
     }
   },
   "actions": {
@@ -1881,7 +1951,7 @@
       }
     },
     "TakeWay": {
-      "about": "the player goes where the signpost points: into its area (the Seaside), or back to the forest",
+      "about": "the player goes where the signpost (or stair, or the crypt's doorway) points: into its area (the Seaside, the catacomb), or back out of the one it stands in",
       "params": {}
     },
     "StartFishing": {

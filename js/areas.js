@@ -34,7 +34,7 @@ Object.assign(World, {
     return [tx, ty, -this.river.side * (W.size / 2 - CFG.AREAS.way), ty]; },
 
   /* ---- the areas, generated from the seed after the forest and the cave (so they stay as they were) ---- */
-  genAreas() { this.areas = []; this.ways = []; this.guards = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.botCityDone = false; this.botCityT = 0; this.botTalks = 0; this.botCityShop = false; this.botTalkAt = 0; this.botDesertDone = false; this.botGraveDone = false; this.botAreaKey = null; this.genSeaside(); this.genCity(); /* the City (js/city.js) */ this.genDesert(); /* the Desert, beyond its west gate (js/desert.js) */ this.genGraveyard(); /* the Graveyard, beyond its east gate (js/graveyard.js) */ },
+  genAreas() { this.areas = []; this.ways = []; this.guards = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.botCityDone = false; this.botCityT = 0; this.botTalks = 0; this.botCityShop = false; this.botTalkAt = 0; this.botDesertDone = false; this.botGraveDone = false; this.botCataDone = false; this.botCataT = 0; this.cata = null; this.botAreaKey = null; this.genSeaside(); this.genCity(); /* the City (js/city.js) */ this.genDesert(); /* the Desert, beyond its west gate (js/desert.js) */ this.genGraveyard(); /* the Graveyard, beyond its east gate (js/graveyard.js) */ this.genCatacomb(); /* the catacomb under it (js/catacomb.js) */ },
   /* a signpost: walking into it takes the player `to` there; it points `face` */
   addWay(x, y, to, face) { const o = { x, y, to, face, met: false }; this.ways.push(o); this.emit('spawn', 'signpost', {}, o); return o; },
   genSeaside() { const S = CFG.SEASIDE, A = CFG.AREAS, W = CFG.WORLD, K = this.SEA, dir = -this.river.side, cy = -(W.size / 2 + A.gap + S.h / 2);
@@ -107,13 +107,14 @@ Object.assign(World, {
     const f = this.foes.find(f => Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < p.gear.weapon.reach + (f.obj.radius || 0) * 0.5); /* a foe that caught up with it: a swing on the way */
     if (f && p.swingT <= 0) { this.botAim = { x: f.obj.x, y: f.obj.y }; Input.tapKey('KeyL'); } return true; },
   /* in an area: a few casts off the pier, then fight the nearest crab within seaSeek for seaStay seconds (swinging in reach, slinging on the way), then a walk to its far end's cairn (when not yet charted) and back out */
-  botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); if (a.kind === 'city') { this.botInCity(dt, a); return; } /* the City has its own (js/city.js) */ if (a.kind === 'desert') this.botDesertDone = true; else if (a.kind === 'graveyard') this.botGraveDone = true; else this.botSeaDone = true;
+  botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); if (a.kind === 'city') { this.botInCity(dt, a); return; } /* the City has its own (js/city.js) */ if (a.kind === 'catacomb') { this.botInCatacomb(dt, a); return; } /* and the catacomb (js/catacomb.js) */ if (a.kind === 'desert') this.botDesertDone = true; else if (a.kind === 'graveyard') this.botGraveDone = true; else this.botSeaDone = true;
     if (this.botAreaKey !== a.key) { this.botAreaKey = a.key; this.botSeaT = 0; } /* each area's stay counts from its own start */
     const crab = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.fishGuard); if (!crab && this.botSeaT <= CFG.BOT.seaStay && this.botFishing(a)) return; /* first a few casts off the pier (js/fishing.js), unless a crab is on it; none once its stay is up (a crab that keeps coming near would else keep it between the pier and the crab) */
     this.botSeaT += dt;
     if (!crab && this.botDig(a)) return; /* the Desert's buried chest, dug up first while no foe is near (js/desert.js) */
     const foe = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.seaSeek);
     if (!foe || !p.gear.weapon || this.botSeaT > B.seaStay) { const chart = a.far && !this.charted.includes(a.key) && this.botSeaT < B.seaStay + B.chartStay; /* first to its far end's cairn to chart it (the cartographer's quest), for chartStay seconds at most */
+      if (!chart && a.kind === 'graveyard' && this.botToCatacomb(a)) return; /* the Graveyard: down into the catacomb before heading back (js/catacomb.js) */
       p.useOn = null; p.target = chart ? { x: a.far.x, y: a.far.y } : { x: a.way.x, y: a.way.y }; return; }
     const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); this.botGoal = o; this.botAim = { x: o.x, y: o.y }; p.useOn = null;
     if (d < p.gear.weapon.reach + (o.radius || 0) * 0.5) { p.target = null; if (p.swingT <= 0) Input.tapKey('KeyL'); return; }

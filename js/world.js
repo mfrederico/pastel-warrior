@@ -111,7 +111,7 @@ const World = {
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
     this.updatePlayer(dt); this.updateStatus(dt); /* poison's bites (js/status.js) */ this.updateFoes(dt); this.updateGuards(dt); /* the City's spear guards (js/city.js) */ for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
-    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.watchAreas(); this.fogStep();
+    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.watchAreas(); this.watchCatacomb(); this.fogStep();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
     for (let i = this.shaken.length - 1; i >= 0; i--) { const t = this.shaken[i]; t.wob = Math.max(0, t.wob - dt); if (t.wob <= 0) { this.shaken.splice(i, 1); Stage.shakeTree(t); } } /* the trees still shaking (Rustle) */
     this.fadeSays(dt);
@@ -231,7 +231,7 @@ const World = {
   bot(dt) { this.botThink(dt); const t = this.player.target; this.botWanted = t ? { x: t.x, y: t.y } : null; }, /* botWanted: where it meant to walk (the stuck check reads it next step) */
   botThink(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botQuest -= dt; this.botMap -= dt; this.botAim = null;
     /* wedged between trees on any walk (outside the cave, whose passages it follows): a short detour to one side */
-    if (!this.inCave()) { if (this.botDetouring(dt)) return; this.botStuck(dt); }
+    if (!this.inCave() && !this.inCatacomb()) { if (this.botDetouring(dt)) return; this.botStuck(dt); } /* (nor in the catacomb, whose passages it follows too) */
     /* a look in the bag now and then (the bag screen's own bot wears what it finds there, then closes it) */
     /* a look at the quest log and the big map now and then (their own bots reads it, then closes it); not in a soak's last stand, whose
        seconds go to reaching game over */

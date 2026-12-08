@@ -72,7 +72,7 @@ Object.assign(World, {
 
   /* ---- experience: a kill's xp, less for each one of that kind killed before (never under CFG.XP.floor of it, never under 1);
      passing a threshold in CFG.XP.levels tells the player piece 'levelup' (js/pieces/player.js) ---- */
-  giveXp(key, amount) { const p = this.player, X = CFG.XP; if (!p || amount <= 0) return; const n = p.kills[key] || 0; p.kills[key] = n + 1;
+  giveXp(key, amount) { const p = this.player, X = CFG.XP; if (!p || amount <= 0) return; const n = p.kills[key] || 0; p.kills[key] = n + 1; for (const o of this.worn()) this.emit('slay', o.key, { foe: key }, o); /* each worn thing hears of the kill (the Ring of the Dead King drinks from it) */
     const got = Math.max(1, Math.round(amount * Math.max(X.floor, Math.pow(X.falloff, n)))); p.xp += got; Game.msg('+' + got + ' xp', X.color);
     while (p.level <= X.levels.length && p.xp >= X.levels[p.level - 1]) { p.level++; this.emit('levelup', 'player', { level: p.level }, p); } },
   /* how much a level up adds to the most hit points: CFG.XP.hp, plus CFG.XP.strHp for each point of strength (1 until attributes come) */

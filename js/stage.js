@@ -133,7 +133,7 @@ const Stage = {
     d.mesh = dm; },
   /* an area (the Seaside): its ground blocks (grass, sand, wet sand a little lower, the sea sunk below as the river is), the pier's planks
      on posts, the rocks; then the waves' blocks, moved by waves() while the player is there */
-  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
+  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } if (a.kind === 'catacomb') { this.buildCatacomb(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5));
       if (k === K.sea) cells.push([x, -W.depth, y, c, W.depth - W.waterDrop, c, this.pick(P.sea, h)]);
       else cells.push([x, -W.depth, y, c, W.depth - (k === K.wet ? 2 : 0), c, this.pick(k === K.grass ? P.grass : k === K.wet ? P.wetSand : P.sand, h)]); }
@@ -217,8 +217,34 @@ const Stage = {
     this.box(m, R * 2, R * 1.3, R * 1.7, P.crypt[0], -R, 0, 0); this.box(m, R * 2.2, R * 0.18, R * 1.9, P.crypt[1], -R, R * 1.3, 0); this.box(m, R * 1.6, R * 0.25, R * 1.3, P.crypt[0], -R, R * 1.48, 0); this.box(m, R * 0.9, R * 0.2, R * 0.7, P.crypt[1], -R, R * 1.73, 0);
     for (const z of [-1, 1]) { this.box(m, R * 0.3, R * 1.3, R * 0.3, P.crypt[1], R * 0.05, 0, z * R * 0.5); this.box(m, R * 0.4, R * 0.12, R * 0.4, P.crypt[0], R * 0.05, R * 1.18, z * R * 0.5); } /* the pillars, a cap on each */
     this.box(m, 4, R * 0.95, R * 0.7, P.cryptDark, 1, 0, 0); for (let k = 0; k < 3; k++) this.box(m, R * 0.25, R * 0.3 - k * R * 0.1, R * 0.66, P.crypt[1], -k * R * 0.25 - R * 0.15, 0, 0); /* the dark doorway, steps going down into it */
-    for (let k = -2; k <= 2; k++) this.box(m, 3, R * 0.95, 3, P.grate, 4, 0, k * R * 0.13); this.box(m, 3, 4, R * 0.7, P.grate, 4, R * 0.45, 0); this.box(m, 3, 4, R * 0.7, P.grate, 4, R * 0.9, 0); /* the grate's bars and crossbars */
+    for (let k = 2; k <= 4; k++) this.box(m, 3, R * 0.95, 3, P.grate, 6, 0, k * R * 0.13); this.box(m, 3, 4, R * 0.3, P.grate, 6, R * 0.45, R * 0.39); this.box(m, 3, 4, R * 0.3, P.grate, 6, R * 0.9, R * 0.39); /* the grate's bars and crossbars, rusted half open: pushed aside past one pillar */
     this.box(m, 6, 12, 12, P.bone, 2, R * 1.02, 0); this.box(m, 7, 3, 3, P.cryptDark, 2, R * 1.08, -3); this.box(m, 7, 3, 3, P.cryptDark, 2, R * 1.08, 3); o.mesh = m; }, /* a skull over the door */
+  /* the catacomb (js/catacomb.js): flagstones, stone walls (taller further from the floor, a skull set on top of some), the stair up (worn
+     steps rising out of the entrance hall under a pale shaft of daylight), sarcophagi (a long stone coffin, its lid carved with the
+     sleeper's shape), candles with glowing flames round the walls, piles of bones, and the King's bone throne */
+  buildCatacomb(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, K = CFG.CATACOMB, T = Wd.CATAK, c = a.cell, floor = [], wall = [], top = [];
+    for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i]; if (!k) continue; const x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5)), u = ((i * 92821 + j * 68917) % 1000) / 1000;
+      if (k === T.floor) { floor.push([x, -W.depth, y, c - 1, W.depth, c - 1, this.pick(P.cataFloor, h)]); continue; } /* flagstones, a hair apart so their joints show */
+      const wh = K.wallH[0] + u * (K.wallH[1] - K.wallH[0]) * (k === T.deep ? 1.25 : 1); wall.push([x, -W.depth, y, c, wh + W.depth, c, this.pick(P.cataWall, h)]);
+      if (k === T.wall && u < 0.12) top.push([x, wh, y, 12, 11, 12, P.bone], [x + 6.2, wh + 4, y - 3, 1, 3, 3, P.cryptDark], [x + 6.2, wh + 4, y + 3, 1, 3, 3, P.cryptDark]); } /* a skull on the wall's top */
+    this.many(g, floor); this.many(g, wall); this.many(g, top);
+    /* the stair up: steps rising away from the halls, a pale patch and a column of daylight down them */
+    const st = a.stair, m = new this.T.Group(), gl = this.glowMat(st.color || '#f1ecff', 0.85); m.position.set(st.x, 0, st.y); m.rotation.y = -st.face; g.add(m);
+    for (let k = 0; k < 5; k++) this.box(m, 22, 8 + k * 14, 64, P.cataWall[k % 3], -k * 20, 0, 0); const shaft = new this.T.MeshBasicMaterial({ color: st.color || '#f1ecff', transparent: true, opacity: 0.28, depthWrite: false }); /* the daylight: see-through, so the steps show inside it */
+    this.box(m, 60, 2, 70, st.color || '#f1ecff', 8, 0, 0, gl); this.box(m, 44, 220, 56, st.color || '#f1ecff', -30, 0, 0, shaft); st.mesh = m;
+    /* sarcophagi */
+    const sc = []; for (const s of a.sarcs) { const L = K.sarcR * 2.6, w = K.sarcR * 1.3, lx = s.turn ? w : L, lz = s.turn ? L : w;
+      sc.push([s.x, 0, s.y, lx, 22, lz, P.sarc[0]], [s.x, 22, s.y, lx + 4, 6, lz + 4, P.sarc[1]], [s.x, 28, s.y, lx * (s.turn ? 0.45 : 0.7), 5, lz * (s.turn ? 0.7 : 0.45), P.sarc[0]], /* the coffin, its lid, the sleeper carved on it */
+        [s.x + (s.turn ? 0 : L * 0.3), 28, s.y + (s.turn ? L * 0.3 : 0), 10, 8, 10, P.sarc[1]]); } this.many(g, sc); /* the carved head */
+    /* candles: a pale stub, a glowing flame */
+    const fl = this.glowMat(P.flame, 0.95); for (const q of a.candles) { this.box(g, 7, 16 * q.h, 7, P.candle, q.x, 0, q.y); this.box(g, 4, 7, 4, P.flame, q.x, 16 * q.h, q.y, fl); }
+    /* piles of bones: a few crossed white sticks and a skull */
+    const bn = []; for (const b of a.bones) { const cx = Math.cos(b.a), sy = Math.sin(b.a); bn.push([b.x, 0, b.y, Math.abs(cx) * 22 + 4, 4, Math.abs(sy) * 22 + 4, P.bone], [b.x + 4, 0, b.y - 3, Math.abs(sy) * 18 + 4, 4, Math.abs(cx) * 18 + 4, P.bone]);
+      if (b.look < 0.6) bn.push([b.x - 6, 3, b.y + 5, 10, 9, 10, P.bone]); } this.many(g, bn);
+    /* the bone throne: a stone seat, a tall back, armrests, skulls along the back's top */
+    const t = a.throne, th = new this.T.Group(), R = K.sarcR * 1.6; th.position.set(t.x, 0, t.y); th.rotation.y = -t.face; g.add(th);
+    this.box(th, R * 1.6, 8, R * 2.2, P.cataWall[0], 0, 0, 0); this.box(th, R * 1.1, 30, R * 1.4, P.throne, 0, 8, 0); this.box(th, R * 0.35, 120, R * 1.6, P.throne, -R * 0.55, 8, 0);
+    for (const z of [-1, 1]) this.box(th, R * 1.1, 20, R * 0.25, P.throne, 0, 38, z * R * 0.6); for (let k = -2; k <= 2; k++) this.box(th, 12, 11, 12, P.bone, -R * 0.55, 128, k * R * 0.32); },
   /* the Graveyard's mist drifting, while the player is there */
   mistStep(t) { const M = this.mist, G = CFG.GRAVEYARD; if (!M) return; for (const { q, m } of M.list) m.position.set(q.x + Math.sin(t * G.mistSpeed + q.ph) * G.mistDrift, 0, q.y + Math.cos(t * G.mistSpeed * 0.7 + q.ph) * G.mistDrift * 0.6); },
   /* an area's far-end cairn (js/areas.js addFar): a heap of pale stones, smaller up to the top, a pole out of it and a little flag in its piece's colour */
@@ -329,6 +355,14 @@ const Stage = {
       for (let k = 0; k < 3; k++) this.box(m, 2, 2, 14, '#8f86a6', 7, 14 + k * 5, 0); /* its ribs */ this.box(m, 2, 5, 5, '#4a3a5a', 9.6, 41, -4); this.box(m, 2, 5, 5, '#4a3a5a', 9.6, 41, 4); /* hollow eyes */
       const P = m.userData.parts; this.box(P.armL, 30, 3, 3, o.bow || '#b48a6a', 0, -18, 0); this.box(P.armL, 24, 1.5, 1.5, '#ffffff', 0, -13, 0); /* the bow in its left hand, across the arm: upright once raised */
       g.userData.parts = P; }
+    else if (f.key === 'skeleton-king') { /* a tall skeleton in a tattered robe: a gold crown, glowing eyes, a long sceptre topped with a skull in his right hand */
+      const bn = o.bone || '#f4efe6', m = this.figure(body, { tunic: c, legs: bn, hat: bn, skin: bn }); m.scale.setScalar(o.size || 1.6);
+      this.box(m, 15, 12, 22, c, 0, 4, 0); for (let k = -1; k <= 1; k++) this.box(m, 4, 6, 6, c, 0, 0, k * 8); /* the robe's skirt, ragged at its hem */
+      for (let k = 0; k < 3; k++) this.box(m, 2, 2, 12, '#8f86a6', 7, 22 + k * 4, 0); /* ribs showing through the torn robe */
+      this.box(m, 22, 5, 22, o.crown || '#ffd86b', -1, 55, 0); for (let k = -1; k <= 1; k++) for (const s of [-1, 1]) this.box(m, 4, 7, 4, o.crown || '#ffd86b', s * 9, 59, k * 8); /* a crown of points */
+      const eg = this.glowMat(o.eye || '#9fe8ff', 0.95); this.box(m, 2, 4, 4, o.eye || '#9fe8ff', 9.6, 42, -4, eg); this.box(m, 2, 4, 4, o.eye || '#9fe8ff', 9.6, 42, 4, eg);
+      const P = m.userData.parts; this.box(P.armR, 3, 44, 3, '#b9aed0', 0, -34, 0); this.box(P.armR, 9, 9, 9, bn, 0, -40, 0); /* the sceptre and its skull */
+      g.userData.parts = P; }
     else if (f.key === 'crystal-shard') { const m = this.box(body, r * 1.3, r * 2.2, r * 1.3, c, 0, r * 1.5, 0, this.glowMat(c, 0.35)); m.rotation.y = Math.PI / 4; }
     else { this.box(body, r * 2, r * 1.5, r * 2, c, 0, 0, 0); this.box(body, r * 1.3, r * 0.5, r * 1.3, o.shine || '#d8f8e2', -r * 0.1, r * 1.5, 0); /* a wobbling cube with a shine on top */
       this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, -r * 0.4); this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, r * 0.4); }
@@ -352,6 +386,7 @@ const Stage = {
   /* a thing made during play (a coin, a pebble): its own small group in the world, taken away with remove() */
   add(t) { if (!this.ok || !this.root) return; const P = CFG.PAL, o = new this.T.Group(), r = t.obj.radius || 6; this.root.add(o);
     if (t.key === 'boulder') { const c = t.obj.color || '#dccbf5'; this.box(o, r * 1.8, r * 1.8, r * 1.8, c, 0, -r * 0.6, 0); this.box(o, r * 0.8, r * 0.8, r * 0.8, '#ffd1e0', r * 0.4, r * 0.9, r * 0.3); } /* a block of crystal with a pink facet */
+    else if (t.key === 'bone') { const c = t.obj.color || '#f4efe6'; this.box(o, 22, 4, 4, c, 0, -2, 0); for (const x of [-11, 11]) for (const z of [-3, 3]) this.box(o, 6, 6, 5, c, x, -3, z); } /* a long bone, knobbed at both ends (it spins as it flies) */
     else if (t.key === 'arrow') { this.box(o, 26, 2, 2, t.obj.color || '#d6a87c', 0, -1, 0); this.box(o, 5, 4, 4, '#ffffff', -12, -2, 0); this.box(o, 4, 3, 3, '#8f86a6', 14, -1.5, 0); } /* a shaft, white fletching, a grey tip, along +x */
     else if (t.obj.shape === 'berry') { this.box(o, r * 1.6, r * 1.6, r * 1.6, t.obj.color || P.berry, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.5, '#9fdcb0', 0, r * 1.6, 0); }
     else if (t.obj.shape === 'gem') { this.box(o, r * 1.2, r * 1.8, r * 1.2, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 0.6, r * 0.6, r * 0.6, '#ffffff', r * 0.2, r * 1.2, r * 0.2); }
@@ -366,6 +401,7 @@ const Stage = {
     else if (t.obj.shape === 'flask') { const c = t.obj.color || P.item; this.box(o, r * 1.4, r * 1.2, r * 1.4, c, 0, 0, 0); this.box(o, r * 0.5, r * 0.7, r * 0.5, '#f4f6fb', 0, r * 1.2, 0); this.box(o, r * 0.6, r * 0.3, r * 0.6, '#c9a27c', 0, r * 1.9, 0); } /* a round flask: the potion, a glass neck, a cork */
     else if (t.obj.shape === 'book') { const c = t.obj.color || P.item; this.box(o, r * 1.8, r * 0.5, r * 1.4, c, 0, 0, 0); this.box(o, r * 1.6, r * 0.3, r * 0.2, '#fff6ee', 0, r * 0.1, r * 0.7); this.box(o, r * 0.3, r * 0.6, r * 0.3, '#ffe58a', r * 0.7, r * 0.1, 0); } /* a closed book: the cover, the page edges, a gold clasp */
     else if (t.obj.shape === 'scabbard') { const c = t.obj.color || P.item, tr = t.obj.trim || '#e9c46a'; this.box(o, r * 3.4, r * 0.5, r * 0.6, c, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.8, tr, r * 1.7, 0, 0); this.box(o, r * 0.4, r * 0.55, r * 0.75, tr, -r * 1.6, 0, 0); this.box(o, r * 0.3, r * 0.55, r * 0.7, tr, r * 0.2, 0, 0); } /* a long sheath lying flat, brass at its mouth, its tip and a band */
+    else if (t.obj.shape === 'scroll') { const c = t.obj.color || P.item; this.box(o, r * 2.4, r * 0.8, r * 0.8, c, 0, 0, 0); this.box(o, r * 0.3, r * 0.9, r * 0.9, '#d9c9a3', r * 1.2, 0, 0); this.box(o, r * 0.3, r * 0.9, r * 0.9, '#d9c9a3', -r * 1.2, 0, 0); this.box(o, r * 0.6, r * 0.5, r * 0.3, t.obj.seal || '#5b4a73', 0, r * 0.3, r * 0.4); } /* a rolled scroll, its ends darker, a wax seal on it */
     else if (t.obj.shape === 'can') { const c = t.obj.color || P.item; this.box(o, r * 1.1, r * 1.5, r * 1.1, c, 0, 0, 0); this.box(o, r * 1.2, r * 0.2, r * 1.2, '#e0d6c8', 0, r * 1.5, 0); } /* a tin can, its rim paler */
     else if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
     else if (t.obj.slot) { const c = t.obj.color || P.item; /* a piece of gear on the ground: a little parcel of its colour with a white glint */
@@ -405,7 +441,7 @@ const Stage = {
       const bl = m.userData.blade; if (bl && wp) { if (p.swingT > 0) { const k = 1 - p.swingT / (p.swingDur || wp.swing_time), half = p.swingHalf;
           m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, bl.userData.rest); } }
     for (const it of Wd.items) if (it.mesh) { it.mesh.position.set(it.obj.x, it.obj.z + 6 + Math.sin(it.obj.spin) * 2, it.obj.y); it.mesh.rotation.y = it.obj.spin; }
-    for (const sh of Wd.shots) if (sh.mesh) { const rolls = sh.key === 'boulder'; sh.mesh.position.set(sh.obj.x, rolls ? sh.obj.radius : 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; if (rolls) sh.mesh.rotation.z = -sh.obj.age * sh.obj.speed / sh.obj.radius; } /* a boulder rolls along the floor */
+    for (const sh of Wd.shots) if (sh.mesh) { const rolls = sh.key === 'boulder'; sh.mesh.position.set(sh.obj.x, rolls ? sh.obj.radius : 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; if (rolls) sh.mesh.rotation.z = -sh.obj.age * sh.obj.speed / sh.obj.radius; if (sh.key === 'bone') sh.mesh.rotation.y = -sh.obj.dir + sh.obj.age * 16; } /* a boulder rolls along the floor */
     /* the hurt player blinks while safe from another hurt */
     if (m) m.visible = !(p.safeT > 0) || Math.sin(Game.time * CFG.FOE.hurtBlink * 2) > 0;
     /* the foes: a slime squashes and stretches through its hop, a wolf drops low in its crouch (its warning), a hit one swells for a moment */
@@ -426,7 +462,7 @@ const Stage = {
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
         /* the ogre's slam: the club rises over its head while the ring shows, then is down in front of it for a moment */
-        if (P && (f.key === 'ogre' || f.key === 'golem') && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
+        if (P && (f.key === 'ogre' || f.key === 'golem' || f.key === 'skeleton-king') && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
         const low = o.crouchT > 0 ? 0.62 : 1; B.scale.set(fl * (o.crouchT > 0 ? 1.1 : 1), low * fl, fl); B.rotation.z = o.crouchT > 0 ? -0.12 : o.lungeT > 0 ? 0.1 : 0; } }
     /* the cave: open chests' lids up, lit runes glowing, the boss door sinking once open; and in the cave the dark beyond its walls */
     for (const o of Wd.chests) if (o.lidMesh) { o.lid = o.open ? Math.min(1, o.lid + 0.08) : 0; o.lidMesh.rotation.x = -o.lid * 1.9; }
@@ -437,8 +473,8 @@ const Stage = {
     for (const o of Wd.runes) if (o.glyphMesh) o.glyphMesh.material = o.lit ? this.glowMat(o.glyphCol, 0.8) : this.mat(o.glyphCol);
     const d = Wd.door; if (d && d.mesh) { if (d.open) d.sink = Math.min(1, d.sink + 0.02); d.mesh.position.y = -d.sink * 124; d.mesh.visible = d.sink < 1; }
     /* the cave's dark beyond its walls; the Graveyard's dusk: a greyer sky, the mist drawn nearer and the light dimmer (after Fishmonger's dusk, which greys its sky and fog) */
-    const dark = Wd.inCave(), ar = Wd.area && Wd.area(), misty = !!(ar && ar.kind === 'graveyard'), S = CFG.STAGE, G = CFG.GRAVEYARD;
-    if (dark !== this.dark || misty !== this.misty) { this.dark = dark; this.misty = misty; const col = dark ? CFG.PAL.caveSky : misty ? G.sky : S.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark;
+    const ar = Wd.area && Wd.area(), dark = Wd.inCave() || !!(ar && ar.dark), /* the catacomb is dark beyond its walls too */ misty = !!(ar && ar.kind === 'graveyard'), S = CFG.STAGE, G = CFG.GRAVEYARD;
+    if (dark !== this.dark || misty !== this.misty) { this.dark = dark; this.misty = misty; const col = dark ? (ar && ar.dark ? CFG.PAL.cataSky : CFG.PAL.caveSky) : misty ? G.sky : S.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark;
       this.scene.fog.near = misty ? G.fogNear : S.fogNear; this.scene.fog.far = misty ? G.fogFar : S.fogFar; this.hemi.intensity = misty ? G.light : this.hemiBase; }
     if (misty) this.mistStep(Game.time);
     for (const t of Wd.shaken) this.shakeTree(t);

@@ -1,7 +1,7 @@
 // The Graveyard, as engine: an area of its own (js/areas.js), reached by a signpost on the road out of Highcrest's east gate (so only once
 // the gate is open: the gravedigger's quest opens it; the signpost turns a player away while it is shut). It lies beyond the City on the
 // side away from the Seaside, its ground apart from the City's. Mossy grass, a gravel lane winding from the way in across to the catacomb's
-// entrance (a stone crypt at its far end, its doorway barred by an iron grate for now), plots of headstones in rows (solid), dead trees
+// entrance (a stone crypt at its far end, its old iron grate rusted half open; E there goes down into the catacomb, js/catacomb.js), plots of headstones in rows (solid), dead trees
 // (solid, bare: they drop no berries), patches of mist drifting over it all (drawn only, js/stage.js) and a dusky sky while the player is
 // there, a cairn at its far (east) end for the cartographer, ghosts drifting alone, camps of ghouls and skeletons, and goblins and wolves.
 // Its way back brings the player in through the east gate. The engine generates it and keeps its things; what a ghost, a ghoul, a

@@ -85,5 +85,10 @@
  "ghost.js",
  "ghoul.js",
  "skeleton.js",
- "catacomb.js"
+ "catacomb.js",
+ "catacomb-stair.js",
+ "skeleton-king.js",
+ "bone.js",
+ "ring-of-the-dead-king.js",
+ "sealed-scroll.js"
 ]

@@ -103,3 +103,10 @@ define('headstone', {});
 // A dead tree of the Graveyard: a bare lilac-grey trunk with crooked branches and no leaves. Solid; a swing at it shakes nothing loose.
 // Its size is CFG.GRAVEYARD.deadR.
 define('dead-tree', {});
+
+// A sarcophagus of the catacomb: a long stone coffin with a carved lid, in the burial halls. Solid: it stands in the way. Its size is
+// CFG.CATACOMB.sarcR.
+define('sarcophagus', {});
+
+// The bone throne: the Skeleton King's seat at the back of his hall, built of stone and stacked skulls. Solid.
+define('bone-throne', {});

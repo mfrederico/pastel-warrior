@@ -33,6 +33,10 @@ const Scenes = {
       if (at === 'graveyard') { Game.go('play'); World.toGraveyard(); return; } /* ?at=graveyard: just arrived in the Graveyard */
       if (at === 'ghost' || at === 'ghoul' || at === 'skeleton') { Game.go('play'); World.toGraveFoe(at); return; } /* ?at=ghost, ?at=ghoul, ?at=skeleton: near one of the Graveyard's foes */
       if (at === 'catacomb') { Game.go('play'); World.toCatacomb(); return; } /* ?at=catacomb: before the catacomb's entrance */
+      if (at === 'catacombs') { Game.go('play'); World.toCatacombs(); return; } /* ?at=catacombs: just come down into the catacomb */
+      if (at === 'king') { Game.go('play'); World.toKing(); return; } /* ?at=king: in the King's hall, before the Skeleton King */
+      if (at === 'kingdrop') { Game.go('play'); World.toKingDrop(); return; } /* ?at=kingdrop: the Skeleton King just slain, his ring and the scroll lying there */
+      if (at === 'catamap') { Game.go('play'); World.toCatacombs(); World.fogStep(); Game.go('map'); return; } /* ?at=catamap: the big map in the catacomb */
       if (at === 'gravemap') { Game.go('play'); World.toGraveyard(); World.fogStep(); Game.go('map'); return; } /* ?at=gravemap: the big map in the Graveyard */
       if (at === 'status') { Game.go('play'); World.toStatus(); return; } /* ?at=status: poisoned and desiccated, the HUD's icons showing */
       if (at === 'citygates') { Game.go('play'); World.toCityGates(); return; } /* ?at=citygates: the City's east and north gates opened by the gravedigger's and the cartographer's quests */
@@ -395,6 +399,8 @@ Stage.ready(async () => {
     { id: 'graveyard', label: 'The Graveyard', go: () => { Game.go('play'); World.toGraveyard(); } }, { id: 'ghost', label: 'A ghost', go: () => { Game.go('play'); World.toGraveFoe('ghost'); } },
     { id: 'ghoul', label: 'A ghoul', go: () => { Game.go('play'); World.toGraveFoe('ghoul'); } }, { id: 'skeleton', label: 'A skeleton archer', go: () => { Game.go('play'); World.toGraveFoe('skeleton'); } },
     { id: 'catacomb', label: 'The catacomb entrance', go: () => { Game.go('play'); World.toCatacomb(); } },
+    { id: 'catacombs', label: 'Down in the catacomb', go: () => { Game.go('play'); World.toCatacombs(); } }, { id: 'king', label: 'The Skeleton King', go: () => { Game.go('play'); World.toKing(); } },
+    { id: 'kingdrop', label: "The Skeleton King's drops", go: () => { Game.go('play'); World.toKingDrop(); } },
     { id: 'lakebed', label: 'The old lakebed', go: () => { Game.go('play'); World.toLakebed(); } }, { id: 'scabbard', label: 'The scabbard and the armourer', go: () => { Game.go('play'); World.toScabbard(); } },
     { id: 'citygates', label: 'The opened gates', go: () => { Game.go('play'); World.toCityGates(); } }, { id: 'cairn', label: 'The Seaside cairn', go: () => { Game.go('play'); World.toCairn(); } },
     { id: 'armoury', label: 'The armoury', go: () => { Game.go('play'); World.toCityShop('armourer'); Game.go('shop', { seller: 'armourer' }); } },

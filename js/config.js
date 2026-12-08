@@ -29,6 +29,7 @@ const CFG = {
     coin: '#ffe58a', coinEdge: '#f2c95c', pebble: '#b9adc9', anvil: '#8f86a6', stallWood: '#c9a27c', stallTop: '#e8cfa8', hilt: '#a77b5c', swoosh: 'rgba(255,255,255,0.75)', item: '#e9d3a8', // coins, pebbles, the smith's anvil, the City's stalls (wood and counter top), a sword's grip, the swing's trail
     tunic: '#d8c6ae', patch: '#f6b6c9', legs: '#b7a3c9', // the player's patched beggar's clothes
     cavefloor: ['#d9cfe8', '#d1c6e3', '#ddd5ea'], rock: ['#a99cc2', '#9d90b8', '#b3a7ca'], crystal: ['#ffd1e0', '#bfe3ff', '#dccbf5', '#c8f2dc'], caveSky: '#3e3352', // the cave: its floor, its rock walls, the crystals in them, the dark beyond
+    cataFloor: ['#cbc3d8', '#c3bad3', '#d2cbdd'], cataWall: ['#8f86a6', '#867c9e', '#9a91b0'], cataSky: '#2e2640', sarc: ['#d8d0e6', '#cfc6df'], candle: '#fff3c4', flame: '#ffd27a', throne: '#b9aed0', // the catacomb: its flagstones, its stone walls, the dark beyond, the sarcophagi, candles and their flames, the Skeleton King's throne
     sand: ['#fbeccc', '#f8e5bf', '#fdf1d8'], wetSand: ['#ecd7b4', '#e8d1ab'], sea: ['#9cd4f2', '#a7daf5', '#b2e0f7'], foam: '#ffffff', swell: '#d9f2ff', // the Seaside: its sand, the wet sand by the water, the sea, the foam and the swells
     rockSea: ['#d8d0e6', '#cfc5df', '#e2dcec'], sign: '#d6a87c', signBoard: '#fff4e4', // the Seaside's rocks; a signpost's post and its board
     dune: ['#ffe9c2', '#fde3b4', '#fff0d2'], flat: ['#f1d6b0', '#ecd0a8', '#f4dcb8'], crack: '#d9b98f', desertRock: ['#e8c9a8', '#dfbe9c', '#efd3b6'], // the Desert: its dunes, its baked flats, their cracks, its rocks
@@ -96,6 +97,7 @@ const CFG = {
     dune: '#fdebc8', flat: '#ecd0a8', cactus: '#8fcf9f', desertRock: '#dcbc9a', // the Desert on the maps: its dunes, its baked flats, its cacti and its rocks
     moss: '#c3d6c0', lane: '#d9d2e2', plot: '#b9ae9e', grave: '#a99cc2', deadTree: '#9a8aa8', crypt: '#8f86a6', // the Graveyard on the maps: its mossy grass, the gravel lane, the plots, the headstones, dead trees and the catacomb
     lakebed: '#d6bfc0', salt: '#ffffff', dig: '#a77b5c', // the old lakebed on the maps: its clay, its salt shore, the buried chest's mound (until dug up)
+    cataFloor: '#bdb4cc', cataWall: '#3b3150', sarc: '#d8d0e6', // the catacomb on the maps: its floor, its walls (the dark the rock is), its sarcophagi
     fog: '#efe6f7', caveFog: '#3b3150', // the fog over what has not been seen yet: pastel in the forest, the rock's own dark in the cave
     player: '#ff6f9f', playerEdge: '#ffffff', frame: 'rgba(255,255,255,0.9)' },
   // the big map (Tab, js/minimap.js drawBig): pad, top, foot: the room left round the map, above it (the heading) and under it (the key); touchTop: the top on a touch screen (below the kit's corner buttons),
@@ -249,6 +251,20 @@ const CFG = {
   GRAVEYARD: { name: 'The Graveyard', music: 'graveyard', mapTitle: 'MAP · THE GRAVEYARD', w: 2200, h: 1600, pad: 800, cell: 40, border: 2, plots: 9, plotRows: 3, plotCols: 4, graveGap: 72, stoneR: 12,
     deadTrees: 24, deadR: 14, pathW: 100, pathBend: 140, crypt: 0.16, cryptR: 70, mist: 46, mistR: [90, 190], mistDrift: 60, mistSpeed: 0.15,
     sky: '#ddd3ea', fogNear: 1550, fogFar: 3100, light: 1.35, ghosts: 10, ghouls: [3, 1, 2], skeletons: [4, 1, 2], goblins: [2, 2, 3], wolves: [2, 2, 3], signOut: 0.55 },
+  // the catacomb under the Graveyard (js/catacomb.js): an area of its own, a chain of chambers joined by passages like the cave's, reached
+  // down the steps of the Graveyard's crypt. name, music and mapTitle as the Seaside's; cell its blocks; wall: rings of stone round the
+  // floor (the first solid); wallH: how tall the walls stand (lowest, highest); rooms: the halls between the entrance and the King's hall,
+  // roomR their sizes, step the length of the passage before each, wander how far the chain may turn from straight on (radians), tunnel
+  // the passages' width; kingR: the King's hall's size, kingGap its passage; pad: dark ground past the walls; sarcs: sarcophagi in each
+  // hall [fewest, most] (sarcR how big one is, solid); candles: how many candles stand round each hall; bones: piles of bones on each
+  // hall's floor; skeletons and ghouls: how many in each hall [fewest, most]; stairBack: how far back from the entrance's middle its
+  // stair up stands (a share of its size); out: how far before the crypt's doorway the player comes back up; throneBack: how far back in
+  // the King's hall its throne stands (a share of its size); kingStay: how long (seconds) the autopilot stays below before climbing out
+  CATACOMB: { name: 'The Catacomb', music: 'cave', mapTitle: 'MAP · THE CATACOMB', cell: 40, wall: 2, wallH: [30, 58], rooms: 2, roomR: [160, 210], step: [130, 200],
+    wander: 0.5, tunnel: 120, kingR: 300, kingGap: 200, pad: 240, sarcs: [1, 3], sarcR: 26, candles: 6, bones: 4, skeletons: [1, 2], ghouls: [0, 1],
+    stairBack: 0.55, out: 90, throneBack: 0.7, kingStay: 70 },
+  // the Studio's jumps into the catacomb (?at=catacombs, ?at=king): stand is how far from the Skeleton King the player starts, facing it
+  KING_JUMP: { stand: 230 },
   // the Studio's jumps into the Graveyard (and ?at=graveyard, ?at=ghost, ?at=ghoul, ?at=skeleton, ?at=catacomb): how far from the foe the
   // player stands; crypt how far before the catacomb's doorway (down the lane)
   GRAVE_JUMP: { stand: 170, crypt: 80 },

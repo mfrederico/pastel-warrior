@@ -21,7 +21,7 @@ const Minimap = {
   /* the turn that puts the world's screen-up direction (Stage.dir) up on the map */
   turn() { const yaw = CFG.STAGE.cam.yaw * Math.PI / 180; return -Math.PI / 2 - Math.atan2(-Math.cos(yaw), -Math.sin(yaw)); },
   draw(c, k) { const p = World.player; if (!p || !World.cells) return; const M = CFG.MAP, o = this.rect(k), cave = World.inCave();
-    c.save(); c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fillStyle = cave ? M.rock : World.inArea() && World.area().kind === 'sea' ? M.sea : M.edge; c.fill(); c.clip();
+    c.save(); c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fillStyle = cave || (World.inArea() && World.area().dark) ? M.rock : World.inArea() && World.area().kind === 'sea' ? M.sea : M.edge; c.fill(); c.clip();
     this.paint(c, o.x, o.y, o.r * 2 / M.span, p.x, p.y, 1); c.restore();
     c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.lineWidth = M.border * k; c.strokeStyle = M.frame; c.stroke(); },
   /* the place the player is in (the forest, the cave or an area), turned like the screen, with the world point (fx, fy) at the canvas point (cx, cy),
@@ -30,7 +30,7 @@ const Minimap = {
     if (!cave && !area && this.baseKey !== World.seed + ':' + World.n) this.build();
     c.save(); c.translate(cx, cy); c.rotate(this.turn()); c.scale(s, s); c.translate(-fx, -fy);
     if (cave) this.drawCave(c, s); else if (area) this.drawArea(c, s, area); else this.drawForest(c, s);
-    if (World.fog && World.fog[where]) this.drawFog(c, where, cave ? M.caveFog : M.fog);
+    if (World.fog && World.fog[where]) this.drawFog(c, where, cave || (area && area.dark) ? M.caveFog : M.fog); /* the cave's and the catacomb's fog is the rock's dark */
     /* the player: a dot with a tick the way they face */
     const d = M.dot * dot / s; c.strokeStyle = M.player; c.lineWidth = M.tick * dot / s; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y);
     c.lineTo(p.x + Math.cos(p.face) * d * M.tickLen, p.y + Math.sin(p.face) * d * M.tickLen); c.stroke();
@@ -48,7 +48,7 @@ const Minimap = {
     const fx = (b.x0 + b.x1) / 2, fy = (b.y0 + b.y1) / 2, a = this.turn(), w = b.x1 - b.x0, h = b.y1 - b.y0;
     const ew = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), eh = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)); /* the area's extent once turned */
     const s = Math.min(R.w / ew, R.h / eh), cx = R.x + R.w / 2, cy = R.y + R.h / 2;
-    c.save(); Draw.roundRect(R.x, R.y, R.w, R.h, B.round, cave ? M.rock : M.edge); c.clip(); /* the rounded panel's path is the clip */
+    c.save(); Draw.roundRect(R.x, R.y, R.w, R.h, B.round, cave || (World.area() && World.area().dark) ? M.rock : M.edge); c.clip(); /* the rounded panel's path is the clip */
     this.paint(c, cx, cy, s, fx, fy, B.dot); c.restore();
     Draw.roundRect(R.x, R.y, R.w, R.h, B.round, null, M.frame, B.frame);
     const pt = (x, y) => this.at(x, y, cx, cy, s, fx, fy), label = (text, x, y, col, up) => { if (!World.seen(x, y)) return; const q = pt(x, y); Draw.text(text, q.x, q.y - (up || 0), B.label, col || B.place, 'center'); };
@@ -57,6 +57,7 @@ const Minimap = {
       Draw.circle(q.x, top, B.pin, fill, '#ffffff', 2); if (mark) Draw.text(mark, q.x, top + B.pin * 0.45, B.pin * 1.3, '#ffffff', 'center'); };
     if (cave) { const e = World.exit, r = World.rooms[World.rooms.length - 1]; if (e) label('Way out', e.x, e.y, B.caveLabel, B.pin * 1.5); if (r) label('The boss', r.x, r.y, M.boss); return; }
     const ar = World.area(); if (ar) { label(ar.wayLabel || 'To the forest', ar.way.x, ar.way.y, B.place, B.pin * 1.5); for (const w of World.ways) if (w !== ar.way && World.areaAt(w.x, w.y) === ar) { const to = World.areas.find(x => x.key === w.to); if (to) label('To ' + to.name.replace(/^The /, 'the '), w.x, w.y, B.place, B.pin * 1.5); } /* other signposts in it (the City's to the Desert) */ if (ar.pier) label('Pier', ar.pier.x, ar.pier.y, B.town, B.pin * 1.5); if (ar.far) label(World.charted.includes(ar.key) ? 'Far end (charted)' : 'Far end', ar.far.x, ar.far.y, B.place, B.pin * 1.5); /* an area: its way back, its pier and its far end's cairn */
+      if (ar.king) { if (World.foes.some(f => f.key === 'skeleton-king')) label("The King's hall", ar.king.x, ar.king.y, M.boss); else label("The King's hall (empty)", ar.king.x, ar.king.y); } /* the catacomb's last hall */
       if (ar.crypt) label('Catacomb', ar.crypt.bx, ar.crypt.by, B.place, CFG.GRAVEYARD.cryptR * s + B.pin); /* the Graveyard's catacomb entrance */
       if (ar.kind === 'city') { label(ar.name, ar.cx, ar.cy, B.town, CFG.CITY.fountain * s + B.pin); for (const g of ar.gates) label(g.side[0].toUpperCase() + g.side.slice(1) + ' gate' + (g.open ? '' : ' (shut)'), g.x, g.y, B.place, B.pin * 1.5); } /* the City: its name on the square, its gates */
       return; }
@@ -84,7 +85,7 @@ const Minimap = {
      streets, square and gardens; the Graveyard's moss, lane and plots), then the Seaside's pier and rocks, the City's walls, gates, houses and fountain or the
      Graveyard's dead trees, headstones and crypt, its trees and its signpost */
   drawArea(c, s, a) { const M = CFG.MAP, K = World.SEA, CK = World.CITYK, key = World.seed + ':' + a.key;
-    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), GK = World.GRAVEK, col = a.kind === 'graveyard' ? { [GK.moss]: M.moss, [GK.lane]: M.lane, [GK.plot]: M.plot } : a.kind === 'desert' ? { [World.DESK.sand]: M.sand, [World.DESK.dune]: M.dune, [World.DESK.flat]: M.flat, [World.DESK.lake]: M.lakebed, [World.DESK.salt]: M.salt } : a.kind === 'city' ? { [CK.meadow]: M.grass, [CK.road]: M.path, [CK.street]: M.street, [CK.square]: M.plaza, [CK.yard]: M.grass } : { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
+    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), GK = World.GRAVEK, CA = World.CATAK, col = a.kind === 'catacomb' ? { [CA.none]: M.cataWall, [CA.floor]: M.cataFloor, [CA.wall]: M.cataWall, [CA.deep]: M.cataWall } : a.kind === 'graveyard' ? { [GK.moss]: M.moss, [GK.lane]: M.lane, [GK.plot]: M.plot } : a.kind === 'desert' ? { [World.DESK.sand]: M.sand, [World.DESK.dune]: M.dune, [World.DESK.flat]: M.flat, [World.DESK.lake]: M.lakebed, [World.DESK.salt]: M.salt } : a.kind === 'city' ? { [CK.meadow]: M.grass, [CK.road]: M.path, [CK.street]: M.street, [CK.square]: M.plaza, [CK.yard]: M.grass } : { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
       cv.width = a.n * px; cv.height = a.m * px; for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { g.fillStyle = col[a.cells[j * a.n + i]]; g.fillRect(i * px, j * px, px, px); }
       a.pic = cv; a.picKey = key; }
     const k = CFG.MAP.px / a.cell; /* only the area itself (its ground past the edges is only there to be seen in 3D) */
@@ -97,6 +98,7 @@ const Minimap = {
     c.fillStyle = a.kind === 'desert' ? M.desertRock : M.seaRock; for (const r of a.rocks || []) { c.beginPath(); c.arc(r.x, r.y, r.r, 0, TAU); c.fill(); }
     c.fillStyle = M.deadTree; for (const t of a.dead || []) c.fillRect(t.x - CFG.GRAVEYARD.deadR, t.y - CFG.GRAVEYARD.deadR, CFG.GRAVEYARD.deadR * 2, CFG.GRAVEYARD.deadR * 2); /* the Graveyard's dead trees, */
     c.fillStyle = M.grave; for (const q of a.stones || []) c.fillRect(q.x - CFG.GRAVEYARD.stoneR, q.y - CFG.GRAVEYARD.stoneR * 0.6, CFG.GRAVEYARD.stoneR * 2, CFG.GRAVEYARD.stoneR * 1.2); /* its headstones */
+    c.fillStyle = M.sarc; for (const q of a.sarcs || []) { const L = CFG.CATACOMB.sarcR * 1.3, w = CFG.CATACOMB.sarcR * 0.65; c.fillRect(q.x - (q.turn ? w : L), q.y - (q.turn ? L : w), (q.turn ? w : L) * 2, (q.turn ? L : w) * 2); } /* the catacomb's sarcophagi */
     if (a.crypt) { const R = CFG.GRAVEYARD.cryptR; c.fillStyle = M.crypt; c.fillRect(a.crypt.bx - R * 0.85, a.crypt.by - R, R * 1.7, R * 2); } /* and the catacomb's crypt */
     if (a.dig && !a.dig.open) { c.fillStyle = M.dig; c.beginPath(); c.arc(a.dig.x, a.dig.y, CFG.MAP.dot * 4, 0, TAU); c.fill(); } /* the old lakebed's buried chest, until dug up */
     this.drawSign(c, s, a.way); c.restore(); },
