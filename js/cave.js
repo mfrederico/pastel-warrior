@@ -104,9 +104,12 @@ Object.assign(World, {
   /* outside: armed, with the elder's quest taken and no golem heart yet, it walks to the cave mouth (over the bridge when the cave is
      across the river); walking up to the mouth takes it in */
   botToCave() { const p = this.player; if (!p.gear.weapon || this.quests.elder !== 'active' || this.countItem('golem-heart') || !this.foes.some(f => f.key === 'golem')) return false;
-    const c = this.cave, side = o => Math.sign(o.x - this.riverX(o.y)), b = this.bridge, mine = side(p); p.useOn = null;
-    if (mine !== side(c) && !this.onBridge(p.x, p.y)) { const near = { x: b.x + mine * (b.len / 2), y: b.y }; p.target = Math.hypot(p.x - near.x, p.y - near.y) > CFG.BOT.near ? near : { x: b.x - mine * b.len / 2, y: b.y }; return true; }
+    const c = this.cave; p.useOn = null; if (this.botCross(c)) return true;
     p.target = { x: c.x + Math.cos(c.face) * CFG.WORLD.caveR, y: c.y + Math.sin(c.face) * CFG.WORLD.caveR }; return true; },
+  /* when o is across the river from the player: walk to this end of the bridge, then over it (true: the walk is set) */
+  botCross(o) { const p = this.player, side = q => Math.sign(q.x - this.riverX(q.y)), b = this.bridge, mine = side(p);
+    if (mine === side(o) || this.onBridge(p.x, p.y)) return false;
+    const near = { x: b.x + mine * (b.len / 2), y: b.y }; p.target = Math.hypot(p.x - near.x, p.y - near.y) > CFG.BOT.near ? near : { x: b.x - mine * b.len / 2, y: b.y }; return true; },
   /* inside: with the heart (or nothing left to do) it walks out; else the nearest foe it can reach, the closed chests, the runes in the
      door's order, then the golem. Between chambers it walks centre to centre along the passages */
   botInCave(dt) { const p = this.player, B = CFG.BOT, golem = this.foes.find(f => f.key === 'golem'), boss = this.rooms.length - 1;

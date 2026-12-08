@@ -198,9 +198,15 @@ const World = {
   /* ---- the autopilot: a beggar's day. With no sword it picks up coins, begs from whoever it has not asked lately and, with
      enough gold, walks to the smith and buys the Twig Sword (the shop's own bot buys). With a sword it walks out to the bushes,
      goes for the nearest foe (stepping out of a crouching wolf's line), swings at it and slings pebbles; with no foe near, the bushes. It walks by setting a walk target and uses things on arrival, as a click would ---- */
-  bot(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botAim = null;
+  bot(dt) { this.botThink(dt); const t = this.player.target; this.botWanted = t ? { x: t.x, y: t.y } : null; }, /* botWanted: where it meant to walk (the stuck check reads it next step) */
+  botThink(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botAim = null;
+    /* wedged between trees on any walk (outside the cave, whose passages it follows): a short detour to one side */
+    if (!this.inCave()) { if (this.botDetouring(dt)) return; this.botStuck(dt); }
     /* a look in the bag now and then (the bag screen's own bot wears what it finds there, then closes it) */
     if (this.botBag <= 0) { this.botBag = B.bagEvery; Input.tapKey('KeyI'); return; }
+    /* a soak's last stand: armed and past its share of the soak, the bot stops dodging and charges the hardest foe, so a short soak
+       still plays the run's end (game over) and the new run after it */
+    if (this.botLastStand(dt)) return;
     /* inside a slam's ring on the ground: walk straight out of it, away from its centre */
     const ring = this.foes.find(f => f.obj.slamT > 0 && Math.hypot(p.x - f.obj.slamX, p.y - f.obj.slamY) < f.obj.slamR + p.radius * B.ringPad);
     if (ring) { const o = ring.obj, a = Math.atan2(p.y - o.slamY, p.x - o.slamX) || 0, r = o.slamR + p.radius * B.ringOut; p.target = { x: o.slamX + Math.cos(a) * r, y: o.slamY + Math.sin(a) * r }; p.useOn = null; return; }
@@ -215,10 +221,10 @@ const World = {
     if (this.botToCave()) return; /* armed, with the elder's quest: off to the cave */
     if (!p.gear.weapon) { if (p.useOn) return; /* on the way to someone: let the walk finish and the use happen */
       const folk = this.town.filter(t => t.key !== 'smith').concat(this.folk.map(f => ({ key: 'passerby', obj: f }))), ready = folk.filter(t => this.t >= (this.botBeg.get(t.obj) || 0));
-      const who = this.nearest(ready.length ? ready : folk, p, Infinity); if (who) { this.botBeg.set(who.obj, this.t + B.begWait); p.target = { x: who.obj.x, y: who.obj.y }; p.useOn = who; } return; }
+      /* nobody ready: wait. Asking again too soon only gets a shoo, and a shoo starts that one's patience (beg_cooldown) over */
+      const who = this.nearest(ready, p, Infinity); if (who) { this.botBeg.set(who.obj, this.t + (who.obj.beg_cooldown || 0) + B.begPad); p.target = { x: who.obj.x, y: who.obj.y }; p.useOn = who; } return; }
     /* armed: out to the nearest foe on this side of the river, swinging when it is in reach and slinging pebbles on the way; a wolf
        crouching nearby first makes it step aside, out of the lunge's line. With no foe left, the bushes: swing at them for coins */
-    this.botSeen.t -= dt; if (this.botSeen.t <= 0) { if (this.botGoal && p.target && Math.hypot(p.x - this.botSeen.x, p.y - this.botSeen.y) < B.stuckMove) this.botGoal.botSkip = this.t + B.skip; this.botSeen = { x: p.x, y: p.y, t: B.stuck }; }
     const wolf = this.foes.find(f => f.obj.crouchT > 0 && Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < B.dodge);
     if (wolf) { const a = wolf.obj.lungeA + Math.PI / 2 * wolf.obj.spin; p.target = { x: p.x + Math.cos(a) * B.dodge * 0.5, y: p.y + Math.sin(a) * B.dodge * 0.5 }; p.useOn = null; return; }
     const side = o => Math.sign(o.x - this.riverX(o.y)), mine = side(p), foe = this.nearest(this.foes.filter(f => side(f.obj) === mine), p, B.fightSeek);
@@ -227,6 +233,31 @@ const World = {
     /* a bush only gives so many coins: after bushTime in reach of one the bot moves on to the next */
     if (d < reach) { p.target = null; if (p.swingT <= 0) Input.tapKey('KeyL'); if (!foe) { if (this.botBush !== goal.obj) { this.botBush = goal.obj; this.botT = B.bushTime; } else if (this.botT <= 0) goal.obj.botDone = true; } }
     else { p.target = { x: goal.obj.x, y: goal.obj.y }; p.useOn = null; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } } },
+  /* the last stand (only under a soak, Test.soak): from lastStand of the soak's seconds on, with a sword, walk at the nearest of the
+     brave foes (the Bridge Ogre or a wolf, who come at it, unlike a goblin, who keeps away; any foe when none of those is left), swing at any foe in reach on the way (until guardDown of the soak, when it stops swinging so the foes end the run),
+     never step out of a ring or a lunge's line, and pick nothing up. It walks round the cave mouth (and out, if it stumbled in) */
+  botLastStand(dt) { const p = this.player, B = CFG.BOT, soak = typeof Test !== 'undefined' && Test.soak;
+    if (!soak || !p.gear.weapon || Test.t < soak * B.lastStand) return false; const cave = this.inCave();
+    if (cave) { p.useOn = null; this.botGo(this.exit, null); return true; } /* stumbled into the cave: out again (its bats do not end a run) */
+    const brave = this.foes.filter(f => B.brave.includes(f.key)), foe = this.nearest(brave.length ? brave : this.foes, p, Infinity); if (!foe) return false;
+    const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); this.botAim = { x: o.x, y: o.y }; p.useOn = null; this.botGoal = o;
+    if (!o.wades && this.botCross(o)) return true; /* across the river: by the bridge (the wading ogre is met where it stands) */
+    const reach = f => p.gear.weapon.reach + (f.obj.radius || 0) * 0.5, close = this.foes.some(f => Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < reach(f));
+    const guard = Test.t < soak * B.guardDown; p.target = guard && d < reach(foe) ? null : { x: o.x, y: o.y };
+    /* near the cave mouth and heading into it: walk round it instead, on the side nearer the foe */
+    const c = this.cave, cx = p.x - c.x, cy = p.y - c.y, dc = Math.hypot(cx, cy);
+    if (p.target && dc < B.caveAvoid && (p.target.x - p.x) * cx + (p.target.y - p.y) * cy < 0) { const sd = Math.sign((o.x - p.x) * -cy + (o.y - p.y) * cx) || 1; p.target = { x: p.x - cy / dc * sd * B.detour + cx / dc * B.near, y: p.y + cx / dc * sd * B.detour + cy / dc * B.near }; } /* sword lowered, it walks right into the foe (a foe that will not fight is left by the stuck check) */
+    if (close && guard && p.swingT <= 0) Input.tapKey('KeyL'); /* on the way it swings at whatever is in reach (the slimes); from guardDown on it lowers its sword and only walks in */
+    return true; },
+  /* every stuck seconds: when the walk has gone less than stuckMove (a tree, the bank), leave that goal alone for skip seconds */
+  /* (botWanted: the bot meant to walk last step; the walk itself drops its target when wedged between trees, so the target cannot tell.)
+     A wedged fight also leaves that foe alone for skip seconds; any wedged walk takes a detour: a short walk to one side for detourTime seconds (botDetour, which the callers follow first) */
+  botStuck(dt) { const p = this.player, B = CFG.BOT; this.botSeen.t -= dt; if (this.botSeen.t > 0) return;
+    const g = this.botWanted; if (g && Math.hypot(p.x - this.botSeen.x, p.y - this.botSeen.y) < B.stuckMove) { if (this.botGoal && Math.hypot(this.botGoal.x - g.x, this.botGoal.y - g.y) < B.near) this.botGoal.botSkip = this.t + B.skip;
+      const a = Math.atan2(g.y - p.y, g.x - p.x) + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2; this.botDetour = { x: p.x + Math.cos(a) * B.detour, y: p.y + Math.sin(a) * B.detour, t: B.detourTime }; }
+    this.botSeen = { x: p.x, y: p.y, t: B.stuck }; },
+  /* follow a detour while it lasts (true: the walk is set) */
+  botDetouring(dt) { const d = this.botDetour; if (!d || (d.t -= dt) <= 0) { this.botDetour = null; return false; } this.player.target = { x: d.x, y: d.y }; this.player.useOn = null; return true; },
   nearest(list, p, max) { let best = null, bd = max; for (const t of list) { if (t.obj.botDone || t.obj.botSkip > this.t) continue; const d = Math.hypot(t.obj.x - p.x, t.obj.y - p.y); if (d < bd) { bd = d; best = t; } } return best; },
 
   /* ---- what the pieces can do and ask (assets/events-vocab.json) ---- */
