@@ -195,6 +195,10 @@ _Checkable claims the reviewer tests the build against. One per line, each true 
 - [x] Each new run seeds a new forest around the same central town (trees, river and bridge, cave mouth placed anew); entering town saves the run, and Continue on the title restores gold, bag, gear, quests and that seed. (check: read)
 - [x] On a phone the HUD (hp, gold, fame, bag button) and the touch buttons for fire, attack and use fit and read inside the canvas. (check: shot phone)
 
+- [ ] The camera is about 50% closer than before (CFG.STAGE.cam.view 600 instead of 900), and a foe notices the player only within about 70% of the distance from the player to the nearest screen edge, so it is on screen when it starts to hunt; the autopilot still reaches game over. (check: shot and soak)
+- [ ] A flat minimap in a HUD corner shows the forest around the town (town, river, bridge, cave mouth) with the player's dot and facing, and fits beside the HUD on a phone. (check: shot and shot phone)
+- [ ] The minimap starts covered by fog of war; it clears around the player as they walk (the town is known from the start); what has been explored survives entering town and Continue, and a new run starts fogged again. (check: shot and read)
+
 - [ ] Producer: design the sounds `beg`, `shoo`, `coin`, `swing`, `shoot`, `bolt`, `hit`, `kill`, `hurt`, `die`, `pickup`, `full`, `equip`, `buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab`, `talk`, `rustle` in the SFX editor
 - [ ] Producer: write the songs `title`, `town`, `forest`, `cave`, `boss`, `win` in the tracker
 
@@ -209,6 +213,9 @@ _The build plan: ordered tasks, each small enough for one agent turn, each with 
 - [x] T5: Quests and fame: "!" givers, the baker's gel quest and the miller's ogre quest, the Bridge Ogre under the bridge with its slam ring and tusk drop, hand-ins paying gold and fame, the run saved on entering town, and Continue on the title restoring the run. (check: shot)
 - [x] T6: The forge: the smith's recipe table in config.js, forging the Bramble Blade, Ember Edge and Moon Greatsword from elements and gold, each sword a piece with its damage, reach and swing time, and the sword drawn larger in the player's hand. (check: read)
 - [x] T7: The cave: the cave mouth leading to a generated cave area, bats, chests with magic items, the rune-stone puzzle that opens the boss door, the Geode Golem (boulders, slam ring, shards at half hp, heart and magic-item drop), the elder's quest and the victory screen; music themes per place. (check: soak)
+- [ ] T8: A closer camera and on-screen aggro: CFG.STAGE.cam.view from 900 to 600 (the playing field about 50% larger on screen); a CFG share (0.7) of the half-view on the ground that caps every foe's sight (slime, thornwolf, goblin, bat, ogre, golem; a foe's own sight still applies when smaller), so foes start hunting only once they are well inside the screen; check the goblin's keep_at and the bot's ranges (slingAt, dodge, fightSeek, caveSeek) still make sense, and the HUD and touch buttons on a phone. (check: shot, shot phone and soak)
+- [ ] T9: The flat minimap: a top-down map in a HUD corner (its own size, corner and scale in CFG), drawn from the generated world: grass, the river and bridge, the town and its square, the cave mouth, the paths, the player as a dot with a facing tick; in the cave it shows the cave's chambers instead (or hides, if that reads better); sized to fit beside the hearts, gold and BAG button on a phone and clear of the quest list. (check: shot and shot phone)
+- [ ] T10: Fog of war on the minimap: a grid of explored cells (cell size and reveal radius in CFG) that clears around the player as they walk, the town clearing known from the start, unexplored cells drawn as soft pastel fog; the grid is kept in the saved run (compact, e.g. a bit string) so entering town and Continue keep it, a new run starts fogged; the cave has its own grid. (check: shot and read)
 
 ## Log
 
