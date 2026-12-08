@@ -88,6 +88,7 @@ const CFG = {
   // the Bridge Ogre's lair: how far downstream of the bridge it stands in the river, and how far from the river's middle toward the
   // town's bank (a share of the river's width), so it can be reached from the bank and the bridge
   LAIR: { below: 40, toBank: 0.25, stand: 90 }, // stand: how far up the bank the Studio's jump to the ogre puts the player
+  WOLF_JUMP: { stand: 220 }, // how far from the nearest thornwolf the Studio's jump (and ?at=wolf) puts the player: inside its lunge range, outside its circling
   // the cave, entered through its mouth in the forest: its own small area, generated from the run's seed, far south of the forest (out
   // of sight of it) on the same plane. gap is how far past the forest's edge it lies; cell is a floor block's side, wall how many rows of
   // rock show round the floor (only the first row is solid), rockH a rock block's height (lowest, highest); rooms is how many chambers

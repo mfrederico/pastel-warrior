@@ -8,8 +8,8 @@ const Scenes = {
   title: {
     t: 0, enter() { this.t = 0; playButtons(false); Save.load(); if (!World.player) World.reset(); Music.start('title'); },
     update(dt) { this.t += dt; World.t += dt; const saved = Save.has();
-      const at = new URLSearchParams(location.search).get('at'); /* screenshots: ?at=ogre goes straight to the ogre, ?at=forge to the forge, ?at=<sword> with that sword in hand */
-      if (at === 'ogre') { Game.go('play'); return; } if (at === 'forge') { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); return; }
+      const at = new URLSearchParams(location.search).get('at'); /* screenshots: ?at=ogre goes straight to the ogre, ?at=wolf beside a thornwolf, ?at=forge to the forge, ?at=<sword> with that sword in hand */
+      if (at === 'ogre' || at === 'wolf') { Game.go('play'); return; } if (at === 'forge') { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); return; }
       if (at && World.recipe(at)) { Game.go('play'); World.toForge(at); return; }
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
       if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
@@ -35,7 +35,7 @@ const Scenes = {
   play: {
     /* a new run (its old save is gone), or the saved run continued: the same world from its seed, with its gold, bag, gear and quests */
     enter(a) { Game.score = 0; Game.msgs = []; playButtons(true); if (a && a.save) World.restore(a.save); else { Save.clear(); World.reset(); }
-      if (new URLSearchParams(location.search).get('at') === 'ogre') World.toLair(); }, /* ?at=ogre: straight to the Bridge Ogre (screenshots) */
+      const at = new URLSearchParams(location.search).get('at'); if (at === 'ogre') World.toLair(); if (at === 'wolf') World.toWolf(); }, /* ?at=ogre: straight to the Bridge Ogre, ?at=wolf: beside a thornwolf (screenshots) */
     update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } if (Controls.once('bag') || Input.tapped(Render.bagRect())) { Game.go('bag'); return; } World.update(dt); },
     draw(c) { Render.world(c); Render.hud(c); },
     bot(dt) { World.bot(dt); },
@@ -185,7 +185,8 @@ Stage.ready(async () => {
   Controls.init(Game.canvas);
   /* the Studio's jumps: the screens, and the Bridge Ogre's lair with a sword in hand */
   window.forgeScenes = [{ id: 'title', label: 'Title', go: () => Game.go('title') }, { id: 'play', label: 'New run', go: () => Game.go('play') },
-    { id: 'ogre', label: 'The Bridge Ogre', go: () => { Game.go('play'); World.toLair(); } }, { id: 'shop', label: "The smith's shop", go: () => { Game.go('play'); Game.go('shop'); } },
+    { id: 'ogre', label: 'The Bridge Ogre', go: () => { Game.go('play'); World.toLair(); } }, { id: 'wolf', label: 'A thornwolf', go: () => { Game.go('play'); World.toWolf(); } },
+    { id: 'shop', label: "The smith's shop", go: () => { Game.go('play'); Game.go('shop'); } },
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },

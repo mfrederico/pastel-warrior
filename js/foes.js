@@ -78,6 +78,10 @@ Object.assign(World, {
   /* pushed back away from the player (a hit, a bump); a lunge or a crouch is cut short */
   knock(o, force) { const p = this.player, a = Math.atan2(o.y - p.y, o.x - p.x); o.kx = Math.cos(a) * force; o.ky = Math.sin(a) * force; o.knockT = CFG.FOE.knock; o.lungeT = 0; o.crouchT = 0; },
   /* the wolf's lunge: a crouch of `crouch` seconds aimed where the player is now, then a straight dash at `speed` for `time` seconds */
+  /* the Studio's jump (and ?at=wolf): the player, with a sword, near the thornwolf nearest town, so its crouch and lunge show at once */
+  toWolf() { const p = this.player, ws = this.foes.filter(f => f.key === 'thornwolf'); if (!ws.length) return; if (!p.gear.weapon) this.giveItem('twig-sword');
+    const o = ws.reduce((a, b) => Math.hypot(a.obj.x, a.obj.y) < Math.hypot(b.obj.x, b.obj.y) ? a : b).obj, d = CFG.WOLF_JUMP.stand, a = Math.atan2(-o.y, -o.x);
+    p.x = o.x + Math.cos(a) * d; p.y = o.y + Math.sin(a) * d; p.face = a + Math.PI; Stage.focus.x = p.x; Stage.focus.y = p.y; },
   lunge(o, crouch, speed, time) { if (o.crouchT > 0 || o.lungeT > 0 || o.knockT > 0) return false; const p = this.player; o.lungeA = Math.atan2(p.y - o.y, p.x - o.x); o.crouchT = crouch; o.lungeS = speed; o.lungeLen = time; o.face = o.lungeA; return true; },
   /* a foe throws a shot (an arrow) at the player; its speed, damage and life are the shot's piece's */
   foeShoot(from, key) { const p = this.player, a = Math.atan2(p.y - from.y, p.x - from.x), o = { x: from.x + Math.cos(a) * from.radius, y: from.y + Math.sin(a) * from.radius, dir: a, age: 0, hitSet: [], foe: true };
