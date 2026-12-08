@@ -1,0 +1,27 @@
+{
+    "slug": "pastel-warrior",
+    "title": "pastel warrior",
+    "template": "empty-25d",
+    "created": "2026-12-08",
+    "status": "new",
+    "price": null,
+    "tags": [],
+    "pieces": true,
+    "play": {
+        "view": "25d",
+        "controls": [
+            "keys",
+            "mouse",
+            "click"
+        ],
+        "loop": [
+            "dodge",
+            "shoot",
+            "fight",
+            "collect",
+            "explore",
+            "puzzle",
+            "build"
+        ]
+    }
+}
