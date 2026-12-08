@@ -15,5 +15,6 @@ when('bat', 'touch', function (e) {
 
 // When it dies: maybe a coin.
 when('bat', 'die', function (e) {
+  Events.run('PlaySound', { sound: 'squeak' }, this);
   if (Math.random() < this.coin_chance) Events.run('Drop', { item: 'coin', count: 1 }, this);
 });

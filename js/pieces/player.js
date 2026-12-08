@@ -24,6 +24,7 @@ when('player', 'spawn', function (e) {
 // When they try to swing with no sword: they say where to get one.
 when('player', 'unarmed', function (e) {
   Events.run('Say', { text: 'No sword... the smith sells one.' }, this);
+  Events.run('PlaySound', { sound: 'shoo' }, this);
 });
 
 // When there is no room for something (a pickup, a buy, an item taken off): the full sound and a word about it.

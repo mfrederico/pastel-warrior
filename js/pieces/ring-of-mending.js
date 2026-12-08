@@ -7,4 +7,5 @@ define('ring-of-mending', { title: 'Ring of Mending', slot: 'ring', price: 35, m
 when('ring-of-mending', 'timer', function (e) {
   if (e.n % this.mend_every !== 0) return;
   Events.run('Heal', { amount: this.heal }, this);
+  Events.run('PlaySound', { sound: 'mend' }, this);
 });

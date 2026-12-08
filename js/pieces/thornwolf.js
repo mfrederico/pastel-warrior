@@ -23,6 +23,7 @@ when('thornwolf', 'touch', function (e) {
 
 // When it dies: maybe leafsteel, maybe coins, maybe a heart berry.
 when('thornwolf', 'die', function (e) {
+  Events.run('PlaySound', { sound: 'yelp' }, this);
   if (Math.random() < this.leafsteel_chance) Events.run('Drop', { item: 'leafsteel', count: 1 }, this);
   if (Math.random() < this.coin_chance) Events.run('Drop', { item: 'coin', count: this.coins }, this);
   if (Math.random() < this.berry_chance) Events.run('Drop', { item: 'berry', count: 1 }, this);

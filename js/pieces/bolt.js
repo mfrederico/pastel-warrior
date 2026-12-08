@@ -10,6 +10,7 @@ when('bolt', 'spawn', function (e) {
 
 // When it strikes something: it hits it for its damage, and it is gone.
 when('bolt', 'strike', function (e) {
+  Events.run('PlaySound', { sound: 'zap' }, this);
   Events.run('Damage', { amount: this.damage }, this);
   Events.run('Vanish', {}, this);
 });

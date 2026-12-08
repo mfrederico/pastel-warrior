@@ -21,6 +21,7 @@ when('goblin', 'touch', function (e) {
 
 // When it dies: maybe an ember shard, maybe a moonstone, maybe coins.
 when('goblin', 'die', function (e) {
+  Events.run('PlaySound', { sound: 'squawk' }, this);
   if (Math.random() < this.shard_chance) Events.run('Drop', { item: 'ember-shard', count: 1 }, this);
   if (Math.random() < this.moonstone_chance) Events.run('Drop', { item: 'moonstone', count: 1 }, this);
   if (Math.random() < this.coin_chance) Events.run('Drop', { item: 'coin', count: this.coins }, this);

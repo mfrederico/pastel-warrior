@@ -11,6 +11,7 @@ when('boulder', 'spawn', function (e) {
 
 // When it strikes something (the player, a rock): it hurts the player for its damage, and crumbles.
 when('boulder', 'strike', function (e) {
+  Events.run('PlaySound', { sound: 'crash' }, this);
   Events.run('Damage', { amount: this.damage }, this);
   Events.run('Burst', { count: 6 }, this);
   Events.run('Vanish', {}, this);

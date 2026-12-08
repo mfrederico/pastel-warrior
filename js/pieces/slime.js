@@ -15,6 +15,7 @@ when('slime', 'touch', function (e) {
 
 // When it dies: gel, maybe a coin, maybe a heart berry.
 when('slime', 'die', function (e) {
+  Events.run('PlaySound', { sound: 'splat' }, this);
   if (Math.random() < this.gel_chance) Events.run('Drop', { item: 'gel', count: 1 }, this);
   if (Math.random() < this.coin_chance) Events.run('Drop', { item: 'coin', count: 1 }, this);
   if (Math.random() < this.berry_chance) Events.run('Drop', { item: 'berry', count: 1 }, this);

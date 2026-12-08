@@ -10,6 +10,7 @@ when('pebble', 'spawn', function (e) {
 
 // When it strikes something: it hits it for its damage, and it is gone.
 when('pebble', 'strike', function (e) {
+  Events.run('PlaySound', { sound: 'thud' }, this);
   Events.run('Damage', { amount: this.damage }, this);
   Events.run('Vanish', {}, this);
 });

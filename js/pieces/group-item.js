@@ -16,7 +16,7 @@ when('group:item', 'stowed', function (e) {
 
 // When it is dropped on the ground from the bag: a soft thud.
 when('group:item', 'dropped', function (e) {
-  Events.run('PlaySound', { sound: 'tab' }, this);
+  Events.run('PlaySound', { sound: 'drop' }, this);
 });
 
 // When it is worn: the equip sound.

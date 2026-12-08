@@ -10,3 +10,8 @@ define('crystal-shard', { brain: 'orbit', radius: 11, max_hp: 1, orbit_r: 80, or
 when('crystal-shard', 'touch', function (e) {
   Events.run('Harm', { amount: this.damage }, this);
 });
+
+// When it dies: it shatters with a glassy tinkle (the group's pop and fame are in group-enemy.js).
+when('crystal-shard', 'die', function (e) {
+  Events.run('PlaySound', { sound: 'shatter' }, this);
+});

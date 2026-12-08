@@ -10,7 +10,7 @@ when('group:enemy', 'spawn', function (e) {
 // much health, is knocked back, and at 0 it dies.
 when('group:enemy', 'hit', function (e) {
   if (this.hp <= 0) return;
-  if (e.source === 'sword' && Math.random() < (this.dodge || 0)) { Events.run('Say', { text: 'Missed!' }, this); return; }
+  if (e.source === 'sword' && Math.random() < (this.dodge || 0)) { Events.run('Say', { text: 'Missed!' }, this); Events.run('PlaySound', { sound: 'whiff' }, this); return; }
   this.hp -= e.amount || 1;
   Events.run('Knock', { force: this.knock }, this);
   Events.run('PlaySound', { sound: 'hit' }, this);

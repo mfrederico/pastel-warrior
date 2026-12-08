@@ -11,6 +11,7 @@ when('arrow', 'spawn', function (e) {
 
 // When it strikes something (the player, a tree): it hurts the player for its damage, and it is gone.
 when('arrow', 'strike', function (e) {
+  Events.run('PlaySound', { sound: 'thud' }, this);
   Events.run('Damage', { amount: this.damage }, this);
   Events.run('Vanish', {}, this);
 });
