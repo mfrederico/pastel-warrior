@@ -25,6 +25,8 @@ const CFG = {
     skin: '#ffe0cc', hair: '#9b6f5c', beard: '#f4f0fa', // people
     coin: '#ffe58a', coinEdge: '#f2c95c', pebble: '#b9adc9', anvil: '#8f86a6', hilt: '#a77b5c', swoosh: 'rgba(255,255,255,0.75)', item: '#e9d3a8', // coins, pebbles, the smith's anvil, a sword's grip, the swing's trail
     tunic: '#d8c6ae', patch: '#f6b6c9', legs: '#b7a3c9', // the player's patched beggar's clothes
+    cavefloor: ['#d9cfe8', '#d1c6e3', '#ddd5ea'], rock: ['#a99cc2', '#9d90b8', '#b3a7ca'], crystal: ['#ffd1e0', '#bfe3ff', '#dccbf5', '#c8f2dc'], caveSky: '#3e3352', // the cave: its floor, its rock walls, the crystals in them, the dark beyond
+    glyph: ['#ff9fc4', '#9fdcb0', '#ffe58a'], // the three rune stones' glyphs (and the door's), in rune order 0, 1, 2
     folk: [['#ffc9a8', '#8fb8de'], ['#c2e5ff', '#e8a7c0'], ['#e5d4ff', '#a4c99a'], ['#fff1a8', '#c79ad6']], // passers-by: tunic and legs pairs
   },
   // the world, generated anew each run from a seed: a square map (world units, centred on the town), cut into voxel cells
@@ -53,7 +55,7 @@ const CFG = {
   // the player's walk: how near a clicked spot counts as reached, and how near a thing must be to use it with E (world units)
   WALK: { reachIn: 0.7, arrive: 10, use: 70, pick: 2.2, stuck: 0.2, turn: 5, holdFire: 0.25, doubleTap: 0.28, tapMin: 0.5, tapSame: 0.7 }, // reachIn: how far into the sword's reach a click on a foe walks before it swings (a share of the reach); doubleTap: the most seconds between two taps of a direction that make a dash (Dash Boots); tapMin: how far the stick or keys must push to count as a tap; tapSame: how alike the two taps' directions must be (cosine); turn: how fast the townsfolk turn to face you; holdFire: how long the left mouse button is held before it starts slinging (a quick click walks); pick: how many of a thing's radii a click may land from it and still pick it; stuck: a walker that covers less than this share of its step gives up the walk
   // the autopilot (soak tests): how long it walks toward each waypoint before picking another, and how near counts as reached
-  BOT: { leg: 7, near: 40, useEvery: 0.8, coinSeek: 260, begWait: 10, slingAt: 300, bushTime: 2.5, bagEvery: 12, fightSeek: 2400, dodge: 260, stuck: 1.5, stuckMove: 24, skip: 8, ringPad: 2, ringOut: 3 }, // ringPad: how many of its radii outside a slam ring still counts as in it, ringOut how far past the ring it walks to; fightSeek: how far it goes for a foe; dodge: how near a crouching wolf before it steps aside; stuck: how often (seconds) it checks it is getting somewhere, stuckMove how far it must have gone, skip how long (seconds) it then leaves that target alone; coinSeek: how far it goes for a coin; begWait: how long before it asks the same person again; slingAt: how near a bush before it slings at it; bushTime: how long it swings at one bush; bagEvery: how often it opens the bag
+  BOT: { caveSeek: 560, caveLine: 0.35, chestNear: 50, runeWait: 0.6, leg: 7, near: 40, useEvery: 0.8, coinSeek: 260, begWait: 10, slingAt: 300, bushTime: 2.5, bagEvery: 12, fightSeek: 2400, dodge: 260, stuck: 1.5, stuckMove: 24, skip: 8, ringPad: 2, ringOut: 3 }, // caveSeek: how far in the cave it goes for a foe; caveLine: how far off the passage to the next chamber (a share of the passage's width) before it goes back to its chamber's centre first; chestNear: how near a chest it walks before opening it; runeWait: how long between two rune presses; ringPad: how many of its radii outside a slam ring still counts as in it, ringOut how far past the ring it walks to; fightSeek: how far it goes for a foe; dodge: how near a crouching wolf before it steps aside; stuck: how often (seconds) it checks it is getting somewhere, stuckMove how far it must have gone, skip how long (seconds) it then leaves that target alone; coinSeek: how far it goes for a coin; begWait: how long before it asks the same person again; slingAt: how near a bush before it slings at it; bushTime: how long it swings at one bush; bagEvery: how often it opens the bag
   // coins and other pickups popping out of a thing: how far they hop (near to far), the spread of their fan (radians), how long a hop
   // takes and how high it goes, their fall, spin and how fast they roll to the player once inside their magnet
   DROP: { near: 30, far: 60, fan: 0.9, hop: 0.45, height: 40, gravity: 700, spin: 5, roll: 320 },
@@ -86,10 +88,23 @@ const CFG = {
   // the Bridge Ogre's lair: how far downstream of the bridge it stands in the river, and how far from the river's middle toward the
   // town's bank (a share of the river's width), so it can be reached from the bank and the bridge
   LAIR: { below: 40, toBank: 0.25, stand: 90 }, // stand: how far up the bank the Studio's jump to the ogre puts the player
+  // the cave, entered through its mouth in the forest: its own small area, generated from the run's seed, far south of the forest (out
+  // of sight of it) on the same plane. gap is how far past the forest's edge it lies; cell is a floor block's side, wall how many rows of
+  // rock show round the floor (only the first row is solid), rockH a rock block's height (lowest, highest); rooms is how many chambers
+  // between the entrance and the rune chamber, roomR their size (smallest, largest), step how long the passage between two (shortest, longest), wander how
+  // far (radians) each turns from straight on, tunnel the passages' width; runeR is the rune chamber's size, runeAt how far from its
+  // centre the three rune stones stand; bossR is the boss chamber's size, bossGap the passage to it (the door stands in it, doorR its
+  // solid size, doorAt how far into the passage); bats is how many bats in each chamber (fewest, most); chests how many chests in the
+  // chambers; exitBack is how far behind the entrance's centre the way out is (a share of its size); enter is how near the mouth's
+  // rocks the player must walk to go in; out is how far in front of the mouth the player comes out; crystals is how many crystals stud
+  // the walls (a share of the rock blocks); winWait is how long (seconds) after the elder's thanks the victory screen comes
+  CAVE: { gap: 2600, cell: 40, wall: 2, rockH: [30, 66], rooms: 2, roomR: [170, 220], step: [130, 210], wander: 0.6, tunnel: 120,
+    runeR: 250, runeAt: 120, bossR: 320, bossGap: 260, doorR: 90, doorAt: 0.45, bats: [1, 3], chests: 2, exitBack: 0.55, enter: 14, out: 70,
+    crystals: 0.12, winWait: 2.2 },
   // quests and the saved run: the "!" (a quest to give) and "?" (ready to hand in) over a giver's head, how high (world units) and how
   // big they are drawn, how fast they bob; the colour of the "Run saved" message
   QUEST: { markH: 96, markSize: 40, bob: 4, offer: '#ffcf4a', ready: '#7fd6a0', saved: '#8fcfa8', touchY: 80 }, // touchY: how far down (canvas units) the HUD's quest list moves on a touch screen, below the corner buttons
-  FOE: { lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14 },
+  FOE: { lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14, flap: 7, flyBob: 0.25 }, // flap: how fast a flier bobs; flyBob: how far (a share of its height)
   // the bindings: game code asks for an action, never a key. keys: keyboard codes; mouse: 0 left, 2 right; click: what a click
   // or tap does. Left click on the ground walks there (click to move); left click on a thing fires at it or uses it; right click attacks.
   CONTROLS: {

@@ -1,4 +1,4 @@
-// The forest's enemies (slime, thornwolf, goblin archer): what a hit and a death do is the same for all of them, so it lives here;
+// The enemies (slime, thornwolf, goblin archer, the ogre, the cave's bats, the golem and its shards): what a hit and a death do is the same for all of them, so it lives here;
 // each one's own numbers (max_hp, knock, fame) and drops are in its piece.
 
 // When it appears: full health.
@@ -6,9 +6,11 @@ when('group:enemy', 'spawn', function (e) {
   this.hp = this.max_hp;
 });
 
-// When it is hit (a pebble, a bolt, the sword): it loses that much health, is knocked back, and at 0 it dies.
+// When it is hit (a pebble, a bolt, the sword): a foe with dodge may flit away from a sword's swing (the bat); otherwise it loses that
+// much health, is knocked back, and at 0 it dies.
 when('group:enemy', 'hit', function (e) {
   if (this.hp <= 0) return;
+  if (e.source === 'sword' && Math.random() < (this.dodge || 0)) { Events.run('Say', { text: 'Missed!' }, this); return; }
   this.hp -= e.amount || 1;
   Events.run('Knock', { force: this.knock }, this);
   Events.run('PlaySound', { sound: 'hit' }, this);

@@ -6,11 +6,12 @@ const playButtons = on => { for (const b of TOUCH.buttons) if (['fire', 'attack'
 const Scenes = {
   // the title: PLAY; with a saved run, CONTINUE (confirm: Space / Enter, or a tap) and NEW RUN (N, or a tap) instead; the sound switch
   title: {
-    t: 0, enter() { this.t = 0; playButtons(false); Save.load(); if (!World.player) World.reset(); },
+    t: 0, enter() { this.t = 0; playButtons(false); Save.load(); if (!World.player) World.reset(); Music.start('title'); },
     update(dt) { this.t += dt; World.t += dt; const saved = Save.has();
       const at = new URLSearchParams(location.search).get('at'); /* screenshots: ?at=ogre goes straight to the ogre, ?at=forge to the forge, ?at=<sword> with that sword in hand */
       if (at === 'ogre') { Game.go('play'); return; } if (at === 'forge') { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); return; }
       if (at && World.recipe(at)) { Game.go('play'); World.toForge(at); return; }
+      if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
       if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
       if ((saved ? Controls.once('newrun') : Controls.once('confirm')) || Input.tapped(this.playRect())) { Game.go('play'); return; }
       if (Controls.once('sound') || Input.tapped(this.soundRect())) Settings.toggleSound(); },
@@ -145,13 +146,26 @@ const Scenes = {
   // resuming must not call play.enter (which resets the run): a scene that is play without the reset
   play_resume: { enter() { playButtons(true); Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
   gameover: {
-    t: 0, enter() { this.t = 0; playButtons(false); },
+    t: 0, enter() { this.t = 0; playButtons(false); Music.stop(); },
     update(dt) { this.t += dt; if (this.t > 0.8 && (Controls.once('confirm') || Input.taps.length)) Game.go('play'); },
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.55)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('YOUR STORY ENDS HERE', Game.W / 2, CFG.H / 2, 56, '#ffb3c9', 'center');
       Draw.text('Fame ' + Game.score + '  ·  Best ' + Game.best, Game.W / 2, CFG.H / 2 + 50, 24, '#fff', 'center');
       if (this.t > 0.8) Draw.text(Input.touch ? 'Tap to begin again' : 'Space to begin again', Game.W / 2, CFG.H / 2 + 92, 18, '#f1e8ff', 'center'); },
     bot(dt) { if (this.t > 1) Input.tapKey('Space'); },
   },
+};
+
+// the victory: the golem's heart brought to the elder. The fame earned is the score (kept as the best when it beats it), the saved run is
+// done with, and the next run is a new world. Confirm (Space / Enter) or a tap begins again
+Scenes.win = {
+  t: 0, enter() { this.t = 0; playButtons(false); Save.clear(); Game.score = Math.max(0, (World.player && World.player.fame) || 0); Game.setBest(); Music.start('win'); },
+  update(dt) { this.t += dt; World.t += dt; if (this.t > 1.2 && (Controls.once('confirm') || Input.taps.length)) Game.go('play'); },
+  draw(c) { Render.world(c); c.fillStyle = 'rgba(255,236,246,0.55)'; c.fillRect(0, 0, Game.W, CFG.H);
+    Draw.text('HERO OF PUDDLEBROOK', Game.W / 2, CFG.H / 2 - 40, 64, '#ff9fc4', 'center');
+    Draw.text('From beggar to legend: the heart of the cave is home.', Game.W / 2, CFG.H / 2 + 8, 22, '#7d6b99', 'center');
+    Draw.text('Fame ' + Game.score + '  ·  Best ' + Game.best, Game.W / 2, CFG.H / 2 + 56, 26, '#a48ad6', 'center');
+    if (this.t > 1.2) Draw.text(Input.touch ? 'Tap for a new world' : 'Space for a new world', Game.W / 2, CFG.H / 2 + 100, 18, '#7d6b99', 'center'); },
+  bot(dt) { if (this.t > 1.5) Input.tapKey('Space'); },
 };
 
 /* the Studio's inspect: what is under a point of the canvas, nearest first (each ring at least 22 px as the Studio shows it) */
@@ -173,6 +187,8 @@ Stage.ready(async () => {
   window.forgeScenes = [{ id: 'title', label: 'Title', go: () => Game.go('title') }, { id: 'play', label: 'New run', go: () => Game.go('play') },
     { id: 'ogre', label: 'The Bridge Ogre', go: () => { Game.go('play'); World.toLair(); } }, { id: 'shop', label: "The smith's shop", go: () => { Game.go('play'); Game.go('shop'); } },
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
+    { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
+    { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
     { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */
   window.forgePlay = () => { if (Game.state !== 'title') return null; if (Save.load()) { Game.go('play', { save: Save.data }); return 'Continued the saved run.'; } Game.go('play'); return 'Started a new run.'; };

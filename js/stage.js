@@ -15,7 +15,7 @@ const Stage = {
     this.R.setPixelRatio(1);
     const sc = this.scene = new T.Scene(); sc.background = new T.Color(CFG.STAGE.sky); sc.fog = new T.Fog(CFG.STAGE.sky, CFG.STAGE.fogNear, CFG.STAGE.fogFar);
     this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 8000); // sized in resize(): CFG.STAGE.cam.view world units from top to bottom
-    sc.add(new T.HemisphereLight('#fff6fb', '#cbb8e6', 1.9)); // pastel: a pink-white sky over lilac shade, so shadows stay soft and coloured
+    sc.add(this.hemi = new T.HemisphereLight('#fff6fb', '#cbb8e6', 1.9)); // pastel: a pink-white sky over lilac shade, so shadows stay soft and coloured
     const sun = new T.DirectionalLight('#fff3e0', 1.5); sun.position.set(400, 700, 150); sc.add(sun);
     this.unit = new T.BoxGeometry(1, 1, 1); this.ray = new T.Raycaster(); this.plane = new T.Plane(new T.Vector3(0, 1, 0), 0); this.v = new T.Vector3();
     this.resize(Game.W, CFG.H); this.ok = true; return true;
@@ -55,7 +55,7 @@ const Stage = {
       else cells.push([p.x, -W.depth, p.y, c, W.depth, c, this.pick(k === K.plaza ? P.plaza : k === K.path ? P.path : P.grass, h)]); }
     this.many(g, cells);
     /* beyond the map's edge the meadow goes on (the border trees keep the player in), so the sky never shows through the ground */
-    const outer = new this.T.Mesh(new this.T.PlaneGeometry(W.size * 4, W.size * 4), this.mat(P.grass[2])); outer.rotation.x = -Math.PI / 2; outer.position.y = -W.depth - 1; g.add(outer);
+    const outer = new this.T.Mesh(new this.T.PlaneGeometry(W.size * 4, W.size * 4), this.mat(P.grass[2])); outer.rotation.x = -Math.PI / 2; outer.position.y = -W.depth - 1; g.add(outer); this.outer = outer;
     /* trees: a lilac trunk and two stacked canopy blocks, a few colours of leaves */
     const trunks = [], low = [], top = [];
     for (const t of Wd.trees) { const s = t.s, col = this.pick(P.leaves, t.look * 97), th = 30 * s;
@@ -78,6 +78,7 @@ const Stage = {
     const cv = new this.T.Group(); cv.position.set(Wd.cave.x, 0, Wd.cave.y); cv.rotation.y = -Wd.cave.face; g.add(cv); const R = W.caveR;
     this.box(cv, R * 1.6, R * 0.9, R * 2, P.stone[0], -R * 0.3, 0, 0); this.box(cv, R * 1.1, R * 0.6, R * 1.4, P.stone[1], -R * 0.4, R * 0.9, 0); this.box(cv, R * 0.6, R * 0.4, R * 0.8, P.stone[0], -R * 0.5, R * 1.5, 0);
     this.box(cv, 6, R * 0.65, R * 0.8, P.cave, R * 0.5, 0, 0); this.box(cv, R * 0.5, R * 0.5, R * 0.6, P.stone[1], R * 0.1, 0, R * 1.1); this.box(cv, R * 0.4, R * 0.4, R * 0.5, P.stone[1], R * 0.2, 0, -R * 1.1);
+    this.buildCave(g, Wd);
     /* the living things: each keeps its own group, moved by sync() */
     for (const bu of Wd.bushes) bu.mesh = this.bush(g, bu);
     Wd.player.mesh = this.figure(g, { tunic: P.tunic, legs: P.legs, patch: P.patch });
@@ -90,6 +91,29 @@ const Stage = {
     for (const it of Wd.items) this.add(it); for (const sh of Wd.shots) this.add(sh); this.bits = [];
     this.sync(Wd);
   },
+  /* the cave (js/cave.js): floor blocks, rock walls studded with crystals, the daylight of the way out, the chests, the rune stones
+     and the boss door. A steady number per cell picks its colour and height, so the same cave looks the same */
+  buildCave(g, Wd) { const cv = Wd.cv; if (!cv) return; const C = CFG.CAVE, P = CFG.PAL, c = C.cell, floor = [], rock = [], gems = [];
+    for (let j = 0; j < cv.m; j++) for (let i = 0; i < cv.n; i++) { const k = cv.cells[j * cv.n + i]; if (!k) continue; const p = Wd.caveCell(i, j), h = (i * 7 + j * 13 + ((i * j) % 5)), u = ((i * 92821 + j * 68917) % 1000) / 1000;
+      if (k === 1) { floor.push([p.x, -CFG.WORLD.depth, p.y, c, CFG.WORLD.depth, c, this.pick(P.cavefloor, h)]); continue; }
+      const rh = C.rockH[0] + u * (C.rockH[1] - C.rockH[0]) * (k === 3 ? 1.3 : 1); rock.push([p.x, -CFG.WORLD.depth, p.y, c, rh + CFG.WORLD.depth, c, this.pick(P.rock, h)]);
+      if (k === 2 && u < C.crystals) gems.push([p.x + (u - 0.05) * 80, rh, p.y, 12, 20 + u * 60, 12, this.pick(P.crystal, h)]); }
+    this.many(g, floor); this.many(g, rock); this.many(g, gems);
+    /* the way out: a column of daylight over a pale patch of floor */
+    const ex = Wd.exit, gl = this.glowMat(ex.color || '#fff3c4', 0.9); this.box(g, 70, 2, 70, ex.color || '#fff3c4', ex.x, 0, ex.y, gl); this.box(g, 46, 320, 46, ex.color || '#fff3c4', ex.x, 0, ex.y, gl);
+    /* chests: a lilac box with brass bands, its lid on a hinge at the back */
+    for (const o of Wd.chests) { const m = new this.T.Group(), r = o.radius || 18, lid = new this.T.Group(); m.position.set(o.x, 0, o.y); g.add(m);
+      this.box(m, r * 2, r * 1.1, r * 1.4, o.wood || '#c9a7e0', 0, 0, 0); this.box(m, 4, r * 1.12, r * 1.45, o.band || '#f2c95c', -r * 0.5, 0, 0); this.box(m, 4, r * 1.12, r * 1.45, o.band || '#f2c95c', r * 0.5, 0, 0);
+      lid.position.set(0, r * 1.1, -r * 0.7); m.add(lid); this.box(lid, r * 2.05, r * 0.5, r * 1.45, o.wood || '#c9a7e0', 0, 0, r * 0.72); this.box(lid, 6, 6, 4, o.band || '#f2c95c', 0, 0, r * 1.45); o.mesh = m; o.lidMesh = lid; }
+    /* rune stones: a standing stone with its glyph on each face, glowing once lit */
+    for (const o of Wd.runes) { const m = new this.T.Group(), r = o.radius || 16, col = P.glyph[o.glyph]; m.position.set(o.x, 0, o.y); g.add(m);
+      this.box(m, r * 1.6, r * 3, r * 1.6, o.stone || '#c9c0dc', 0, 0, 0); this.box(m, r * 1.2, r * 0.5, r * 1.2, o.stone || '#c9c0dc', 0, r * 3, 0);
+      o.glyphMesh = this.box(m, r * 1.7, r * 0.9, r * 1.7, col, 0, r * 1.6, 0); o.glyphCol = col; o.mesh = m; }
+    /* the boss door: a carved slab across the passage, its three glyphs in a row (render.js makes them glow in the runes' order) */
+    const d = Wd.door, dm = new this.T.Group(), w = C.tunnel + c * 2; dm.position.set(d.x, 0, d.y); dm.rotation.y = -d.a; g.add(dm);
+    this.box(dm, 24, 110, w, d.stone || '#b7aed0', 0, 0, 0); this.box(dm, 30, 14, w + 10, P.rock[0], 0, 110, 0);
+    for (let i = 0; i < 3; i++) this.box(dm, 28, 18, 18, P.glyph[i], 0, 66, (i - 1) * 30);
+    d.mesh = dm; },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
     this.box(o, r * 1.8, r * 1.1, r * 1.6, col, 0, 0, 0); this.box(o, r * 1.2, r * 0.7, r * 1.2, col, r * 0.2, r * 1.1, -r * 0.1);
     for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
@@ -110,6 +134,16 @@ const Stage = {
       this.box(m, 15, 8, 22, c, 0, 0, 0); /* a broad belly over the belt */ this.box(m, 2, 6, 2, o.tusk || '#fffaf0', 10, 36, -5); this.box(m, 2, 6, 2, o.tusk || '#fffaf0', 10, 36, 5); /* two tusks jutting up */
       this.box(m.userData.parts.armR, 9, 22, 9, o.club || '#b48a6a', 0, -36, 0); this.box(m.userData.parts.armR, 4, 6, 4, '#8f7a96', 0, -18, 0); /* the club in its right fist */
       g.userData.parts = m.userData.parts; }
+    else if (f.key === 'bat') { const parts = {}, wing = (n, z) => { const piv = new this.T.Group(); piv.position.set(0, r * 0.6, z * r * 0.5); body.add(piv); this.box(piv, r * 1.2, 3, r * 1.8, o.wing || '#9fc6ea', 0, 0, z * r * 0.9); parts[n] = piv; };
+      this.box(body, r * 1.3, r * 1.2, r * 1.1, c, 0, 0, 0); this.box(body, 4, 6, 4, c, r * 0.3, r * 1.2, -r * 0.35); this.box(body, 4, 6, 4, c, r * 0.3, r * 1.2, r * 0.35); /* a round body and two ears */
+      this.box(body, 2, 3, 3, '#4a3a5a', r * 0.66, r * 0.7, -r * 0.25); this.box(body, 2, 3, 3, '#4a3a5a', r * 0.66, r * 0.7, r * 0.25); wing('wingL', -1); wing('wingR', 1); g.userData.wings = parts; }
+    else if (f.key === 'golem') { const parts = {}, k = (o.size || 1) * r / 34, cr = o.crystal || '#ffd1e0', limb = (n, x, z, y, w, h) => { const piv = new this.T.Group(); piv.position.set(x, y, z); body.add(piv); this.box(piv, w, h, w, c, 0, -h, 0); this.box(piv, w * 0.7, w * 0.6, w * 0.7, cr, 0, -h - w * 0.3, 0); parts[n] = piv; };
+      limb('legL', 0, -16 * k, 30 * k, 22 * k, 30 * k); limb('legR', 0, 16 * k, 30 * k, 22 * k, 30 * k);
+      this.box(body, 40 * k, 44 * k, 56 * k, c, 0, 28 * k, 0); this.box(body, 26 * k, 26 * k, 30 * k, c, 6 * k, 72 * k, 0); /* a crystal trunk and a blocky head */
+      this.box(body, 3, 6 * k, 6 * k, o.eye || '#fff3a0', 19 * k + 1, 82 * k, -7 * k, this.glowMat(o.eye || '#fff3a0', 0.9)); this.box(body, 3, 6 * k, 6 * k, o.eye || '#fff3a0', 19 * k + 1, 82 * k, 7 * k, this.glowMat(o.eye || '#fff3a0', 0.9));
+      for (let i = 0; i < 4; i++) this.box(body, 12 * k, (18 + i * 6) * k, 12 * k, cr, -14 * k + (i % 2) * 8 * k, 72 * k, -18 * k + i * 12 * k); /* crystals growing out of its back */
+      limb('armL', 0, -36 * k, 68 * k, 18 * k, 40 * k); limb('armR', 0, 36 * k, 68 * k, 18 * k, 40 * k); g.userData.parts = parts; }
+    else if (f.key === 'crystal-shard') { const m = this.box(body, r * 1.3, r * 2.2, r * 1.3, c, 0, r * 1.5, 0, this.glowMat(c, 0.35)); m.rotation.y = Math.PI / 4; }
     else { this.box(body, r * 2, r * 1.5, r * 2, c, 0, 0, 0); this.box(body, r * 1.3, r * 0.5, r * 1.3, o.shine || '#d8f8e2', -r * 0.1, r * 1.5, 0); /* a wobbling cube with a shine on top */
       this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, -r * 0.4); this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, r * 0.4); }
     g.position.set(o.x, 0, o.y); return g; },
@@ -131,7 +165,8 @@ const Stage = {
     o.userData.parts = parts; return o; },
   /* a thing made during play (a coin, a pebble): its own small group in the world, taken away with remove() */
   add(t) { if (!this.ok || !this.root) return; const P = CFG.PAL, o = new this.T.Group(), r = t.obj.radius || 6; this.root.add(o);
-    if (t.key === 'arrow') { this.box(o, 26, 2, 2, t.obj.color || '#d6a87c', 0, -1, 0); this.box(o, 5, 4, 4, '#ffffff', -12, -2, 0); this.box(o, 4, 3, 3, '#8f86a6', 14, -1.5, 0); } /* a shaft, white fletching, a grey tip, along +x */
+    if (t.key === 'boulder') { const c = t.obj.color || '#dccbf5'; this.box(o, r * 1.8, r * 1.8, r * 1.8, c, 0, -r * 0.6, 0); this.box(o, r * 0.8, r * 0.8, r * 0.8, '#ffd1e0', r * 0.4, r * 0.9, r * 0.3); } /* a block of crystal with a pink facet */
+    else if (t.key === 'arrow') { this.box(o, 26, 2, 2, t.obj.color || '#d6a87c', 0, -1, 0); this.box(o, 5, 4, 4, '#ffffff', -12, -2, 0); this.box(o, 4, 3, 3, '#8f86a6', 14, -1.5, 0); } /* a shaft, white fletching, a grey tip, along +x */
     else if (t.obj.shape === 'berry') { this.box(o, r * 1.6, r * 1.6, r * 1.6, t.obj.color || P.berry, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.5, '#9fdcb0', 0, r * 1.6, 0); }
     else if (t.obj.shape === 'gem') { this.box(o, r * 1.2, r * 1.8, r * 1.2, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 0.6, r * 0.6, r * 0.6, '#ffffff', r * 0.2, r * 1.2, r * 0.2); }
     else if (t.obj.shape === 'tusk') { const c = t.obj.color || '#fff4e0'; this.box(o, r * 1.8, r * 0.7, r * 0.7, c, 0, 0, 0); this.box(o, r * 0.7, r * 1.2, r * 0.7, c, r * 0.9, r * 0.5, 0); this.box(o, r * 0.6, r * 0.6, r * 0.8, '#e8c9a8', -r * 1.1, 0, 0); } /* a curved ivory tusk, its root darker */
@@ -168,17 +203,24 @@ const Stage = {
       const bl = m.userData.blade; if (bl && wp) { if (p.swingT > 0) { const k = 1 - p.swingT / wp.swing_time, half = p.swingHalf;
           m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, bl.userData.rest); } }
     for (const it of Wd.items) if (it.mesh) { it.mesh.position.set(it.obj.x, it.obj.z + 6 + Math.sin(it.obj.spin) * 2, it.obj.y); it.mesh.rotation.y = it.obj.spin; }
-    for (const sh of Wd.shots) if (sh.mesh) { sh.mesh.position.set(sh.obj.x, 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; }
+    for (const sh of Wd.shots) if (sh.mesh) { const rolls = sh.key === 'boulder'; sh.mesh.position.set(sh.obj.x, rolls ? sh.obj.radius : 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; if (rolls) sh.mesh.rotation.z = -sh.obj.age * sh.obj.speed / sh.obj.radius; } /* a boulder rolls along the floor */
     /* the hurt player blinks while safe from another hurt */
     if (m) m.visible = !(p.safeT > 0) || Math.sin(Game.time * CFG.FOE.hurtBlink * 2) > 0;
     /* the foes: a slime squashes and stretches through its hop, a wolf drops low in its crouch (its warning), a hit one swells for a moment */
     for (const f of Wd.foes) { const o = f.obj, g = f.mesh; if (!g) continue; const B = g.userData.body, fl = o.flashT > 0 ? 1 + o.flashT / CFG.FOE.flash * 0.25 : 1;
       g.position.set(o.x, o.z || 0, o.y); g.rotation.y = -o.face;
+      if (f.key === 'bat') { const W = g.userData.wings, fl2 = Math.sin(Game.time * 22 + o.spin * 5) * 0.8; W.wingL.rotation.x = fl2; W.wingR.rotation.x = -fl2; B.scale.setScalar(fl); continue; } /* wings beating */
+      if (f.key === 'crystal-shard') { B.rotation.y = Game.time * 6; B.scale.setScalar(fl); continue; } /* spinning as it circles */
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
         /* the ogre's slam: the club rises over its head while the ring shows, then is down in front of it for a moment */
-        if (P && f.key === 'ogre' && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
+        if (P && (f.key === 'ogre' || f.key === 'golem') && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
         const low = o.crouchT > 0 ? 0.62 : 1; B.scale.set(fl * (o.crouchT > 0 ? 1.1 : 1), low * fl, fl); B.rotation.z = o.crouchT > 0 ? -0.12 : o.lungeT > 0 ? 0.1 : 0; } }
+    /* the cave: open chests' lids up, lit runes glowing, the boss door sinking once open; and in the cave the dark beyond its walls */
+    for (const o of Wd.chests) if (o.lidMesh) { o.lid = o.open ? Math.min(1, o.lid + 0.08) : 0; o.lidMesh.rotation.x = -o.lid * 1.9; }
+    for (const o of Wd.runes) if (o.glyphMesh) o.glyphMesh.material = o.lit ? this.glowMat(o.glyphCol, 0.8) : this.mat(o.glyphCol);
+    const d = Wd.door; if (d && d.mesh) { if (d.open) d.sink = Math.min(1, d.sink + 0.02); d.mesh.position.y = -d.sink * 124; d.mesh.visible = d.sink < 1; }
+    const dark = Wd.inCave(); if (dark !== this.dark) { this.dark = dark; const col = dark ? CFG.PAL.caveSky : CFG.STAGE.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark; }
     for (const b of Wd.bushes) if (b.mesh) { const w = b.wob > 0 ? Math.sin(b.wob * 40) * b.wob * 0.6 : 0; b.mesh.rotation.z = w * 0.4; b.mesh.rotation.x = w * 0.3; b.mesh.scale.y = 1 + Math.abs(w) * 0.3; } },
   /* draws the scene from the fixed isometric camera, looking at focus */
   render(t) { if (!this.ok) return null; const dt = Math.min(0.05, Math.max(0, t - (this.lastT || t))); this.lastT = t; if (this.bits && this.bits.length) this.stepBits(dt); if (this.canvas.width !== Game.W || this.canvas.height !== CFG.H) this.resize(Game.W, CFG.H);

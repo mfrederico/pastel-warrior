@@ -39,9 +39,10 @@
     },
     "elder": {
       "name": "The elder",
-      "about": "The elder: white-bearded, in lilac robes at the hall door; gives rarely but gives well (later gives the golem quest)",
+      "about": "The elder: Puddlebrook's oldest, white-bearded, in lilac robes; gives rarely but well, and gives the last quest: the Geode Golem's heart from the cave",
       "groups": [
-        "folk"
+        "folk",
+        "quest"
       ]
     },
     "smith": {
@@ -278,6 +279,97 @@
         "gear",
         "weapon"
       ]
+    },
+    "cave-mouth": {
+      "name": "The cave mouth",
+      "about": "The cave mouth: a heap of pale rocks round a dark doorway in the forest, facing town; walking up to it goes into the cave",
+      "groups": [
+        "prop",
+        "cave"
+      ]
+    },
+    "cave-exit": {
+      "name": "The way out",
+      "about": "The way out of the cave: a shaft of daylight at the back of the entrance chamber; walking into it leads back to the forest",
+      "groups": [
+        "prop",
+        "cave"
+      ]
+    },
+    "chest": {
+      "name": "Chest",
+      "about": "Chest: an old lilac chest with brass bands in a cave chamber; opened with E, it gives a magic item and coins",
+      "groups": [
+        "prop",
+        "cave"
+      ]
+    },
+    "rune": {
+      "name": "Rune stone",
+      "about": "Rune stone: one of three standing stones with coloured glyphs in the rune chamber; pressed in the order the boss door's glyphs glow, they open the door",
+      "groups": [
+        "prop",
+        "cave",
+        "puzzle"
+      ]
+    },
+    "cavedoor": {
+      "name": "The boss door",
+      "about": "The boss door: a carved stone slab across the passage to the boss chamber; its glyphs glow in the runes' order, and it sinks when they are pressed right",
+      "groups": [
+        "prop",
+        "cave",
+        "puzzle"
+      ]
+    },
+    "bat": {
+      "name": "Cave bat",
+      "about": "Cave bat: pale blue, flutters in erratic swoops, often flits away from a sword; a pebble or bolt catches it",
+      "groups": [
+        "enemy",
+        "cave"
+      ]
+    },
+    "golem": {
+      "name": "Geode Golem",
+      "about": "Geode Golem: the cave's boss, made of pastel crystal blocks; rolls boulders, slams with a ring on the ground, and at half health shards circle it; drops the golem heart",
+      "groups": [
+        "enemy",
+        "boss",
+        "cave"
+      ]
+    },
+    "crystal-shard": {
+      "name": "Crystal shard",
+      "about": "Crystal shard: a sharp pink crystal circling the Geode Golem after half health; cuts on touch, one hit shatters it",
+      "groups": [
+        "enemy",
+        "cave"
+      ]
+    },
+    "boulder": {
+      "name": "Crystal boulder",
+      "about": "Crystal boulder: what the Geode Golem rolls at the player in a straight line; step out of its way",
+      "groups": [
+        "shot",
+        "foe-shot"
+      ]
+    },
+    "golem-heart": {
+      "name": "Golem heart",
+      "about": "Golem heart: a glowing pink crystal the Geode Golem leaves; the elder wants it, and handing it in wins the run",
+      "groups": [
+        "item",
+        "quest-item",
+        "pickup"
+      ]
+    },
+    "screen:win": {
+      "name": "The victory screen",
+      "about": "The victory screen: the hero of Puddlebrook, with the fame earned and the best; a new world on the next run",
+      "groups": [
+        "ui"
+      ]
     }
   },
   "events": {
@@ -341,7 +433,11 @@
             "slime",
             "thornwolf",
             "goblin",
-            "ogre"
+            "ogre",
+            "bat",
+            "golem",
+            "crystal-shard",
+            "boulder"
           ]
         }
       }
@@ -395,7 +491,12 @@
             "slime",
             "thornwolf",
             "goblin",
-            "ogre"
+            "ogre",
+            "rock",
+            "door",
+            "bat",
+            "golem",
+            "crystal-shard"
           ]
         }
       }
@@ -539,7 +640,8 @@
             "ogre-tusk",
             "bramble-blade",
             "ember-edge",
-            "moon-greatsword"
+            "moon-greatsword",
+            "golem-heart"
           ]
         },
         "price": {
@@ -586,7 +688,8 @@
           "about": "whose quest",
           "values": [
             "baker",
-            "miller"
+            "miller",
+            "elder"
           ]
         }
       }
@@ -645,6 +748,32 @@
           ]
         }
       }
+    },
+    "pressed": {
+      "say": "it is pressed",
+      "about": "a rune stone was pressed: the right one (the next in the door's order) lights, a wrong one puts them all out",
+      "fields": {
+        "right": {
+          "about": "yes when it was the right one",
+          "kind": "yesno"
+        },
+        "done": {
+          "about": "yes when it was the last of the three",
+          "kind": "yesno"
+        }
+      }
+    },
+    "open": {
+      "say": "it opens",
+      "about": "the boss door: the three rune stones were pressed in the right order",
+      "fields": {
+        "by": {
+          "about": "what opened it",
+          "values": [
+            "runes"
+          ]
+        }
+      }
     }
   },
   "actions": {
@@ -688,7 +817,8 @@
             "ember-shard",
             "moonstone",
             "berry",
-            "ogre-tusk"
+            "ogre-tusk",
+            "golem-heart"
           ]
         },
         "count": {
@@ -885,7 +1015,8 @@
             "ogre-tusk",
             "leafsteel",
             "ember-shard",
-            "moonstone"
+            "moonstone",
+            "golem-heart"
           ]
         },
         "count": {
@@ -923,6 +1054,56 @@
           ]
         }
       }
+    },
+    "EnterCave": {
+      "about": "the player goes into the cave: they stand in its entrance chamber",
+      "params": {}
+    },
+    "LeaveCave": {
+      "about": "the player comes out of the cave: they stand in the forest in front of the cave mouth",
+      "params": {}
+    },
+    "OpenChest": {
+      "about": "the chest is open (its lid up; it stays open in the saved run)",
+      "params": {}
+    },
+    "DropLoot": {
+      "about": "one item from a list of item keys pops out of it (what the player has not got first)",
+      "params": {
+        "list": {
+          "default": "ring-of-sparks ring-of-mending",
+          "about": "item keys, with spaces between"
+        }
+      }
+    },
+    "PressRune": {
+      "about": "the rune stone is pressed: the game checks it against the door's order (the rune hears pressed; the door hears open after the third)",
+      "params": {}
+    },
+    "OpenDoor": {
+      "about": "the boss door sinks into the floor and the way to the boss chamber is open",
+      "params": {}
+    },
+    "SpawnFoe": {
+      "about": "foes appear round it (a bat woken by a wrong rune; the golem's shards, which circle it)",
+      "params": {
+        "foe": {
+          "default": "bat",
+          "values": [
+            "bat",
+            "crystal-shard",
+            "slime"
+          ]
+        },
+        "count": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    },
+    "Win": {
+      "about": "the run is won: the victory screen comes after a moment",
+      "params": {}
     }
   },
   "state": {

@@ -23,7 +23,7 @@ const World = {
       const o = { x: Math.cos(h.a) * r, y: Math.sin(h.a) * r, face: h.a + Math.PI, home: h.a + Math.PI, walk: 0, moving: false }; this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); });
     for (let i = 0; i < W.folk; i++) { const a = Rng.rand(0, TAU), f = { x: Math.cos(a) * W.folkRoam * 0.5, y: Math.sin(a) * W.folkRoam * 0.5, face: a, walk: 0, moving: false, goal: null, wait: Rng.rand(0, W.folkWait), look: i % CFG.PAL.folk.length };
       this.folk.push(f); this.emit('spawn', 'passerby', {}, f); }
-    this.genLoot(); this.genCamps(); this.genLair(); this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
+    this.genLoot(); this.genCamps(); this.genLair(); this.genCaveArea(keep); this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
     if (typeof Stage !== 'undefined' && Stage.ok) Stage.build(this);
   },
   emit(ev, key, facts, obj) { if (typeof Events !== 'undefined') Events.emit(ev, key, facts, obj); },
@@ -91,13 +91,14 @@ const World = {
   move(o, dx, dy, r) { const h = CFG.WORLD.size / 2 - r; /* a wader (the Bridge Ogre: its piece's wades) walks in the river too */
     if (o.wades || !this.wet(o.x + dx, o.y)) o.x += dx; if (o.wades || !this.wet(o.x, o.y + dy)) o.y += dy;
     this.eachNear(o.x, o.y, s => { const ddx = o.x - s.x, ddy = o.y - s.y, d = Math.hypot(ddx, ddy), m = s.r + r; if (d < m && d > 0) { const nx = o.x + ddx / d * (m - d), ny = o.y + ddy / d * (m - d); if (o.wades || !this.wet(nx, ny)) { o.x = nx; o.y = ny; } } });
+    if (this.cv && this.isCave(o.y)) { const cv = this.cv, c = CFG.CAVE.cell; o.x = U.clamp(o.x, cv.x0 + r, cv.x0 + cv.n * c - r); o.y = U.clamp(o.y, cv.y0 + r, cv.y0 + cv.m * c - r); return; } /* in the cave (js/cave.js): kept inside its blocks */
     o.x = U.clamp(o.x, -h, h); o.y = U.clamp(o.y, -h, h); },
 
   /* ---- a step of play ---- */
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
     this.updatePlayer(dt); this.updateFoes(dt); for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
-    this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown();
+    this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt);
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
     this.fadeSays(dt);
     const p = this.player, k = U.damp(CFG.STAGE.cam.follow, dt); Stage.focus.x += (p.x - Stage.focus.x) * k; Stage.focus.y += (p.y - Stage.focus.y) * k; },
@@ -175,9 +176,13 @@ const World = {
     if (t && this.isTarget(t.key)) { if (p.reload <= 0) this.shoot(t.obj.x, t.obj.y); return; }
     p.target = { x: t ? t.obj.x : g.x, y: t ? t.obj.y : g.y }; p.useOn = t; },
   things() { const out = [{ key: 'player', obj: this.player }]; for (const t of this.town) out.push(t); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
-    for (const f of this.foes) out.push(f); for (const i of this.items) out.push(i); for (const s of this.shots) out.push(s); return out; },
-  /* what E or a click can use: the townsfolk and the bushes (things on the ground are picked up by walking over them) */
-  usable() { const out = this.town.slice(); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b }); return out; },
+    for (const f of this.foes) out.push(f); for (const i of this.items) out.push(i); for (const s of this.shots) out.push(s);
+    for (const c of this.chests) out.push({ key: 'chest', obj: c }); for (const r of this.runes) out.push({ key: 'rune', obj: r }); /* the cave's things (js/cave.js) */
+    if (this.door) out.push({ key: 'cavedoor', obj: this.door }); if (this.cave) out.push({ key: 'cave-mouth', obj: this.cave }); if (this.exit) out.push({ key: 'cave-exit', obj: this.exit }); return out; },
+  /* what E or a click can use: the townsfolk, the bushes, and in the cave the closed chests and the rune stones (things on the ground
+     are picked up by walking over them) */
+  usable() { const out = this.town.slice(); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
+    for (const c of this.chests) if (!c.open) out.push({ key: 'chest', obj: c }); for (const r of this.runes) if (!r.lit) out.push({ key: 'rune', obj: r }); return out; },
   /* what a pebble or the sword can hit: the bushes and the foes */
   isTarget(key) { return key === 'bush' || this.isFoe(key); },
   targets() { return this.bushes.map(b => ({ key: 'bush', obj: b })).concat(this.foes); },
@@ -200,12 +205,14 @@ const World = {
     const ring = this.foes.find(f => f.obj.slamT > 0 && Math.hypot(p.x - f.obj.slamX, p.y - f.obj.slamY) < f.obj.slamR + p.radius * B.ringPad);
     if (ring) { const o = ring.obj, a = Math.atan2(p.y - o.slamY, p.x - o.slamX) || 0, r = o.slamR + p.radius * B.ringOut; p.target = { x: o.slamX + Math.cos(a) * r, y: o.slamY + Math.sin(a) * r }; p.useOn = null; return; }
     const room = this.bagFree() > 0, coin = this.nearest(this.items.filter(it => it.key === 'coin' || room), p, B.coinSeek); if (coin) { p.target = { x: coin.obj.x, y: coin.obj.y }; p.useOn = null; return; }
+    if (this.inCave()) { this.botInCave(dt); return; } /* in the cave: bats, chests, the runes, the golem, then out (js/cave.js) */
     /* the smith: for the sword first, then for whatever in the stock the bot can afford and has not got, or a sword it can forge */
     const smith = this.town.find(t => t.key === 'smith'), want = CFG.SHOP.stock.find(k => !this.owns(k) && p.gold >= Events.values(k).price), forge = p.gear.weapon && this.canForge();
     if (smith && (want && (!p.gear.weapon || room) || forge)) { if (p.useOn !== smith) { p.target = { x: smith.obj.x, y: smith.obj.y }; p.useOn = smith; } return; }
     /* a giver with a quest to give ("!") or one whose things are in the bag ("?"): walk to them and talk (handing in walks back to town) */
     const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready'; });
     if (giver) { if (p.useOn !== giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; } return; }
+    if (this.botToCave()) return; /* armed, with the elder's quest: off to the cave */
     if (!p.gear.weapon) { if (p.useOn) return; /* on the way to someone: let the walk finish and the use happen */
       const folk = this.town.filter(t => t.key !== 'smith').concat(this.folk.map(f => ({ key: 'passerby', obj: f }))), ready = folk.filter(t => this.t >= (this.botBeg.get(t.obj) || 0));
       const who = this.nearest(ready.length ? ready : folk, p, Infinity); if (who) { this.botBeg.set(who.obj, this.t + B.begWait); p.target = { x: who.obj.x, y: who.obj.y }; p.useOn = who; } return; }
@@ -265,6 +272,15 @@ const World = {
     Events.action('Slam', (ctx, a) => this.slam(ctx.target, +a.radius, +a.warn, +a.ahead || 0));
     /* the smith's forge (js/forge.js): the recipe's elements and gold go, the sword is put in hand */
     Events.action('Forge', (ctx, a) => this.forge(String(a.sword)));
+    /* the cave (js/cave.js): in and out, chests and their loot, the runes and the boss door, foes appearing, the victory */
+    Events.action('EnterCave', () => this.enterCave());
+    Events.action('LeaveCave', () => this.leaveCave());
+    Events.action('OpenChest', (ctx) => this.openChest(ctx.target));
+    Events.action('DropLoot', (ctx, a) => this.dropLoot(a.list, ctx.target));
+    Events.action('PressRune', (ctx) => this.pressRune(ctx.target));
+    Events.action('OpenDoor', (ctx) => this.openDoor(ctx.target));
+    Events.action('SpawnFoe', (ctx, a) => this.spawnNear(String(a.foe || 'bat'), Math.max(1, Math.round(+a.count || 1)), ctx.target));
+    Events.action('Win', () => this.win());
     Events.state('self.quest', (t) => this.questStage(t));
     Events.target('player', () => this.player ? [{ key: 'player', obj: this.player }] : []);
     Events.target('nearby', (ctx, a) => this.things().filter(t => t.obj !== ctx.target && Math.hypot(t.obj.x - ctx.x, t.obj.y - ctx.y) < a.radius));

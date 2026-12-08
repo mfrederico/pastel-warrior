@@ -17,6 +17,10 @@ const Render = {
       if (o.slamT > 0) this.ring(c, o.slamX, o.slamY, o.slamR, 1 - o.slamT / o.slamWarn); /* the slam's ring: where the club will land */
       if (o.hp > 0 && o.hp < o.max_hp) { const s = Stage.project(o.x, o.y, (o.radius || 16) * 2.4 + 12), w = 36;
         Draw.roundRect(s.x - w / 2, s.y - 4, w, 7, 3, 'rgba(74,58,102,0.6)'); Draw.roundRect(s.x - w / 2 + 1, s.y - 3, (w - 2) * o.hp / o.max_hp, 5, 2, '#ff8fb1'); } }
+    /* the boss door's glyphs glow one after another in the order the rune stones must be pressed, then a beat of rest, over and over */
+    const d = World.door; if (d && !d.open && World.inCave()) { const step = Math.floor(Game.time / (d.glyph_time || 0.8)) % (World.runeOrder.length + 1), g = World.runeOrder[step];
+      if (g !== undefined) { const off = (g - 1) * 30, x = d.x - Math.sin(d.a) * off - Math.cos(d.a) * 16, y = d.y + Math.cos(d.a) * off - Math.sin(d.a) * 16, s = Stage.project(x, y, 75);
+        Draw.glow(s.x, s.y, 34, CFG.PAL.glyph[g], 0.9); Draw.circle(s.x, s.y, 7, '#ffffff'); } }
     /* what E would do to the nearest thing in reach: a small tag over it (the piece's prompt) */
     /* a "!" over a townsperson with a quest to give, a "?" over one whose quest's things are in the bag, bobbing */
     const Q = CFG.QUEST; for (const t of World.town) { const st = World.questStage(t.obj); if (st !== 'offer' && st !== 'ready') continue;

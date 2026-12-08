@@ -1,5 +1,6 @@
 // The forest's enemies, as engine: the camps the generator places (harder further from town, CFG.CAMPS), each foe's movement by its
-// brain (hop: a slime's bursts; lunge: a wolf circling, crouching and lunging; archer: a goblin keeping its distance), its timer while
+// brain (hop: a slime's bursts; lunge: a wolf circling, crouching and lunging; archer: a goblin keeping its distance; swoop: a bat's
+// dashes; orbit: a shard circling its owner), its timer while
 // it hunts, touching the player, being hit (a flash), knock-backs, the shots foes throw (arrows) and the player's hurt. No rules here:
 // what a foe does on its timer, when touched, hit or killed is in its piece (js/pieces/slime.js, thornwolf.js, goblin.js) and the
 // enemies' group (js/pieces/group-enemy.js). A foe is { key, obj }; obj has the piece's values (speed, sight, max_hp...) and hp.
@@ -34,7 +35,8 @@ Object.assign(World, {
     else if (o.state === 'chase' && !busy && (d > o.sight * F.lose || far > (o.leash || CFG.CAMPS.leash) || inTown)) o.state = 'home';
     else if (o.state === 'home' && far < F.homeNear) o.state = 'idle';
     let vx = 0, vy = 0; const lunging = o.lungeT > 0; /* (a lunge that starts this step has not moved yet) */ const toward = (x, y, sp) => { const ax = x - o.x, ay = y - o.y, l = Math.hypot(ax, ay) || 1; vx = ax / l * sp; vy = ay / l * sp; };
-    if (o.knockT > 0) { o.knockT -= dt; vx = o.kx; vy = o.ky; }
+    if (o.brain === 'orbit') this.orbit(o, dt); /* a crystal shard circles the golem (js/cave.js) */
+    else if (o.knockT > 0) { o.knockT -= dt; vx = o.kx; vy = o.ky; }
     else if (o.slamT > 0) this.stepSlam(f, dt); /* winding up a slam (js/quests.js): it stands still, the ring shows */
     else if (o.slamAfter > 0) o.slamAfter -= dt; /* the club down after the blow: a moment to hit back */
     else if (o.brain === 'hop') { /* bursts: a hop every hop_time, toward the player when hunting */
@@ -47,6 +49,9 @@ Object.assign(World, {
     else if (o.state === 'chase' && o.brain === 'lunge') { /* circles at circle_at, swinging round the player */
       const rad = U.clamp((d - o.circle_at) / o.circle_at, -1, 1), tx = -dy / d * o.spin, ty = dx / d * o.spin, mx = dx / d * rad + tx, my = dy / d * rad + ty, l = Math.hypot(mx, my) || 1;
       vx = mx / l * o.speed; vy = my / l * o.speed; o.face = Math.atan2(dy, dx); }
+    else if (o.state === 'chase' && o.brain === 'swoop') { /* a bat: swoops in a straight dash for swoop_time, then picks a new one toward the player, off by up to swoop_spread */
+      o.swoopT = (o.swoopT || 0) - dt; if (o.swoopT <= 0) { o.swoopT = o.swoop_time * U.rand(0.6, 1.2); o.swoopA = Math.atan2(dy, dx) + U.rand(-o.swoop_spread, o.swoop_spread); }
+      vx = Math.cos(o.swoopA) * o.speed; vy = Math.sin(o.swoopA) * o.speed; o.face = o.swoopA; }
     else if (o.state === 'chase' && o.brain === 'archer') { /* keeps its distance: runs when the player closes in, comes nearer when far, sidesteps between */
       if (d < o.flee_at) toward(o.x - dx, o.y - dy, o.speed * F.flee); else if (d > o.keep_at) toward(p.x, p.y, o.speed); else { vx = -dy / d * o.spin * o.speed * F.strafe; vy = dx / d * o.spin * o.speed * F.strafe; }
       o.face = Math.atan2(dy, dx); }
@@ -60,6 +65,7 @@ Object.assign(World, {
     const was = { x: o.x, y: o.y }; if (vx || vy) this.move(o, vx * dt, vy * dt, o.radius);
     const td = Math.hypot(o.x, o.y), keep = W.townR + F.townPad; if (td < keep) { o.x = o.x / (td || 1) * keep; o.y = o.y / (td || 1) * keep; } /* no foe enters town */
     if (o.wades) o.z = this.wet(o.x, o.y) ? -CFG.WORLD.waterDrop : 0; /* a wader stands down in the water */
+    if (o.fly) o.z = o.fly * (1 + Math.sin(this.t * CFG.FOE.flap + o.spin * 3) * CFG.FOE.flyBob); /* a flier (a bat) bobs in the air */
     const moved = Math.hypot(o.x - was.x, o.y - was.y); o.moving = moved > 0.01; o.walk += moved / (o.radius || 10);
     if (lunging && o.lungeT > 0 && moved < o.lungeS * dt * CFG.WALK.stuck) o.lungeT = 0; /* a lunge into a tree stops there */
     if (o.goal && moved < o.speed * F.stroll * dt * CFG.WALK.stuck) { o.goal = null; o.wait = F.rest; }

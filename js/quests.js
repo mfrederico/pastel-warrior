@@ -7,11 +7,12 @@ Object.assign(World, {
   quests: {}, slain: [], taken: [], wasInTown: true,
 
   /* ---- quests ---- */
-  /* where a giver's quest stands: none (no quest), locked (not yet: the miller wants the player armed), offer (a "!" over them),
+  /* where a giver's quest stands: none (no quest), locked (not yet: the miller wants the player armed, the elder the miller's quest
+     done first: needs_quest), offer (a "!" over them),
      active, ready (its things are in the bag: a "?"), done */
   questStage(o) { if (!o || !o.quest_item || !this.player) return 'none'; const q = this.quests[this.giverKey(o)];
     if (q === 'done') return 'done'; if (q === 'active') return this.countItem(o.quest_item) >= o.quest_count ? 'ready' : 'active';
-    return o.needs_sword && !this.player.gear.weapon ? 'locked' : 'offer'; },
+    if (o.needs_quest && this.quests[o.needs_quest] !== 'done') return 'locked'; return o.needs_sword && !this.player.gear.weapon ? 'locked' : 'offer'; },
   giverKey(o) { const t = this.town.find(t => t.obj === o); return t ? t.key : null; },
   /* how many of an item the bag holds, stacks counted */
   countItem(key) { let n = 0; for (const x of this.player.bag) if (x && x.key === key) n += x.count || 1; return n; },
@@ -42,7 +43,7 @@ Object.assign(World, {
   watchTown() { const inT = this.inTown(); if (inT && !this.wasInTown && this.save()) Game.msg('Run saved', CFG.QUEST.saved); this.wasInTown = inT; },
   save() { const p = this.player; if (!p || p.hp <= 0 || typeof Save === 'undefined') return false; const it = o => o ? { key: o.key, count: o.count || 1 } : null;
     return Save.write({ seed: this.seed, gold: p.gold || 0, fame: p.fame || 0, hp: p.hp, gear: Object.fromEntries(this.SLOTS.map(s => [s, it(p.gear[s])])), bag: p.bag.map(it),
-      quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice() }); },
+      quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen }); }, /* opened: the cave's chests opened; door: the boss door open */
   /* the saved run's player: gold, fame, health, the bag and the worn gear (each item a fresh copy of its piece) */
   applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
     p.gold = d.gold || 0; p.fame = d.fame || 0; p.hp = U.clamp(d.hp || p.max_hp, 0.5, p.max_hp); Game.score = p.fame;
