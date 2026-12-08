@@ -47,6 +47,137 @@ _The design doc the planner writes: the fantasy (what the player is and does), t
 the player collects or builds, the enemies and how each one threatens, the levels or waves, the sounds and music the
 game needs (a list of SFX keys and theme names), what sells it (the hook, the screenshot, the price point)._
 
+### The fantasy
+
+You are nobody. You wake at the edge of **Puddlebrook**, a little pastel town in a clearing of an outdoor forest, with
+empty pockets and a patched tunic. Enemies will try to fight you for their right to the woods, so first you **beg** the
+townsfolk for coppers until you can buy a sword from the smith. Then you run quests for the townsfolk (killing the
+**ogre under the bridge**, looting it, bringing its tusk back), and each quest done earns **fame**. You gather
+**elements** to have the smith forge larger swords, and find magic items (rings, boots, armour) in the **caves** and as
+boss drops. From beggar to the hero of Puddlebrook: that rise is the run.
+
+Everything is **voxels**: chunky pastel blocks (mint grass, lilac trunks, peach rooftops, butter-yellow coins, baby-blue
+water), soft light, no outlines, drawn in three.js from the fixed isometric camera. The world is **generated anew each run**
+from a seed: the town always sits in the middle, the forest, the river and its bridge, and the cave mouth are placed
+around it differently every time.
+
+### Controls (as "How it plays" set them)
+
+WASD / arrows move (screen-up is away from the camera); the mouse aims; left click (or Space / J) **fires** the ranged
+weapon toward the pointer; right click (or L) **attacks** up close with the sword in the facing / aimed direction;
+E **uses**: beg from the nearest townsperson, talk, open a chest, trade at the smith, press a rune stone. Click on the
+ground walks there; click on an enemy attacks it (walks into reach first); click on a thing uses it. I opens the
+inventory (keyboard), the bag button opens it by touch; Esc / P pauses. Every binding lives in `CFG.CONTROLS`.
+
+### The core loop
+
+1. **Beg and gather** in town and at the forest edge: E beside a townsperson asks for a coin (each person has a cooldown
+   and a mood: beg too often and they shoo you). Bushes shaken with a swing drop a coin now and then.
+2. **Buy a sword** (the smith sells the Twig Sword for `sword_price` gold). Before that the player has only a sling that
+   fires pebbles: weak, but enough to keep slimes off.
+3. **Take a quest** from a townsperson with a "!" over their head, go out into the forest, fight, loot.
+4. **Come back to town**: hand in quest items for gold and **fame**, sell loot, have the smith forge a bigger sword from
+   elements. Entering town **saves the run**.
+5. Go deeper: the bridge, then the cave, then the cave's boss.
+
+### Inventory (limited)
+
+A bag of **8 slots** (`CFG.BAG.slots`) plus **4 equipped slots**: weapon (sword), armour, ring, boots. Gold is not in the
+bag. Elements stack to 5 a slot, quest items take a slot each, gear takes a slot each. A pickup with no room stays on
+the ground and the player hears `full`. The inventory screen pauses play: click an item (or tap it, or arrows + E) to
+equip, drop or sell it (sell only in town).
+
+### What the player collects
+
+| thing | what it does |
+| --- | --- |
+| **coin** | gold, for the smith and for begging's sake |
+| **gel** (from slimes) | the baker's quest item; also sells for a coin |
+| **elements**: moonstone, ember shard, leafsteel | forging material; each forged sword needs a mix |
+| **swords**: Twig (bought), Bramble Blade, Ember Edge, Moon Greatsword (forged) | sword damage, reach and swing time grow; the bigger ones are slower |
+| **armour**: Quilted Vest, Shell Mail | reduces damage taken |
+| **rings**: Ring of Sparks (pebbles become magic bolts), Ring of Mending (slow heal) | magic items, found in caves and boss drops |
+| **boots**: Hopper Boots (faster), Dash Boots (a short dodge when the move key is double-tapped) | magic items |
+| **quest items**: ogre tusk, golem heart | handed in for fame |
+| **heart berry** | heals |
+
+**Building** is the smith's forge: bring the elements a recipe lists and gold, get the next sword. Recipes live in a
+data table in config.js.
+
+### Enemies and how each threatens
+
+| enemy | where | how it threatens |
+| --- | --- | --- |
+| **Slime** (mint, wobbling cube) | forest, near town | hops toward you in bursts; touch damage; drops gel. The first thing you fight with a sling |
+| **Thornwolf** (lilac voxel wolf) | deep forest, packs of 2 to 3 | circles at a distance, then **lunges** in a straight line after a short crouch: dodge sideways |
+| **Goblin archer** (peach hood) | forest clearings, on the far bank | keeps its distance and **shoots arrows** you must dodge; flees if you close in |
+| **Bridge Ogre** (big, rose-grey) | under the bridge, the miller's quest | slow; raises its club and **slams**: a ring on the ground shows the area a beat before; drops the ogre tusk and gold |
+| **Cave bat** (pale blue) | caves | flutters in erratic swoops, hard to hit with the sword, easy with bolts |
+| **Geode Golem** (the cave boss, crystal blocks) | the cave's deepest chamber | rolls crystal boulders in lines, then slams; at half health it spawns crystal shards that orbit it. Drops the golem heart and a magic item |
+
+### The places
+
+- **Puddlebrook** (the hub, always at the centre): the **smith** (buy, forge, sell), the **baker** (quest: bring 5 gels),
+  the **miller** (quest: kill the ogre under the bridge, bring its tusk), the **elder** (quest: bring the Geode Golem's
+  heart from the cave; unlocks once the miller's quest is done), and two **beggable passers-by**. No enemy enters town.
+- **The forest** (generated): trees and bushes in blobs, clearings, a **river** with one **bridge** where the ogre waits,
+  enemy camps that grow harder with distance from town, chests, heart berries.
+- **The cave** (entered through its mouth in the forest; its own small generated area): bats, chests with magic items,
+  a **rune puzzle** before the boss chamber: three rune stones must be pressed in the order the door's glyphs glow (the
+  order changes each run); a wrong press resets them and wakes a bat.
+
+### How a run ends
+
+Health reaches zero: the run is over. The gear, the bag and the world are lost, the fame earned goes to the best score,
+and the next run is a new world. Bringing the golem heart to the elder **wins** the run (a victory screen, fame counted,
+a new world on the next run). The run in progress **saves** each time the player enters town and on pause, so a reload
+continues it from the title ("Continue").
+
+### Score
+
+**Fame** is the score: quests give it (baker 10, miller 30, elder 100), every kill adds a little, forging a sword adds 5.
+The best fame survives reloads.
+
+### Pieces (what a producer can open and change)
+
+Every thing the player sees or meets has its piece file in `js/pieces/`, its numbers as values in `define()`, its
+reactions as listeners. The engine (world.js, stage.js, render.js) moves, collides, draws and emits `spawn`, `hit`,
+`die`, `touch`, `pickup`, `use`, `beg`, `quest-done`, `slam`, `timer`; it offers functions such as Damage, Drop,
+GiveGold, GiveFame, AddItem, Shoot, Heal, Spawn, Say (a speech bubble), OpenShop, Shake, Sparks, PlaySound.
+
+| piece | its values a producer would change | what it reacts to |
+| --- | --- | --- |
+| **player** | hp, speed, sling damage, pebble speed, invulnerable time after a hit | hit (loses hp minus armour, dies at 0), pickup (adds to bag or `full`), die (ends the run) |
+| **passerby**, **baker**, **miller**, **elder** | beg chance, beg cooldown, coins per beg, patience; quest item, count, gold and fame rewards | beg (gives a coin or shoos), use (gives a quest or takes the items and pays) |
+| **smith** | sword price, sell share | use (opens the shop) |
+| **slime** | hp, speed, hop time, touch damage, gel drop chance, fame | hit (hp, knock-back), die (gel, coin, fame), touch (damages the player) |
+| **thornwolf** | hp, speed, lunge speed, crouch time, damage | hit, die, timer (crouch then lunge) |
+| **goblin** (archer) | hp, range, arrow speed, fire interval, flee distance | hit, die, timer (shoots) |
+| **ogre** | hp, slam radius, slam warn time, damage, gold | hit, die (tusk + gold), timer (slam) |
+| **bat** | hp, swoop speed, damage | hit, die |
+| **golem** | hp, boulder speed, slam radius, shard count at half hp | hit (phase change at half), die (heart + magic item), timer (boulders, slam) |
+| **pebble**, **bolt**, **arrow**, **boulder** | damage, speed, life | touch (damages what it meets, then is gone) |
+| **coin**, **gel**, **element**, **berry**, **gear** (each sword, armour, ring, boots as its own piece) | value, heal, stats (damage, reach, armour, speed, etc.) | pickup |
+| **bush**, **chest**, **rune**, **cavedoor** | coin chance; loot table; order | hit (bush drops a coin), use (chest opens, rune is pressed), the door opens when the runes are right |
+
+`CFG` keeps what belongs to the whole game: the camera, the world size and its generation, the bag size, the recipes,
+the controls.
+
+### Sound and music
+
+**SFX keys:** `beg`, `shoo`, `coin`, `swing`, `shoot`, `bolt`, `hit`, `kill`, `hurt`, `die`, `pickup`, `full`, `equip`,
+`buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab`.
+
+**Music themes:** `title`, `town`, `forest`, `cave`, `boss`, `win`.
+
+### What sells it
+
+- **The hook:** "Start as a beggar. End as a legend." A cosy pastel roguelike where you earn your first sword one copper
+  at a time, and every run is a new forest.
+- **The screenshot:** the ogre's slam ring glowing on mint grass under a lilac-and-peach voxel bridge, the player with a
+  glowing Ember Edge stepping out of it, coins scattered, the HUD showing gold, fame and a full bag.
+- **The price:** $4.99 on itch.io (a short, replayable run of 20 to 30 minutes; a pay-what-you-want demo of the forest).
+
 ## Acceptance criteria
 
 _Checkable claims the reviewer tests the build against. One per line, each true or false._
@@ -57,10 +188,27 @@ _Checkable claims the reviewer tests the build against. One per line, each true 
 - [ ] The score, the best score and the settings survive a reload. (check: read)
 - [ ] Every action in "How it plays" works on each way to play listed there, and game code reads actions (the bindings table), never keys directly. (check: read)
 - [ ] The camera stays isometric and fixed in angle; screen-up moves the player away from it. (check: shot)
+- [ ] Every thing that plays has its piece file, with its numbers as values and its reactions as listeners (check: lint)
+- [ ] The bag holds 8 slots plus weapon, armour, ring and boots; a pickup with no room stays on the ground and plays `full`. (check: read)
+- [ ] The autopilot starts with no sword and 0 gold, begs coins from townsfolk, buys the Twig Sword from the smith, fights slimes in the forest and reaches game over without errors. (check: soak)
+- [ ] Each enemy shows its threat before it strikes: the wolf crouches before its lunge, the ogre and golem draw a slam ring on the ground before the slam. (check: shot)
+- [ ] Each new run seeds a new forest around the same central town (trees, river and bridge, cave mouth placed anew); entering town saves the run, and Continue on the title restores gold, bag, gear, quests and that seed. (check: read)
+- [ ] On a phone the HUD (hp, gold, fame, bag button) and the touch buttons for fire, attack and use fit and read inside the canvas. (check: shot phone)
+
+- [ ] Producer: design the sounds `beg`, `shoo`, `coin`, `swing`, `shoot`, `bolt`, `hit`, `kill`, `hurt`, `die`, `pickup`, `full`, `equip`, `buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab` in the SFX editor
+- [ ] Producer: write the songs `title`, `town`, `forest`, `cave`, `boss`, `win` in the tracker
 
 ## Tasks
 
 _The build plan: ordered tasks, each small enough for one agent turn, each with its own acceptance line._
+
+- [ ] T1: The pastel voxel world and its pieces: wire the kit's events (script tag, `assets/events-vocab.json`, `await Events.load()`, `Events.update()`, `Events.reset('game')`), `CFG.CONTROLS` with every action of "How it plays" read through it, the pastel palette, a seeded generator placing the town at the centre and forest trees, bushes, the river and bridge around it as voxel meshes, and the player as a voxel figure that walks with WASD and by click, the camera following; pieces `player`, `bush`, `passerby` in `js/pieces/` and `index.json`. (check: lint and shot)
+- [ ] T2: Town, begging and the smith: the baker, miller, elder, smith and passers-by in Puddlebrook; E begs (coin chance, cooldown, shoo), coins and gold HUD, the smith's shop (buy the Twig Sword), the sling firing pebbles at the mouse and the sword swing on attack; each townsperson, coin, pebble and the Twig Sword a piece. (check: soak)
+- [ ] T3: The bag and gear: 8 slots plus weapon, armour, ring and boots, the inventory screen (keyboard, mouse and touch, with a bot), equip / drop / sell, `full` when there is no room, the bag button and touch buttons on phones; armour, rings and boots as pieces with their stats. (check: shot phone)
+- [ ] T4: The forest's enemies: slime, thornwolf, goblin archer with arrows, each a piece with its telegraph (wolf crouch), drops (gel, elements, coins, berries), harder camps further from town, the player's hp, hurt and death to game over with fame saved as best; the bot fights them. (check: soak)
+- [ ] T5: Quests and fame: "!" givers, the baker's gel quest and the miller's ogre quest, the Bridge Ogre under the bridge with its slam ring and tusk drop, hand-ins paying gold and fame, the run saved on entering town, and Continue on the title restoring the run. (check: shot)
+- [ ] T6: The forge: the smith's recipe table in config.js, forging the Bramble Blade, Ember Edge and Moon Greatsword from elements and gold, each sword a piece with its damage, reach and swing time, and the sword drawn larger in the player's hand. (check: read)
+- [ ] T7: The cave: the cave mouth leading to a generated cave area, bats, chests with magic items, the rune-stone puzzle that opens the boss door, the Geode Golem (boulders, slam ring, shards at half hp, heart and magic-item drop), the elder's quest and the victory screen; music themes per place. (check: soak)
 
 ## Log
 
