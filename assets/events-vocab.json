@@ -46,7 +46,7 @@
     },
     "smith": {
       "name": "The smith",
-      "about": "The smith: stands by the anvil in a leather apron, sells the Twig Sword and simple gear, and buys what the player sells in town",
+      "about": "The smith: stands by the anvil in a leather apron, sells the Twig Sword and simple gear, buys what the player sells in town, and forges bigger swords from elements and gold",
       "groups": [
         "trader"
       ]
@@ -250,6 +250,33 @@
       "about": "The title: PLAY, or CONTINUE the saved run and NEW RUN when there is one, and the sound switch",
       "groups": [
         "ui"
+      ]
+    },
+    "bramble-blade": {
+      "name": "Bramble Blade",
+      "about": "Bramble Blade: the first forged sword, green leafsteel round a briar core; longer and harder-hitting than the Twig Sword",
+      "groups": [
+        "item",
+        "gear",
+        "weapon"
+      ]
+    },
+    "ember-edge": {
+      "name": "Ember Edge",
+      "about": "Ember Edge: a glowing peach-orange sword forged with ember shards; hits hard, reaches far, swings slower",
+      "groups": [
+        "item",
+        "gear",
+        "weapon"
+      ]
+    },
+    "moon-greatsword": {
+      "name": "Moon Greatsword",
+      "about": "Moon Greatsword: a huge pale-lilac blade set with moonstone; the hardest hit and longest reach, the slowest swing, shakes the ground",
+      "groups": [
+        "item",
+        "gear",
+        "weapon"
       ]
     }
   },
@@ -509,7 +536,10 @@
             "leafsteel",
             "ember-shard",
             "moonstone",
-            "ogre-tusk"
+            "ogre-tusk",
+            "bramble-blade",
+            "ember-edge",
+            "moon-greatsword"
           ]
         },
         "price": {
@@ -570,6 +600,48 @@
           "values": [
             "yes",
             "no"
+          ]
+        }
+      }
+    },
+    "forge": {
+      "say": "a sword is asked for at the forge",
+      "about": "the player pressed FORGE on the smith's FORGE tab",
+      "fields": {
+        "sword": {
+          "about": "the sword wanted",
+          "values": [
+            "bramble-blade",
+            "ember-edge",
+            "moon-greatsword"
+          ]
+        },
+        "title": {
+          "about": "the sword's name",
+          "kind": "text"
+        },
+        "gold": {
+          "kind": "number",
+          "about": "the gold its recipe wants"
+        },
+        "missing": {
+          "about": "what the recipe still lacks, in words (empty when the player has it all)",
+          "kind": "text"
+        },
+        "room": {
+          "about": "yes when the old sword has somewhere to go (a bag slot, counting the slots the elements free)",
+          "kind": "yesno"
+        }
+      }
+    },
+    "forged": {
+      "say": "it is forged",
+      "about": "the smith has just forged this sword and put it in the player's hand",
+      "fields": {
+        "by": {
+          "about": "who forged it",
+          "values": [
+            "smith"
           ]
         }
       }
@@ -670,7 +742,10 @@
             "ring-of-sparks",
             "ring-of-mending",
             "hopper-boots",
-            "dash-boots"
+            "dash-boots",
+            "bramble-blade",
+            "ember-edge",
+            "moon-greatsword"
           ]
         }
       }
@@ -833,6 +908,19 @@
         "ahead": {
           "kind": "number",
           "default": 45
+        }
+      }
+    },
+    "Forge": {
+      "about": "the smith forges a sword: its recipe's elements and gold leave the player, the sword is put in hand and the old one goes into the bag",
+      "params": {
+        "sword": {
+          "default": "bramble-blade",
+          "values": [
+            "bramble-blade",
+            "ember-edge",
+            "moon-greatsword"
+          ]
         }
       }
     }

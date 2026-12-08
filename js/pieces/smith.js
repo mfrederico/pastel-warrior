@@ -1,9 +1,10 @@
 // The smith: stands at the forge beside an anvil, in a leather apron. Sells the Twig Sword and simple gear (CFG.SHOP.stock), buys
-// what the player brings to sell in town, and (later) forges bigger swords.
+// what the player brings to sell in town, and forges bigger swords from elements and gold (CFG.FORGE.recipes).
 
 // radius is how wide they are; tunic, legs, hat and apron dress them; sell_share is the part of an item's price paid when the
-// player sells it; prompt is the tag over them.
-define('smith', { radius: 16, tunic: '#ffc6a5', legs: '#8f86a6', hat: '#6d5b8f', apron: '#a77b5c', sell_share: 0.5, prompt: 'Shop' });
+// player sells it; prompt is the tag over them; sparks and spark are the cubes that fly off the anvil when a sword is forged, and
+// shake how hard the hammer shakes the screen.
+define('smith', { radius: 16, tunic: '#ffc6a5', legs: '#8f86a6', hat: '#6d5b8f', apron: '#a77b5c', sell_share: 0.5, prompt: 'Shop', sparks: 18, spark: '#ffd27f', shake: 4 });
 
 // When the player speaks to them: the shop opens.
 when('smith', 'use', function (e) {
@@ -30,4 +31,15 @@ when('smith', 'sell', function (e) {
   Events.run('GiveGold', { amount: Math.floor(e.price * this.sell_share) }, this);
   Events.run('Say', { text: 'A fair trade.' }, this);
   Events.run('PlaySound', { sound: 'coin' }, this);
+});
+
+// When the player asks for a sword at the forge: with every element and the gold the recipe wants, and room for the old blade, the
+// smith forges it (the elements and gold go, the new sword is put in hand) with sparks off the anvil; otherwise says what is missing.
+when('smith', 'forge', function (e) {
+  if (e.missing) { Events.run('Say', { text: 'For the ' + e.title + ' I need ' + e.missing + ' more.' }, this); Events.run('PlaySound', { sound: 'shoo' }, this); return; }
+  if (e.room === 'no') { Events.run('Say', { text: 'Make room in your bag for your old blade.' }, this); Events.run('PlaySound', { sound: 'full' }, this); return; }
+  Events.run('Forge', { sword: e.sword }, this);
+  Events.run('Burst', { count: this.sparks, color: this.spark }, this);
+  Events.run('Shake', { amount: this.shake }, this);
+  Events.run('Say', { text: 'The ' + e.title + ' is yours. Swing it well!' }, this);
 });

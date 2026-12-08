@@ -8,7 +8,10 @@ const CFG = {
   DEG: 0.017453292519943295, // radians in a degree: a sword's arc is given in degrees, the maths wants radians (not a tuning number)
   // the 2.5D stage (js/stage.js): sky colour, fog, and the isometric camera: its pitch (degrees down from level) and yaw
   // (degrees around), how far back it sits, how many world units it shows from top to bottom, and how fast it follows the player
-  STAGE: { sky: '#f6eefb', fogNear: 2200, fogFar: 4200, cam: { pitch: 35, yaw: 45, dist: 2000, view: 900, follow: 6 } },
+  STAGE: { sky: '#f6eefb', fogNear: 2200, fogFar: 4200, cam: { pitch: 35, yaw: 45, dist: 2000, view: 900, follow: 6 },
+    // the sword held at rest: how far down a blade tilts at most (radians), how high over the ground its tip stays (world units); a
+    // blade this long or longer (a greatsword) rests on the shoulder instead, tilted up and back this much (radians)
+    sword: { restDown: 1.1, clear: 26, shoulderAt: 56, shoulder: 2.1 } },
   // the pastel palette every voxel is painted from (the Art direction: mint grass, lilac trunks, peach rooftops, baby-blue water)
   PAL: {
     grass: ['#bfe8c4', '#c8eecb', '#b4e2bc', '#cdeed2'], // the ground's cells, picked at random so the meadow is not flat
@@ -56,6 +59,14 @@ const CFG = {
   DROP: { near: 30, far: 60, fan: 0.9, hop: 0.45, height: 40, gravity: 700, spin: 5, roll: 320 },
   // the smith's shop: what it sells, in the order shown (each a piece; its price is the smith's)
   SHOP: { stock: ['twig-sword', 'quilted-vest', 'hopper-boots'] },
+  // the smith's forge: each recipe is a sword (its piece holds its damage, reach and swing time) forged from the elements it needs
+  // (element key: how many, taken from the bag) and gold; shown on the shop's FORGE tab in this order. Forging puts the new sword in
+  // hand and the old one in the bag
+  FORGE: { recipes: [
+    { sword: 'bramble-blade', gold: 12, needs: { leafsteel: 2 } },
+    { sword: 'ember-edge', gold: 25, needs: { 'ember-shard': 3, leafsteel: 2 } },
+    { sword: 'moon-greatsword', gold: 45, needs: { moonstone: 2, 'ember-shard': 2, leafsteel: 3 } },
+  ] },
   // the bag: how many slots it has (gear worn is apart: weapon, armour, ring, boots); the most damage worn armour can take away
   // (a share, 0 to 1); how often (seconds) each worn item hears its timer (the Ring of Mending counts these)
   BAG: { slots: 8, armourCap: 0.8, tick: 1 },

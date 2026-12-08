@@ -8,7 +8,9 @@ const Scenes = {
   title: {
     t: 0, enter() { this.t = 0; playButtons(false); Save.load(); if (!World.player) World.reset(); },
     update(dt) { this.t += dt; World.t += dt; const saved = Save.has();
-      if (new URLSearchParams(location.search).get('at') === 'ogre') { Game.go('play'); return; } /* ?at=ogre goes straight to the ogre (screenshots) */
+      const at = new URLSearchParams(location.search).get('at'); /* screenshots: ?at=ogre goes straight to the ogre, ?at=forge to the forge, ?at=<sword> with that sword in hand */
+      if (at === 'ogre') { Game.go('play'); return; } if (at === 'forge') { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); return; }
+      if (at && World.recipe(at)) { Game.go('play'); World.toForge(at); return; }
       if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
       if ((saved ? Controls.once('newrun') : Controls.once('confirm')) || Input.tapped(this.playRect())) { Game.go('play'); return; }
       if (Controls.once('sound') || Input.tapped(this.soundRect())) Settings.toggleSound(); },
@@ -43,41 +45,60 @@ const Scenes = {
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('PAUSED', Game.W / 2, CFG.H / 2, 56, '#fff', 'center'); },
     bot(dt) { Input.tapKey('KeyP'); },
   },
-  // the smith's shop: the stock (CFG.SHOP.stock) as cards over the paused world, each item's price its piece's; buying sends `buy`
-  // to the smith, whose piece takes the gold and gives the item. Left / right (or a tap on a card) chooses; confirm (Space / Enter)
-  // or a tap on BUY buys; Esc, E or a tap on LEAVE goes back to play
+  // the smith's shop, two tabs over the paused world. SHOP: the stock (CFG.SHOP.stock) as cards, each item's price its piece's; buying
+  // sends `buy` to the smith, whose piece takes the gold and gives the item. FORGE: the recipes (CFG.FORGE.recipes), each card a sword
+  // with the elements and gold it needs; forging sends `forge` to the smith, whose piece forges it or says what is missing.
+  // Up / down (or a tap on a tab) switches tabs; left / right (or a tap on a card) chooses; confirm (Space / Enter) or a tap on BUY /
+  // FORGE does it; Esc, E or a tap on LEAVE goes back to play
   shop: {
-    t: 0, smith: null, sel: 0, ax: 0,
-    enter(a) { this.t = 0; playButtons(false); this.smith = (a && a.smith) || (World.town.find(t => t.key === 'smith') || {}).obj; const st = CFG.SHOP.stock; this.sel = Math.max(0, st.findIndex(k => !World.owns(k))); },
-    item() { return CFG.SHOP.stock[this.sel]; },
-    price(k) { return Events.values(k || this.item()).price || 0; },
-    card(i) { const n = CFG.SHOP.stock.length, w = 190, g = 16; return { x: Game.W / 2 - (n * w + (n - 1) * g) / 2 + i * (w + g), y: CFG.H / 2 - 120, w, h: 180 }; },
-    buyRect() { return { x: Game.W / 2 - 150, y: CFG.H / 2 + 120, w: 140, h: 54 }; },
-    leaveRect() { return { x: Game.W / 2 + 10, y: CFG.H / 2 + 120, w: 140, h: 54 }; },
+    t: 0, smith: null, sel: 0, ax: 0, ay: 0, tab: 'buy',
+    enter(a) { this.t = 0; playButtons(false); this.smith = (a && a.smith) || (World.town.find(t => t.key === 'smith') || {}).obj; this.setTab(a && a.tab || 'buy'); },
+    /* the cards of a tab: item keys (the stock, or the recipes' swords) */
+    list(tab) { return (tab || this.tab) === 'forge' ? CFG.FORGE.recipes.map(r => r.sword) : CFG.SHOP.stock; },
+    setTab(tab) { this.tab = tab; const l = this.list(); this.sel = Math.max(0, l.findIndex(k => !World.owns(k))); },
+    item() { return this.list()[this.sel]; },
+    price(k) { k = k || this.item(); const r = this.tab === 'forge' && World.recipe(k); return r ? r.gold : Events.values(k).price || 0; },
+    card(i) { const n = this.list().length, w = 190, g = 16; return { x: Game.W / 2 - (n * w + (n - 1) * g) / 2 + i * (w + g), y: CFG.H / 2 - 130, w, h: 224 }; },
+    tabRect(j) { return { x: Game.W / 2 - 150 + j * 156, y: CFG.H / 2 - 198, w: 144, h: 44 }; },
+    buyRect() { return { x: Game.W / 2 - 150, y: CFG.H / 2 + 134, w: 140, h: 54 }; },
+    leaveRect() { return { x: Game.W / 2 + 10, y: CFG.H / 2 + 134, w: 140, h: 54 }; },
     update(dt) { this.t += dt; World.fadeSays(dt);
       if (Controls.once('pause') || Controls.once('use') || Input.tapped(this.leaveRect())) { Game.go('play_resume'); return; }
-      const n = CFG.SHOP.stock.length, ax = Math.abs(Controls.axis().x) > 0.5 ? Math.sign(Controls.axis().x) : 0; if (ax && ax !== this.ax) this.sel = (this.sel + ax + n) % n; this.ax = ax;
+      const ay = Math.abs(Controls.axis().y) > 0.5 ? Math.sign(Controls.axis().y) : 0; if (ay && ay !== this.ay) this.setTab(this.tab === 'buy' ? 'forge' : 'buy'); this.ay = ay;
+      ['buy', 'forge'].forEach((tab, j) => { if (Input.tapped(this.tabRect(j)) && tab !== this.tab) this.setTab(tab); });
+      const n = this.list().length, ax = Math.abs(Controls.axis().x) > 0.5 ? Math.sign(Controls.axis().x) : 0; if (ax && ax !== this.ax) this.sel = (this.sel + ax + n) % n; this.ax = ax;
       for (let i = 0; i < n; i++) if (Input.tapped(this.card(i))) this.sel = i;
       if (Controls.once('confirm') || Input.tapped(this.buyRect())) this.buy(); },
-    buy() { if (!this.smith || World.owns(this.item())) return; World.emit('buy', 'smith', { item: this.item(), price: this.price() }, this.smith); },
+    buy() { if (!this.smith || World.owns(this.item())) return;
+      if (this.tab === 'forge') World.askForge(this.item(), this.smith); else World.emit('buy', 'smith', { item: this.item(), price: this.price() }, this.smith); },
+    /* can the chosen card be bought or forged now (the BUY / FORGE button lit) */
+    ready() { const k = this.item(), r = this.tab === 'forge' && World.recipe(k); if (World.owns(k)) return false; return r ? !World.lacks(r) && World.forgeRoom(r) : (World.player.gold || 0) >= this.price(); },
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H);
-      const p = World.player, cx = Game.W / 2, cy = CFG.H / 2, st = CFG.SHOP.stock;
-      Draw.roundRect(cx - 330, cy - 220, 660, 420, 22, 'rgba(255,248,252,0.96)', 'rgba(107,90,134,0.5)', 3);
-      Draw.text("THE SMITH'S FORGE", cx, cy - 172, 30, '#ff9fc4', 'center');
-      st.forEach((k, i) => { const r = this.card(i), v = Events.values(k), on = i === this.sel, own = World.owns(k);
+      const p = World.player, cx = Game.W / 2, cy = CFG.H / 2, forge = this.tab === 'forge';
+      Draw.roundRect(cx - 330, cy - 270, 660, 490, 22, 'rgba(255,248,252,0.96)', 'rgba(107,90,134,0.5)', 3);
+      Draw.text("THE SMITH'S FORGE", cx, cy - 222, 30, '#ff9fc4', 'center');
+      ['SHOP', 'FORGE'].forEach((label, j) => { const r = this.tabRect(j), on = (j === 1) === forge; Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, on ? '#ffc6dc' : 'rgba(255,255,255,0.8)', on ? '#4a3a66' : '#a497b8', 17); });
+      this.list().forEach((k, i) => { const r = this.card(i), v = Events.values(k), on = i === this.sel, own = World.owns(k), rc = forge && World.recipe(k);
         Draw.roundRect(r.x, r.y, r.w, r.h, 14, on ? '#f1e8ff' : '#ffffff', on ? '#b49ae6' : 'rgba(107,90,134,0.25)', on ? 4 : 2);
-        Draw.roundRect(r.x + r.w / 2 - 22, r.y + 16, 44, 44, 8, v.color || CFG.PAL.item);
-        Draw.text(v.title || k, r.x + r.w / 2, r.y + 86, 18, '#6b5a86', 'center');
-        Render.about(v).slice(0, 2).forEach((line, j) => Draw.text(line, r.x + r.w / 2, r.y + 110 + j * 18, 13, '#7d6b99', 'center'));
-        if (own) Draw.text('OWNED', r.x + r.w / 2, r.y + 162, 17, '#a497b8', 'center');
-        else { Draw.circle(r.x + r.w / 2 - 18, r.y + 156, 8, CFG.PAL.coin, CFG.PAL.coinEdge, 2); Draw.text(String(v.price || 0), r.x + r.w / 2 - 4, r.y + 163, 20, '#c99a2e'); } });
-      Draw.text('You have ' + (p.gold || 0) + ' gold · bag ' + World.bagFree() + ' free', cx, cy + 92, 17, '#7d6b99', 'center');
-      const b = this.buyRect(), ok = !World.owns(this.item()) && (p.gold || 0) >= this.price(), l = this.leaveRect();
-      Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'BUY', ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8');
-      Draw.button(l.x + l.w / 2, l.y + l.h / 2, l.w, l.h, 'LEAVE', 'rgba(255,255,255,0.9)', '#6b5a86'); },
-    /* the autopilot buys the first thing it can afford and does not own, then leaves */
-    bot(dt) { if (this.t < 0.6) return; const i = CFG.SHOP.stock.findIndex(k => !World.owns(k) && (World.player.gold || 0) >= this.price(k));
-      if (i >= 0 && this.t < 1.2) { this.sel = i; Input.tapKey('Space'); } else if (this.t > 1.4) Input.tapKey('Escape'); },
+        Draw.roundRect(r.x + r.w / 2 - 22, r.y + 14, 44, 44, 8, v.color || CFG.PAL.item);
+        Draw.text(v.title || k, r.x + r.w / 2, r.y + 80, 18, '#6b5a86', 'center');
+        Render.about(v).slice(0, 2).forEach((line, j) => Draw.text(line, r.x + r.w / 2, r.y + 102 + j * 17, 13, '#7d6b99', 'center'));
+        /* a recipe: each element it needs, how many the bag holds of it (green when there are enough) */
+        if (rc) Object.keys(rc.needs).forEach((e, j) => { const have = World.countItem(e), need = rc.needs[e];
+          Draw.text((Events.values(e).title || e) + ' ' + Math.min(have, need) + '/' + need, r.x + r.w / 2, r.y + 142 + j * 17, 14, have >= need ? '#5fb987' : '#c58aa6', 'center'); });
+        const py = r.y + r.h - 10;
+        if (own) Draw.text('OWNED', r.x + r.w / 2, py, 17, '#a497b8', 'center');
+        else { Draw.circle(r.x + r.w / 2 - 18, py - 7, 8, CFG.PAL.coin, CFG.PAL.coinEdge, 2); Draw.text(String(this.price(k)), r.x + r.w / 2 - 4, py, 20, '#c99a2e'); } });
+      Draw.text('You have ' + (p.gold || 0) + ' gold · bag ' + World.bagFree() + ' free', cx, cy + 120, 17, '#7d6b99', 'center');
+      const b = this.buyRect(), ok = this.ready(), l = this.leaveRect();
+      Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, forge ? 'FORGE' : 'BUY', ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8');
+      Draw.button(l.x + l.w / 2, l.y + l.h / 2, l.w, l.h, 'LEAVE', 'rgba(255,255,255,0.9)', '#6b5a86');
+      if (!Input.touch) Draw.text('up / down: shop or forge · left / right choose · Space ' + (forge ? 'forge' : 'buy') + ' · E leave', cx, cy + 204, 13, '#a497b8', 'center'); },
+    /* the autopilot forges the first sword it can (on the FORGE tab), else buys the first thing it can afford and does not own, then leaves */
+    bot(dt) { if (this.t < 0.6) return; const fr = World.player.gear.weapon && World.canForge();
+      if (fr && this.t < 1.2) { if (this.tab !== 'forge') { this.setTab('forge'); return; } this.sel = this.list().indexOf(fr.sword); Input.tapKey('Space'); return; }
+      const i = CFG.SHOP.stock.findIndex(k => !World.owns(k) && (World.player.gold || 0) >= (Events.values(k).price || 0));
+      if (i >= 0 && this.t < 1.2) { if (this.tab !== 'buy') { this.setTab('buy'); return; } this.sel = i; Input.tapKey('Space'); } else if (this.t > 1.4) Input.tapKey('Escape'); },
   },
   // the inventory: the 4 worn slots (weapon, armour, ring, boots) on the top row and the 8 bag slots below, over the paused world.
   // Arrows / WASD or a tap choose a slot; E or EQUIP wears it (or takes it off); X or DROP drops it; V or SELL sells it (in town);
@@ -151,6 +172,7 @@ Stage.ready(async () => {
   /* the Studio's jumps: the screens, and the Bridge Ogre's lair with a sword in hand */
   window.forgeScenes = [{ id: 'title', label: 'Title', go: () => Game.go('title') }, { id: 'play', label: 'New run', go: () => Game.go('play') },
     { id: 'ogre', label: 'The Bridge Ogre', go: () => { Game.go('play'); World.toLair(); } }, { id: 'shop', label: "The smith's shop", go: () => { Game.go('play'); Game.go('shop'); } },
+    { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */
   window.forgePlay = () => { if (Game.state !== 'title') return null; if (Save.load()) { Game.go('play', { save: Save.data }); return 'Continued the saved run.'; } Game.go('play'); return 'Started a new run.'; };

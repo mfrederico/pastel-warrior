@@ -35,7 +35,9 @@ const Stage = {
   /* ---- blocks ---- */
   mat(color) { return this.mats[color] || (this.mats[color] = new this.T.MeshLambertMaterial({ color })); },
   /* one box standing on y (its bottom), centred on x, z */
-  box(parent, w, h, d, color, x, y, z) { const m = new this.T.Mesh(this.unit, this.mat(color)); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); parent.add(m); return m; },
+  /* a material that shines in its own colour (a glowing blade): glow 0 to 1 is how much */
+  glowMat(color, glow) { const k = color + '*' + glow; return this.mats[k] || (this.mats[k] = new this.T.MeshLambertMaterial({ color, emissive: new this.T.Color(color).multiplyScalar(glow) })); },
+  box(parent, w, h, d, color, x, y, z, mat) { const m = new this.T.Mesh(this.unit, mat || this.mat(color)); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); parent.add(m); return m; },
   /* many boxes in one draw: list of [x, y, z, w, h, d, color] (y the bottom) */
   many(parent, list) { if (!list.length) return null; const T = this.T, im = new T.InstancedMesh(this.unit, new T.MeshLambertMaterial({ color: '#ffffff' }), list.length), o = new T.Object3D(), c = new T.Color();
     list.forEach((b, i) => { o.position.set(b[0], b[1] + b[4] / 2, b[2]); o.scale.set(b[3], b[4], b[5]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.set(b[6])); });
@@ -140,9 +142,15 @@ const Stage = {
     else this.box(o, r * 2, r * 2, r * 2, t.obj.color || P.pebble, 0, -r, 0);
     t.mesh = o; o.position.set(t.obj.x, 0, t.obj.y); },
   remove(t) { if (t.mesh && t.mesh.parent) t.mesh.parent.remove(t.mesh); t.mesh = null; },
-  /* the sword in the player's hand: a grip and a blade along +x, on a pivot at the shoulder that swings it round */
-  blade(fig, w) { const P = CFG.PAL, piv = new this.T.Group(), L = w.length || 30; piv.position.set(4, 28, 12); fig.add(piv);
-    this.box(piv, 8, 3, 3, P.hilt, 4, -1.5, 0); this.box(piv, 3, 3, 12, P.hilt, 9, -1.5, 0); this.box(piv, L, 3, w.width || 5, w.blade || '#ffffff', 10 + L / 2, -1.5, 0);
+  /* the sword in the player's hand, drawn from its piece: a grip, a crossguard (guard colour), the blade (length, width) and a narrower
+     tip, along +x on a pivot at the shoulder; a blade with glow shines in its own colour. The forged swords are longer and broader, so
+     they show bigger in the hand; held at rest, a blade points down only as far as clears the ground, and a greatsword rests on the
+     shoulder (CFG.STAGE.sword) */
+  blade(fig, w) { const P = CFG.PAL, piv = new this.T.Group(), L = w.length || 30, wd = w.width || 5, th = Math.max(3, wd * 0.45), col = w.blade || '#ffffff', tip = Math.max(4, L * 0.12);
+    const mat = w.glow > 0 ? this.glowMat(col, w.glow) : null; piv.position.set(4, 28, 12); fig.add(piv);
+    this.box(piv, 10, 3.5, 3.5, P.hilt, 5, -1.75, 0); this.box(piv, 3.5, 4, wd * 2 + 6, w.guard || P.hilt, 11, -2, 0);
+    this.box(piv, L, th, wd, col, 12.75 + L / 2, -th / 2, 0, mat); this.box(piv, tip, th * 0.8, wd * 0.55, col, 12.75 + L + tip / 2, -th * 0.4, 0, mat);
+    const S = CFG.STAGE.sword, reach = L + tip + 13; piv.userData.rest = L >= S.shoulderAt ? S.shoulder : -Math.min(S.restDown, Math.asin(Math.min(1, S.clear / reach)));
     fig.userData.blade = piv; fig.userData.bladeKey = w.key; return piv; },
   /* the worn armour as a vest over the tunic and the worn boots on the feet, in each piece's colour; rebuilt when they change */
   wear(m, gear) { if (!gear) return; const U = m.userData, a = gear.armour, b = gear.boots, sig = (a ? a.key : '') + '|' + (b ? b.key : ''); if (U.wearSig === sig) return; U.wearSig = sig;
@@ -158,7 +166,7 @@ const Stage = {
     const p = Wd.player, m = p.mesh, wp = p.gear && p.gear.weapon; if (m) { this.wear(m, p.gear);
       if ((wp ? wp.key : null) !== (m.userData.bladeKey || null)) { if (m.userData.blade) m.remove(m.userData.blade); m.userData.blade = null; m.userData.bladeKey = null; if (wp) this.blade(m, wp); }
       const bl = m.userData.blade; if (bl && wp) { if (p.swingT > 0) { const k = 1 - p.swingT / wp.swing_time, half = p.swingHalf;
-          m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, -1.1); } }
+          m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, bl.userData.rest); } }
     for (const it of Wd.items) if (it.mesh) { it.mesh.position.set(it.obj.x, it.obj.z + 6 + Math.sin(it.obj.spin) * 2, it.obj.y); it.mesh.rotation.y = it.obj.spin; }
     for (const sh of Wd.shots) if (sh.mesh) { sh.mesh.position.set(sh.obj.x, 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; }
     /* the hurt player blinks while safe from another hurt */

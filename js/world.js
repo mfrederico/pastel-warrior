@@ -200,9 +200,9 @@ const World = {
     const ring = this.foes.find(f => f.obj.slamT > 0 && Math.hypot(p.x - f.obj.slamX, p.y - f.obj.slamY) < f.obj.slamR + p.radius * B.ringPad);
     if (ring) { const o = ring.obj, a = Math.atan2(p.y - o.slamY, p.x - o.slamX) || 0, r = o.slamR + p.radius * B.ringOut; p.target = { x: o.slamX + Math.cos(a) * r, y: o.slamY + Math.sin(a) * r }; p.useOn = null; return; }
     const room = this.bagFree() > 0, coin = this.nearest(this.items.filter(it => it.key === 'coin' || room), p, B.coinSeek); if (coin) { p.target = { x: coin.obj.x, y: coin.obj.y }; p.useOn = null; return; }
-    /* the smith: for the sword first, then for whatever in the stock the bot can afford and has not got */
-    const smith = this.town.find(t => t.key === 'smith'), want = CFG.SHOP.stock.find(k => !this.owns(k) && p.gold >= Events.values(k).price);
-    if (smith && want && (!p.gear.weapon || room)) { if (p.useOn !== smith) { p.target = { x: smith.obj.x, y: smith.obj.y }; p.useOn = smith; } return; }
+    /* the smith: for the sword first, then for whatever in the stock the bot can afford and has not got, or a sword it can forge */
+    const smith = this.town.find(t => t.key === 'smith'), want = CFG.SHOP.stock.find(k => !this.owns(k) && p.gold >= Events.values(k).price), forge = p.gear.weapon && this.canForge();
+    if (smith && (want && (!p.gear.weapon || room) || forge)) { if (p.useOn !== smith) { p.target = { x: smith.obj.x, y: smith.obj.y }; p.useOn = smith; } return; }
     /* a giver with a quest to give ("!") or one whose things are in the bag ("?"): walk to them and talk (handing in walks back to town) */
     const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready'; });
     if (giver) { if (p.useOn !== giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; } return; }
@@ -263,6 +263,8 @@ const World = {
     Events.action('FinishQuest', (ctx) => this.finishQuest(ctx.target));
     Events.action('TakeItems', (ctx, a) => this.takeItems(String(a.item), Math.max(1, Math.round(+a.count || 1))));
     Events.action('Slam', (ctx, a) => this.slam(ctx.target, +a.radius, +a.warn, +a.ahead || 0));
+    /* the smith's forge (js/forge.js): the recipe's elements and gold go, the sword is put in hand */
+    Events.action('Forge', (ctx, a) => this.forge(String(a.sword)));
     Events.state('self.quest', (t) => this.questStage(t));
     Events.target('player', () => this.player ? [{ key: 'player', obj: this.player }] : []);
     Events.target('nearby', (ctx, a) => this.things().filter(t => t.obj !== ctx.target && Math.hypot(t.obj.x - ctx.x, t.obj.y - ctx.y) < a.radius));
