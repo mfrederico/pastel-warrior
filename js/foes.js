@@ -26,13 +26,16 @@ Object.assign(World, {
   harm(amount, source) { const p = this.player; if (!p || p.safeT > 0 || p.hp <= 0 || Game.state !== 'play') return; this.emit('hit', 'player', { amount, source }, p); },
 
   /* ---- a step of every foe ---- */
+  /* how near a foe must be to notice the player: its own sight, capped at CFG.FOE.aggro of the ground from the player to the nearest
+     screen edge (the camera shows cam.view units top to bottom; up the screen the ground is foreshortened by the camera's pitch) */
+  aggroR() { const C = CFG.STAGE.cam, h = C.view / 2; return CFG.FOE.aggro * Math.min(h * Game.W / CFG.H, h / Math.sin(C.pitch * Math.PI / 180)); },
   updateFoes(dt) { const p = this.player; p.safeT = Math.max(0, (p.safeT || 0) - dt);
     for (let i = this.foes.length - 1; i >= 0; i--) { const f = this.foes[i]; if (!f.obj.gone) this.updateFoe(f, dt); if (f.obj.gone) { if (f.obj.unique && f.obj.hp <= 0) this.slain.push(f.key); /* a one-off foe (the ogre) stays slain in the saved run */ Stage.remove(f); this.foes.splice(i, 1); } } },
   updateFoe(f, dt) { const o = f.obj, p = this.player, F = CFG.FOE, W = CFG.WORLD; o.flashT = Math.max(0, o.flashT - dt);
-    const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(o.x - o.home.x, o.y - o.home.y), inTown = Math.hypot(p.x, p.y) < W.townR, busy = o.crouchT > 0 || o.lungeT > 0 || o.slamT > 0;
+    const sight = Math.min(o.sight, this.aggroR()), dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(o.x - o.home.x, o.y - o.home.y), inTown = Math.hypot(p.x, p.y) < W.townR, busy = o.crouchT > 0 || o.lungeT > 0 || o.slamT > 0;
     /* who it is after: it notices the player within its sight, gives up when the player gets away, hides in town or it strays too far, then goes home */
-    if (o.state === 'idle' && d < o.sight && !inTown) o.state = 'chase';
-    else if (o.state === 'chase' && !busy && (d > o.sight * F.lose || far > (o.leash || CFG.CAMPS.leash) || inTown)) o.state = 'home';
+    if (o.state === 'idle' && d < sight && !inTown) o.state = 'chase';
+    else if (o.state === 'chase' && !busy && (d > sight * F.lose || far > (o.leash || CFG.CAMPS.leash) || inTown)) o.state = 'home';
     else if (o.state === 'home' && far < F.homeNear) o.state = 'idle';
     let vx = 0, vy = 0; const lunging = o.lungeT > 0; /* (a lunge that starts this step has not moved yet) */ const toward = (x, y, sp) => { const ax = x - o.x, ay = y - o.y, l = Math.hypot(ax, ay) || 1; vx = ax / l * sp; vy = ay / l * sp; };
     if (o.brain === 'orbit') this.orbit(o, dt); /* a crystal shard circles the golem (js/cave.js) */

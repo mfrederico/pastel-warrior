@@ -8,7 +8,7 @@ const CFG = {
   DEG: 0.017453292519943295, // radians in a degree: a sword's arc is given in degrees, the maths wants radians (not a tuning number)
   // the 2.5D stage (js/stage.js): sky colour, fog, and the isometric camera: its pitch (degrees down from level) and yaw
   // (degrees around), how far back it sits, how many world units it shows from top to bottom, and how fast it follows the player
-  STAGE: { sky: '#f6eefb', fogNear: 2200, fogFar: 4200, cam: { pitch: 35, yaw: 45, dist: 2000, view: 900, follow: 6 },
+  STAGE: { sky: '#f6eefb', fogNear: 2200, fogFar: 4200, cam: { pitch: 35, yaw: 45, dist: 2000, view: 600, follow: 6 },
     // the sword held at rest: how far down a blade tilts at most (radians), how high over the ground its tip stays (world units); a
     // blade this long or longer (a greatsword) rests on the shoulder instead, tilted up and back this much (radians)
     sword: { restDown: 1.1, clear: 26, shoulderAt: 56, shoulder: 2.1 } },
@@ -105,7 +105,7 @@ const CFG = {
   // quests and the saved run: the "!" (a quest to give) and "?" (ready to hand in) over a giver's head, how high (world units) and how
   // big they are drawn, how fast they bob; the colour of the "Run saved" message
   QUEST: { markH: 96, markSize: 40, bob: 4, offer: '#ffcf4a', ready: '#7fd6a0', saved: '#8fcfa8', touchY: 80 }, // touchY: how far down (canvas units) the HUD's quest list moves on a touch screen, below the corner buttons
-  FOE: { lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14, flap: 7, flyBob: 0.25 }, // flap: how fast a flier bobs; flyBob: how far (a share of its height)
+  FOE: { aggro: 0.7, lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14, flap: 7, flyBob: 0.25 }, // aggro: the share of the ground from the player to the nearest screen edge within which a foe may notice the player (it caps each foe's own sight, so a foe starts hunting only once it is well on screen); flap: how fast a flier bobs; flyBob: how far (a share of its height)
   // the bindings: game code asks for an action, never a key. keys: keyboard codes; mouse: 0 left, 2 right; click: what a click
   // or tap does. Left click on the ground walks there (click to move); left click on a thing fires at it or uses it; right click attacks.
   CONTROLS: {
