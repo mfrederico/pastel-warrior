@@ -53,10 +53,13 @@ Object.assign(World, {
       for (let d = -e; d <= e; d += W.treeGap) for (const [x, y] of [[d, -e], [d, e], [-e, d], [e, d]]) this.cityTree(a, x + Rng.rand(-W.cell, W.cell) * 0.4, y + Rng.rand(-W.cell, W.cell) * 0.4); }
     for (let k = 0; k < C.trees; k++) for (let t = 0; t < W.tries; t++) { const x = Rng.rand(-span, span), y = Rng.rand(-span, span), r = Math.max(Math.abs(x), Math.abs(y));
       if (r > half + C.tower && this.cityTree(a, x, y)) break; } },
-  /* the City's sellers (CFG.CITY_FOLK.sellers: the armourer, the city baker) on the square, either side of the fountain and toward its north
+  /* the City's folk: its quest givers (the guard captain, the herbalist, the merchant) about the square, and its sellers (CFG.CITY_FOLK.sellers: the armourer, the city baker) on it, either side of the fountain and toward its north
      side, facing south, each before a stall (solid); they join World.town, so E talks to them and they turn to face the player, but they
      are marked city: not begged from. What each sells and says is in its piece */
   genCitySellers(a) { const F = CFG.CITY_FOLK;
+    /* the quest givers (CFG.CITY_FOLK.givers: each a key and where it stands from the City's middle), facing south like the sellers */
+    for (const [key, dx, dy] of F.givers) { const face = Math.PI / 2, o = { x: a.cx + dx, y: a.cy + dy, face, home: face, walk: 0, moving: false, city: true };
+      this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); }
     F.sellers.forEach((key, i) => { const sd = i % 2 ? 1 : -1, face = Math.PI / 2, o = { x: a.cx + sd * F.spread, y: a.cy - F.back, face, home: face, walk: 0, moving: false, city: true };
       this.solid(o.x, o.y - F.stallBack, F.stallR, 'stall'); this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); }); },
   /* a tree of the City's meadow at (dx, dy) from its middle: not on a road, by a wall or near another solid */
@@ -131,9 +134,11 @@ Object.assign(World, {
     if (!pass) { if (p.useOn) return; const gd = this.nearest(this.guards, p, Infinity); if (!gd) return;
       if (this.t < this.botTalkAt) { p.target = { x: gd.obj.x, y: gd.obj.y + C.mouth }; return; } /* its patience: wait a little down the road */
       this.botTalks++; this.botTalkAt = this.t + gd.obj.talk_wait + B.begPad; p.target = { x: gd.obj.x, y: gd.obj.y }; p.useOn = gd; return; }
-    if (p.useOn && p.useOn.obj.city) return; /* on the way to a stall: let the walk finish and the shop open */
+    if (p.useOn && p.useOn.obj.city) return; /* on the way to a giver or a stall: let the walk finish and the talk or the shop happen */
     p.useOn = null; if (!this.insideWalls(a, p.x, p.y)) { p.target = Math.abs(p.x - g.x) > C.gateW / 4 && p.y > g.y ? { x: g.x, y: g.y + C.mouth } : { x: g.x, y: a.cy + C.square * 0.6 }; return; }
-    const stall = !this.botCityShop && this.town.find(t => t.obj.city && CFG[t.obj.stock].stock.some(k => !(this.owns(k) && !this.isFood(Events.values(k))) && p.gold >= (Events.values(k).price || 0)));
+    const giver = this.town.find(t => t.obj.city && ['offer', 'ready'].includes(this.questStage(t.obj))); /* a City quest to take or hand in: talk to its giver */
+    if (giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; return; }
+    const stall = !this.botCityShop && this.town.find(t => t.obj.city && t.obj.stock && CFG[t.obj.stock].stock.some(k => !(this.owns(k) && !this.isFood(Events.values(k))) && p.gold >= (Events.values(k).price || 0)));
     if (stall) { this.botCityShop = true; p.target = { x: stall.obj.x, y: stall.obj.y }; p.useOn = stall; return; } /* once a visit: to a stall with something it can afford (the shop's own bot buys) */
     if (!p.target) { const r = C.square * 0.8; p.target = { x: a.cx + U.rand(-r, r), y: a.cy + U.rand(-r, r) }; } },
 });

@@ -107,10 +107,12 @@ const CFG = {
   // piece; its price is the seller's). Three at most fit the shop's panel
   CITY_BAKERY: { stock: ['honey-bun', 'meat-pie', 'elixir'] },
   ARMOURY: { stock: ['knight-plate', 'ring-of-warding', 'wind-greaves'] },
-  // where the City's sellers stand: sellers in order (the first west of the fountain, the next east), each spread from the square's middle
+  // where the City's sellers stand (see givers above for its quest givers): sellers in order (the first west of the fountain, the next east), each spread from the square's middle
   // across and back toward its north side, facing south (toward the gate the player comes in by); stallBack how far behind them their
   // stall stands and stallR how wide it is solid, stallW its width, stallD its depth and stallH the height of its awning
-  CITY_FOLK: { sellers: ['armourer', 'city-baker'], spread: 150, back: 120, stallBack: 40, stallR: 24, stallW: 96, stallD: 34, stallH: 64 },
+  // givers: the City's quest givers, each [key, east, south of the City's middle]: the guard captain and the merchant either side of the
+  // square's south part, the herbalist on its north street, beyond the stalls
+  CITY_FOLK: { givers: [['guard-captain', -160, 150], ['merchant', 160, 150], ['herbalist', 0, -200]], sellers: ['armourer', 'city-baker'], spread: 150, back: 120, stallBack: 40, stallR: 24, stallW: 96, stallD: 34, stallH: 64 },
   CITY_SHOP_JUMP: { gold: 160, stand: 50 }, // the Studio's jumps "The armoury" and "The Highcrest oven" (and ?at=armoury, ?at=citybakery): the gold in hand and how far in front of the seller the player stands
   BAKERY_JUMP: { gold: 20, stand: 50 }, // the Studio's jump "The bakery" (and ?at=bakery): the gold in hand and how far in front of the baker the player stands
   // the smith's forge: each recipe is a sword (its piece holds its damage, reach and swing time) forged from the elements it needs

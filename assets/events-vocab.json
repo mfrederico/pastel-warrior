@@ -184,7 +184,7 @@
     },
     "goblin": {
       "name": "Goblin archer",
-      "about": "Goblin archer: a small goblin in a peach hood in the far clearings; keeps its distance, shoots arrows, runs if you close in",
+      "about": "Goblin archer: a small goblin in a peach hood in the far clearings; keeps its distance, shoots arrows, runs if you close in; while the merchant's quest is under way, one may drop his stolen ledger",
       "groups": [
         "enemy"
       ]
@@ -641,6 +641,60 @@
         "item",
         "gear",
         "boots"
+      ]
+    },
+    "guard-captain": {
+      "name": "The guard captain",
+      "about": "The guard captain: Highcrest's captain of the watch in a navy tabard and steel helm, at the City square's south-west corner; quest: bring 5 scorpion stingers from the Desert (40 gold, 25 fame)",
+      "groups": [
+        "quest",
+        "person",
+        "city"
+      ]
+    },
+    "herbalist": {
+      "name": "The herbalist",
+      "about": "The herbalist: an old herb-woman in moss green and a straw hat on the City square's north street; quest: bring 3 marsh lilies from the Sunken Marsh for a remedy (30 gold, 20 fame)",
+      "groups": [
+        "quest",
+        "person",
+        "city"
+      ]
+    },
+    "merchant": {
+      "name": "The merchant",
+      "about": "The merchant: a plump trader in a plum coat and a tall velvet hat at the City square's south-east corner; quest: get back his ledger, stolen by goblins in the forest (a goblin may drop it while the quest is under way; 60 gold, 15 fame)",
+      "groups": [
+        "quest",
+        "person",
+        "city"
+      ]
+    },
+    "scorpion-stinger": {
+      "name": "Scorpion stinger",
+      "about": "Scorpion stinger: the curled amber tail-tip of a Desert scorpion; a quest item, the guard captain wants 5; cannot be sold, stacks 5",
+      "groups": [
+        "item",
+        "quest-item",
+        "pickup"
+      ]
+    },
+    "marsh-lily": {
+      "name": "Marsh lily",
+      "about": "Marsh lily: a pale lily of the Sunken Marsh; a quest item, the herbalist wants 3; cannot be sold, stacks 3",
+      "groups": [
+        "item",
+        "quest-item",
+        "pickup"
+      ]
+    },
+    "stolen-ledger": {
+      "name": "Stolen ledger",
+      "about": "Stolen ledger: the merchant's plum-covered account book, carried off by goblins; a goblin may drop it while the merchant's quest is under way; a quest item, cannot be sold",
+      "groups": [
+        "item",
+        "quest-item",
+        "pickup"
       ]
     }
   },
@@ -1685,6 +1739,19 @@
     "LetPass": {
       "about": "this spear guard lets the player through its gate for the rest of the run (saved)",
       "params": {}
+    },
+    "DropForQuest": {
+      "about": "a quest item pops out of it toward the player, but only while a quest under way still wants more of it than the bag and the ground hold",
+      "params": {
+        "item": {
+          "default": "stolen-ledger",
+          "values": [
+            "stolen-ledger",
+            "scorpion-stinger",
+            "marsh-lily"
+          ]
+        }
+      }
     }
   },
   "state": {

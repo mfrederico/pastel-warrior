@@ -252,7 +252,7 @@ const World = {
     const baker = this.town.find(t => t.key === 'baker' && this.questStage(t.obj) === 'done'), cheap = Math.min(...CFG.BAKERY.stock.map(k => Events.values(k).price || 0));
     if (baker && p.gear.weapon && room && p.gold >= cheap && !p.bag.some(o => this.isFood(o))) { if (p.useOn !== baker) { p.target = { x: baker.obj.x, y: baker.obj.y }; p.useOn = baker; } return; }
     /* a giver with a quest or a gift to give ("!") or one whose things are in the bag ("?"): walk to them and talk (handing in walks back to town) */
-    const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready' || this.giftStage(t.obj) === 'ready'; });
+    const giver = this.town.find(t => { if (t.obj.city) return false; const s = this.questStage(t.obj); /* the City's givers: only once there (js/city.js) */ return s === 'offer' || s === 'ready' || this.giftStage(t.obj) === 'ready'; });
     if (giver) { if (p.useOn !== giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; } return; }
     if (this.botToSea()) return; /* once a run, armed: a visit to the Seaside (js/areas.js) */
     if (this.botToCity()) return; /* once a run, armed, the bridge open: a visit to the City (js/city.js) */
@@ -315,6 +315,7 @@ const World = {
     Events.action('Rustle', (ctx, a) => { const o = ctx.target; o.wob = +a.time; if (o.i !== undefined && this.trees[o.i] === o && !this.shaken.includes(o)) this.shaken.push(o); });
     /* coins (or any pickup) pop out of the thing toward the player */
     Events.action('Drop', (ctx, a) => this.drop(String(a.item || 'coin'), Math.max(0, Math.round(+a.count || 1)), ctx.target));
+    Events.action('DropForQuest', (ctx, a) => this.dropForQuest(String(a.item), ctx.target)); /* a quest item, only while a quest under way still wants it (js/quests.js) */
     Events.action('GiveGold', (ctx, a) => { this.player.gold = Math.max(0, (this.player.gold || 0) + Math.round(+a.amount || 0)); });
     Events.action('Pay', (ctx, a) => { this.player.gold = Math.max(0, (this.player.gold || 0) - Math.round(+a.amount || 0)); });
     Events.action('GiveItem', (ctx, a) => this.giveItem(String(a.item)));

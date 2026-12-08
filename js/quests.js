@@ -22,6 +22,11 @@ Object.assign(World, {
   /* the StartQuest and FinishQuest functions: the giver's quest is under way / done (done sends `quest-done` to the giver for its reward) */
   startQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k]) return; this.quests[k] = 'active'; this.save(); },
   finishQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k] === 'done') return; this.quests[k] = 'done'; this.emit('quest-done', k, { quest: k }, o); this.save(); },
+  /* the DropForQuest function: one of the item drops from the thing, but only while a quest under way wants more of it than the bag and
+     the ground already hold (the merchant's ledger from a goblin; later the captain's stingers) */
+  dropForQuest(key, from) { if (!key || !from || !this.player) return; let want = 0;
+    for (const t of this.town) { const o = t.obj; if (o.quest_item === key && this.quests[t.key] === 'active') want += o.quest_count; }
+    const have = this.countItem(key) + this.items.filter(it => it.key === key).length; if (want > have) this.drop(key, 1, from); },
   /* the quests under way, for the HUD: its title, how many of its things the bag holds and how many it wants */
   /* the quest log's lists: every quest under way (who gave it, what it wants, how many the bag holds, what it pays, ready when it can be
      handed in) and every quest done, in the order of the townsfolk */
