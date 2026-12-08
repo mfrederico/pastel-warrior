@@ -1,4 +1,4 @@
-// The landmarks: the houses round the town square, the well in its middle, the bridge over the river, and the Seaside's pier.
+// The landmarks: the houses round the town square, the well in its middle, the bridge over the river, and the Seaside's pier (where the player fishes).
 // They stand where the world's generator puts them (js/world.js, with their sizes in CFG.WORLD). They are pieces so that a
 // producer can pick them in the Studio, write a note on them, and give them values and reactions here.
 
@@ -23,5 +23,46 @@ when('well', 'use', function (e) {
 // The wooden bridge on the way to the forest. The Bridge Ogre lives under it.
 define('bridge', {});
 
-// The Seaside's wooden pier, running from the sand out over the water. Its size is the Seaside's (CFG.SEASIDE pierW, pierLen).
-define('pier', {});
+// The Seaside's wooden pier, running from the sand out over the water. Its size is the Seaside's (CFG.SEASIDE pierW, pierLen). At its far
+// end the player fishes (js/fishing.js: the meter, the bite, the reel; CFG.FISHING its numbers and what bites).
+// radius is how near its far end the player must stand to fish (with E's reach); prompt is the tag over it; snapped is what the player
+// is told when the line snaps, missed when a bite is not hooked in time, away when the catch swims off the slack line.
+define('pier', { radius: 24, prompt: 'Fish', snapped: 'SNAP! The line broke: it pulled too hard.', missed: 'Too slow: it took the bait and swam off.', away: 'It slipped the hook and swam away.' });
+
+// When the player uses its far end: the power meter starts (E again casts).
+when('pier', 'use', function (e) {
+  Events.run('StartFishing', {}, this);
+  Events.run('PlaySound', { sound: 'tab' }, this);
+});
+
+// When the line is cast (the meter locked): a whoosh as it flies out.
+when('pier', 'cast', function (e) {
+  Events.run('PlaySound', { sound: 'cast' }, this);
+});
+
+// When the bobber lands in the water: a plop.
+when('pier', 'splash', function (e) {
+  Events.run('PlaySound', { sound: 'splash' }, this);
+});
+
+// When something bites: the bobber dips, with its sound (E now hooks it).
+when('pier', 'bite', function (e) {
+  Events.run('PlaySound', { sound: 'bite' }, this);
+});
+
+// When the bite is hooked: the reel begins.
+when('pier', 'hook', function (e) {
+  Events.run('PlaySound', { sound: 'hook' }, this);
+});
+
+// When the tension fills: the line snaps, and the catch is lost.
+when('pier', 'snap', function (e) {
+  Events.run('Tell', { text: this.snapped }, this);
+  Events.run('PlaySound', { sound: 'snap' }, this);
+});
+
+// When the catch gets away (a bite missed, or reeled out to nothing): a line saying which.
+when('pier', 'escape', function (e) {
+  Events.run('Tell', { text: e.why === 'missed' ? this.missed : this.away }, this);
+  Events.run('PlaySound', { sound: 'plop' }, this);
+});

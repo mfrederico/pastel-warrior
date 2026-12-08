@@ -20,6 +20,7 @@ const Render = {
     /* the sword's hit numbers, rising and fading over the foe; a critical hit's bigger, in its own colour, with a ! */
     const PO = CFG.POP; for (const q of World.pops) { const k = q.t / PO.time, s = Stage.project(q.x, q.y, q.lift + PO.rise * (1 - k)); Draw.ctx.globalAlpha = Math.min(1, k * 2);
       Draw.text(q.text, s.x, s.y, q.crit ? PO.critSize : PO.size, q.crit ? PO.critColor : PO.color, 'center', 'bold'); Draw.ctx.globalAlpha = 1; }
+    this.fishLine(c); /* fishing: the line from the rod to the bobber (js/fishing.js) */
     /* the boss door's glyphs glow one after another in the order the rune stones must be pressed, then a beat of rest, over and over */
     const d = World.door; if (d && !d.open && World.inCave()) { const step = Math.floor(Game.time / (d.glyph_time || 0.8)) % (World.runeOrder.length + 1), g = World.runeOrder[step];
       if (g !== undefined) { const off = (g - 1) * 30, x = d.x - Math.sin(d.a) * off - Math.cos(d.a) * 16, y = d.y + Math.cos(d.a) * off - Math.sin(d.a) * 16, s = Stage.project(x, y, 75);
@@ -32,6 +33,25 @@ const Render = {
       const s = Stage.project(near.obj.x, near.obj.y, 74), txt = (Input.touch ? 'USE · ' : 'E · ') + what;
       c.save(); c.font = 'bold 14px "Trebuchet MS", sans-serif'; const tw = c.measureText(txt).width + 16; Draw.roundRect(s.x - tw / 2, s.y - 22, tw, 22, 8, 'rgba(107,90,134,0.85)'); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, s.x, s.y - 10); c.restore(); }
     for (const s of World.says) this.bubble(c, s); },
+  /* fishing: the line from the player's raised hand to the bobber, the bobber (red over white), and a bobbing "!" over it at a bite */
+  fishLine(c) { const F = World.fishing, b = World.bobber(), p = World.player; if (!F) return; const C = CFG.FISHING, H = C.hud, rod = Stage.project(p.x + Math.cos(p.face) * 22, p.y + Math.sin(p.face) * 22, 58);
+    c.save(); c.strokeStyle = '#6b5a86'; c.lineWidth = 3; c.lineCap = 'round'; const hand = Stage.project(p.x + Math.cos(p.face) * 8, p.y + Math.sin(p.face) * 8, 32); c.beginPath(); c.moveTo(hand.x, hand.y); c.lineTo(rod.x, rod.y); c.stroke(); /* the rod */
+    if (b) { const s = Stage.project(b.x, b.y, b.h), mid = { x: (rod.x + s.x) / 2, y: (rod.y + s.y) / 2 + (F.phase === 'reel' ? 0 : 24) }; /* the line sags while slack, taut while reeling */
+      c.strokeStyle = F.phase === 'reel' && F.tension > 0.7 ? H.snap : 'rgba(255,255,255,0.9)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(rod.x, rod.y); c.quadraticCurveTo(mid.x, mid.y, s.x, s.y); c.stroke();
+      Draw.circle(s.x, s.y + 2, 6, '#ffffff', '#6b5a86', 1.5); Draw.circle(s.x, s.y - 2, 5, '#ff6f91');
+      if (F.phase === 'bite') Draw.text('!', s.x, s.y - 18 + Math.sin(Game.time * 20) * 4, 40, H.bite, 'center', 'bold'); }
+    c.restore(); },
+  /* fishing's bars at the foot of the screen: the power meter (its near / mid / far stretches marked), the wait, the bite's call, or
+     the reel: how much of the line is in and its tension (red and shaking near the snap), with what to do */
+  fishHud(c, k) { const F = World.fishing; if (!F) return; const C = CFG.FISHING, H = C.hud, w = H.w * k, h = H.h * k, x = Game.W / 2 - w / 2, y = CFG.H - H.y * k, key = Input.touch ? 'USE' : 'E';
+    const bar = (yy, share, col, label) => { Draw.roundRect(x, yy, w, h, h / 2, H.back); if (share > 0) Draw.roundRect(x + 2, yy + 2, Math.max(h - 4, (w - 4) * Math.min(1, share)), h - 4, (h - 4) / 2, col); Draw.text(label, x - 10 * k, yy + h * 0.78, 15 * k, H.text, 'right', 'bold'); };
+    if (F.phase === 'meter') { bar(y, F.power, H.power, 'POWER'); let lo = 0; for (const r of C.catches) { const mx = x + w * (lo + r.upTo) / 2; Draw.text(r.name, mx, y - 6 * k, 13 * k, H.text, 'center'); if (r.upTo < 1) Draw.roundRect(x + w * r.upTo - 1, y - 3 * k, 2 * k, h + 6 * k, 1, '#ffffff'); lo = r.upTo; }
+      Draw.text(key + ' to cast: further out, bigger fish', Game.W / 2, y + h + 26 * k, 17 * k, H.text, 'center', 'bold'); return; }
+    if (F.phase === 'cast' || F.phase === 'wait') { Draw.text('Waiting for a bite...', Game.W / 2, y + h, 20 * k, H.text, 'center', 'bold'); return; }
+    if (F.phase === 'bite') { Draw.text(key + ' NOW! Something bites!', Game.W / 2, y + h, 26 * k, H.bite, 'center', 'bold'); return; }
+    const shake = F.tension > 0.7 ? Math.sin(Game.time * 60) * 3 * k : 0, surge = F.surgeT > 0;
+    bar(y - H.gap * k, F.line, H.line, 'LINE'); c.save(); c.translate(shake, 0); bar(y, F.tension, F.tension > 0.7 ? H.snap : H.tension, 'TENSION'); c.restore();
+    Draw.text(surge ? "IT'S PULLING! Let go!" : 'Hold ' + key + ' to reel in', Game.W / 2, y + h + 26 * k, (surge ? 22 : 17) * k, surge ? H.snap : H.text, 'center', 'bold'); },
   /* a slam's warning on the ground: a ring of radius r round (x, y), its inside filling as the blow comes (k from 0 to 1) */
   ring(c, x, y, r, k) { c.save(); c.beginPath(); for (let i = 0; i <= 32; i++) { const a = i / 32 * TAU, s = Stage.project(x + Math.cos(a) * r, y + Math.sin(a) * r); if (i) c.lineTo(s.x, s.y); else c.moveTo(s.x, s.y); }
     c.globalAlpha = 0.18 + 0.32 * k; c.fillStyle = '#ff7fa8'; c.fill(); c.globalAlpha = 0.6 + 0.3 * Math.sin(Game.time * 24); c.strokeStyle = '#ff5f92'; c.lineWidth = 5; c.stroke(); c.restore(); },
@@ -70,6 +90,7 @@ const Render = {
       Minimap.draw(c, k); /* the round map beside the HUD (js/minimap.js) */
       /* the quests under way, top right: what each wants and how many the bag holds */
       World.questList().forEach((q, i) => { const y = (Input.touch ? CFG.QUEST.touchY : 0) + (34 + i * 24) * k; /* on a phone, below the kit's fullscreen and pause buttons */ Draw.text(q.title + '  ' + q.have + '/' + q.need, Game.W - 20 * k, y, 16 * k, q.have >= q.need ? CFG.QUEST.ready : '#7d6b99', 'right'); }); }
+    this.fishHud(c, k); /* fishing's meter, or its reel and tension bars */
     if (!Input.touch) Draw.text('WASD or click to walk · E beg / use · Space, J or hold click: sling · L or right click: sword', 20 * k, CFG.H - 24 * k, 15 * k, '#7d6b99');
     /* a level up's banner, high in the middle, fading as it ends */
     const bn = World.banner; if (bn) { Draw.ctx.globalAlpha = Math.min(1, bn.t); Draw.text(bn.text, Game.W / 2, CFG.H * 0.28, CFG.XP.bannerSize * Game.uiScale, CFG.XP.color, 'center', 'bold'); Draw.ctx.globalAlpha = 1; }

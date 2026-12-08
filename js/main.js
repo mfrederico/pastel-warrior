@@ -22,6 +22,7 @@ const Scenes = {
       if (at === 'seaside') { Game.go('play'); World.toSeaside(); return; } /* ?at=seaside: on the Seaside's sand with a sword */
       if (at === 'seamap') { Game.go('play'); World.toSeaside(); Game.go('map'); return; } /* ?at=seamap: the big map at the Seaside */
       if (at === 'pier') { Game.go('play'); World.toPier(); return; } /* ?at=pier: at the end of the Seaside's pier */
+      if (at === 'fishing') { Game.go('play'); World.toFishing(); return; } /* ?at=fishing: at the pier's end, a sea bream on the line, reeling */
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
       if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
       if ((saved ? Controls.once('newrun') : Controls.once('confirm')) || Input.tapped(this.playRect())) { Game.go('play'); return; }
@@ -364,7 +365,7 @@ Stage.ready(async () => {
     { id: 'bakery', label: 'The bakery', go: () => { Game.go('play'); World.toBakery(); Game.go('shop', { seller: 'baker' }); } },
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
-    { id: 'seaside', label: 'The Seaside', go: () => { Game.go('play'); World.toSeaside(); } }, { id: 'pier', label: 'The pier', go: () => { Game.go('play'); World.toPier(); } },
+    { id: 'seaside', label: 'The Seaside', go: () => { Game.go('play'); World.toSeaside(); } }, { id: 'pier', label: 'The pier', go: () => { Game.go('play'); World.toPier(); } }, { id: 'fishing', label: 'Fishing', go: () => { Game.go('play'); World.toFishing(); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
     { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'levelup', label: 'Level up', go: () => { Game.go('play'); World.toLevelUp(); Game.go('levelup'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */

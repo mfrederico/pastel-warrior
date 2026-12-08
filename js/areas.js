@@ -34,7 +34,7 @@ Object.assign(World, {
     return [tx, ty, -this.river.side * (W.size / 2 - CFG.AREAS.way), ty]; },
 
   /* ---- the areas, generated from the seed after the forest and the cave (so they stay as they were) ---- */
-  genAreas() { this.areas = []; this.ways = []; this.botSeaDone = false; this.botSeaT = 0; this.genSeaside(); },
+  genAreas() { this.areas = []; this.ways = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.genSeaside(); },
   /* a signpost: walking into it takes the player `to` there; it points `face` */
   addWay(x, y, to, face) { const o = { x, y, to, face, met: false }; this.ways.push(o); this.emit('spawn', 'signpost', {}, o); return o; },
   genSeaside() { const S = CFG.SEASIDE, A = CFG.AREAS, W = CFG.WORLD, K = this.SEA, dir = -this.river.side, cy = -(W.size / 2 + A.gap + S.h / 2);
@@ -95,8 +95,10 @@ Object.assign(World, {
     p.useOn = null; if (!this.botCross(a.from)) p.target = { x: a.from.x, y: a.from.y };
     const f = this.foes.find(f => Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < p.gear.weapon.reach + (f.obj.radius || 0) * 0.5); /* a foe that caught up with it: a swing on the way */
     if (f && p.swingT <= 0) { this.botAim = { x: f.obj.x, y: f.obj.y }; Input.tapKey('KeyL'); } return true; },
-  /* in an area: fight the nearest crab within seaSeek for seaStay seconds (swinging in reach, slinging on the way), then walk back out */
-  botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); this.botSeaDone = true; this.botSeaT += dt;
+  /* in an area: a few casts off the pier, then fight the nearest crab within seaSeek for seaStay seconds (swinging in reach, slinging on the way), then walk back out */
+  botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); this.botSeaDone = true;
+    const crab = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.fishGuard); if (!crab && this.botFishing(a)) return; /* first a few casts off the pier (js/fishing.js), unless a crab is on it */
+    this.botSeaT += dt;
     const foe = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.seaSeek);
     if (!foe || !p.gear.weapon || this.botSeaT > B.seaStay) { p.useOn = null; p.target = { x: a.way.x, y: a.way.y }; return; }
     const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); this.botGoal = o; this.botAim = { x: o.x, y: o.y }; p.useOn = null;

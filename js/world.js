@@ -117,6 +117,7 @@ const World = {
     const p = this.player, k = U.damp(CFG.STAGE.cam.follow, dt); Stage.focus.x += (p.x - Stage.focus.x) * k; Stage.focus.y += (p.y - Stage.focus.y) * k; },
 
   updatePlayer(dt) { const p = this.player, a = Controls.axis();
+    if (this.stepFishing(dt)) return; /* at the pier, fishing (js/fishing.js): its presses and holds, in place of walking and fighting */
     for (const c of Controls.clicks()) this.click(c);
     let dx = 0, dy = 0;
     if (a.x || a.y) { const d = Stage.dir(a.x, a.y); dx = d.x; dy = d.y; p.target = null; p.useOn = null; }
@@ -200,10 +201,11 @@ const World = {
     for (const c of this.chests) out.push({ key: 'chest', obj: c }); for (const r of this.runes) out.push({ key: 'rune', obj: r }); /* the cave's things (js/cave.js) */
     if (this.door) out.push({ key: 'cavedoor', obj: this.door }); if (this.cave) out.push({ key: 'cave-mouth', obj: this.cave }); if (this.exit) out.push({ key: 'cave-exit', obj: this.exit });
     for (const w of this.ways) out.push({ key: 'signpost', obj: w }); return out; }, /* the signposts to the areas and back (js/areas.js) */
-  /* what E or a click can use: the townsfolk, the well, the bushes, and in the cave the closed chests and the rune stones (things on the ground
+  /* what E or a click can use: the townsfolk, the well, the bushes, in the cave the closed chests and the rune stones, and the pier's end (things on the ground
      are picked up by walking over them) */
   usable() { const out = this.town.slice(); if (this.well) out.push({ key: 'well', obj: this.well }); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
-    for (const c of this.chests) if (!c.open) out.push({ key: 'chest', obj: c }); for (const r of this.runes) if (!r.lit) out.push({ key: 'rune', obj: r }); return out; },
+    for (const c of this.chests) if (!c.open) out.push({ key: 'chest', obj: c }); for (const r of this.runes) if (!r.lit) out.push({ key: 'rune', obj: r });
+    for (const a of this.areas) if (a.pier && !this.fishing) out.push({ key: 'pier', obj: a.pier }); /* the pier's far end: E there fishes (js/fishing.js) */ return out; },
   /* what a pebble or the sword can hit: the bushes and the foes */
   isTarget(key) { return key === 'bush' || this.isFoe(key); },
   targets() { return this.bushes.map(b => ({ key: 'bush', obj: b })).concat(this.foes); },
@@ -233,6 +235,7 @@ const World = {
     /* a soak's last stand: armed and past its share of the soak, the bot stops dodging and charges the hardest foe, so a short soak
        still plays the run's end (game over) and the new run after it */
     if (this.botLastStand(dt)) return;
+    if (this.fishing) { this.botFishStep(); return; } /* a line out at the pier: lock, hook and reel (js/fishing.js) */
     /* inside a slam's ring on the ground: walk straight out of it, away from its centre */
     const ring = this.foes.find(f => f.obj.slamT > 0 && Math.hypot(p.x - f.obj.slamX, p.y - f.obj.slamY) < f.obj.slamR + p.radius * B.ringPad);
     if (ring) { const o = ring.obj, a = Math.atan2(p.y - o.slamY, p.x - o.slamX) || 0, r = o.slamR + p.radius * B.ringOut; p.target = { x: o.slamX + Math.cos(a) * r, y: o.slamY + Math.sin(a) * r }; p.useOn = null; return; }
@@ -366,6 +369,8 @@ const World = {
     Events.action('Win', () => this.win());
     /* the areas (js/areas.js): a signpost takes the player to its place */
     Events.action('TakeWay', (ctx) => this.takeWay(ctx.target));
+    /* fishing (js/fishing.js): at the pier's end, the power meter starts */
+    Events.action('StartFishing', (ctx) => this.startFishing(ctx.target));
     Events.state('self.quest', (t) => this.questStage(t));
     Events.target('player', () => this.player ? [{ key: 'player', obj: this.player }] : []);
     Events.target('nearby', (ctx, a) => this.things().filter(t => t.obj !== ctx.target && Math.hypot(t.obj.x - ctx.x, t.obj.y - ctx.y) < a.radius));

@@ -59,6 +59,16 @@ Object.assign(SFX.FALLBACK, {
   unseal: [{ w: 'sawtooth', f0: 80, f1: 150, d: 0.5, v: 0.22, lfo: 10, depth: 18 }, { w: 'sine', f0: 70, f1: 35, d: 0.25, v: 0.45, t: 450 }, { w: 'triangle', f0: 523, f1: 1047, d: 0.4, v: 0.25, t: 550 }], // the bridge's way creaks open, then a bright note
   door: [{ w: 'sawtooth', f0: 90, f1: 140, d: 0.35, v: 0.2, lfo: 12, depth: 15 }, { w: 'sine', f0: 80, f1: 40, d: 0.2, v: 0.4, t: 300 }], // a creak and a thump
   rune: [{ w: 'sine', f0: 880, f1: 880, d: 0.35, v: 0.25, lfo: 7, depth: 12 }, { w: 'sine', f0: 1320, f1: 1320, d: 0.35, v: 0.18, t: 90 }], // a stone hums
+  // ---- fishing off the pier ----
+  cast: [{ w: 'noise', f0: 1200, f1: 3800, d: 0.22, v: 0.25 }, { w: 'triangle', f0: 900, f1: 300, d: 0.25, v: 0.15, t: 40 }], // the line whips out
+  splash: [{ w: 'noise', f0: 1800, f1: 400, d: 0.18, v: 0.3 }, { w: 'sine', f0: 520, f1: 180, d: 0.1, v: 0.25 }], // the bobber lands: a plip
+  bite: [{ w: 'sine', f0: 300, f1: 140, d: 0.08, v: 0.4 }, { w: 'noise', f0: 900, f1: 300, d: 0.08, v: 0.25 }, { w: 'sine', f0: 300, f1: 140, d: 0.08, v: 0.35, t: 110 }], // the bobber dips twice: bloop-bloop
+  hook: [{ w: 'square', f0: 500, f1: 900, d: 0.06, v: 0.2 }, { w: 'noise', f0: 3000, f1: 1200, d: 0.05, v: 0.2 }, { w: 'triangle', f0: 700, f1: 1100, d: 0.1, v: 0.18, t: 50 }], // a sharp tug: hooked
+  snap: [{ w: 'noise', f0: 6000, f1: 1500, d: 0.08, v: 0.45 }, { w: 'square', f0: 1400, f1: 200, d: 0.16, v: 0.22 }, { w: 'sine', f0: 200, f1: 90, d: 0.25, v: 0.2, t: 60 }], // the line twangs and breaks
+  catch: [{ w: 'noise', f0: 2000, f1: 500, d: 0.15, v: 0.3 }, { w: 'triangle', f0: 660, f1: 660, d: 0.1, v: 0.25, t: 80 }, { w: 'triangle', f0: 990, f1: 990, d: 0.18, v: 0.25, t: 180 }], // a splash and a happy two-note
+  rare: [{ w: 'noise', f0: 2000, f1: 500, d: 0.15, v: 0.3 }, { w: 'triangle', f0: 660, f1: 990, d: 0.12, v: 0.25, t: 80 }, { w: 'triangle', f0: 990, f1: 1320, d: 0.14, v: 0.25, t: 200 }, { w: 'sine', f0: 1980, f1: 2640, d: 0.3, v: 0.18, t: 340 }], // a splash, a rising run and a sparkle
+  junk: [{ w: 'noise', f0: 1500, f1: 400, d: 0.12, v: 0.25 }, { w: 'square', f0: 180, f1: 120, d: 0.14, v: 0.22, crush: 1, t: 60 }], // a splash and a dull clunk
+  plop: [{ w: 'sine', f0: 600, f1: 220, d: 0.12, v: 0.3 }, { w: 'triangle', f0: 400, f1: 300, d: 0.15, v: 0.15, t: 120 }], // a little plop: it got away
   // ---- the menus ----
   tab: [{ w: 'square', f0: 660, f1: 520, d: 0.04, v: 0.15 }], // a soft tick
   start: [{ w: 'triangle', f0: 440, f1: 880, d: 0.15, v: 0.3 }, { w: 'triangle', f0: 660, f1: 1320, d: 0.2, v: 0.25, t: 100 }],

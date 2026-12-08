@@ -216,6 +216,9 @@ const Stage = {
     else if (t.obj.shape === 'pie') { const c = t.obj.color || P.item; this.box(o, r * 2, r * 0.6, r * 2, c, 0, 0, 0); this.box(o, r * 1.6, r * 0.2, r * 1.6, t.obj.filling || P.berry, 0, r * 0.6, 0);
       this.box(o, r * 1.7, r * 0.15, r * 0.3, c, 0, r * 0.8, 0); this.box(o, r * 0.3, r * 0.15, r * 1.7, c, 0, r * 0.8, 0); } /* a flat pie, berries showing through a crossed crust */
     else if (t.obj.shape === 'blob') { this.box(o, r * 1.8, r * 1.1, r * 1.8, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 1.0, r * 0.5, r * 1.0, t.obj.color || P.item, 0, r * 1.1, 0); }
+    else if (t.obj.shape === 'fish') { const c = t.obj.color || P.item; this.box(o, r * 2, r * 0.9, r * 0.8, c, 0, 0, 0); this.box(o, r * 0.6, r * 0.9, r * 0.3, c, -r * 1.2, r * 0.1, 0); this.box(o, r * 0.25, r * 0.25, r * 0.85, '#4a3a5a', r * 0.6, r * 0.5, 0); } /* a fish on its belly: body, tail fin, an eye each side */
+    else if (t.obj.shape === 'boot') { const c = t.obj.color || P.item; this.box(o, r * 0.9, r * 1.6, r * 0.9, c, -r * 0.3, 0, 0); this.box(o, r * 1.6, r * 0.6, r * 0.9, c, r * 0.3, 0, 0); this.box(o, r * 1.0, r * 0.2, r * 1.0, '#6d5b4a', -r * 0.3, r * 1.6, 0); } /* a boot: the leg, the foot, a darker cuff */
+    else if (t.obj.shape === 'can') { const c = t.obj.color || P.item; this.box(o, r * 1.1, r * 1.5, r * 1.1, c, 0, 0, 0); this.box(o, r * 1.2, r * 0.2, r * 1.2, '#e0d6c8', 0, r * 1.5, 0); } /* a tin can, its rim paler */
     else if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
     else if (t.obj.slot) { const c = t.obj.color || P.item; /* a piece of gear on the ground: a little parcel of its colour with a white glint */
       this.box(o, r * 1.6, r * 1.1, r * 1.6, c, 0, 0, 0); this.box(o, r * 0.6, r * 0.6, r * 0.6, '#ffffff', 0, r * 1.1, 0); }

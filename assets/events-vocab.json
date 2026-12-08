@@ -469,11 +469,70 @@
     },
     "pier": {
       "name": "The pier",
-      "about": "The pier: the Seaside's wooden pier, running from the sand out over the water",
+      "about": "The pier: the Seaside's wooden pier, running from the sand out over the water; E at its far end fishes (a power meter, a bite, a reel with a tension bar)",
       "groups": [
         "prop",
         "landmark",
-        "area"
+        "area",
+        "fishing"
+      ]
+    },
+    "minnow": {
+      "name": "Minnow",
+      "about": "Minnow: a little silver-blue fish of the shallows, the commonest catch off the pier; the smith buys it",
+      "groups": [
+        "item",
+        "catch",
+        "fish",
+        "pickup"
+      ]
+    },
+    "sea-bream": {
+      "name": "Sea bream",
+      "about": "Sea bream: a fat coral fish from mid water, a good catch that pulls harder; the smith pays well for it",
+      "groups": [
+        "item",
+        "catch",
+        "fish",
+        "pickup"
+      ]
+    },
+    "golden-carp": {
+      "name": "Golden carp",
+      "about": "Golden carp: a rare shining fish of the far water, reached by a strong cast; it pulls hard (hold through its pulls and the line snaps); worth a lot",
+      "groups": [
+        "item",
+        "catch",
+        "fish",
+        "pickup"
+      ]
+    },
+    "old-boot": {
+      "name": "Old boot",
+      "about": "Old boot: soggy junk off the bottom near the pier; it hardly fights, and the smith takes it for scrap",
+      "groups": [
+        "item",
+        "catch",
+        "junk",
+        "pickup"
+      ]
+    },
+    "rusty-can": {
+      "name": "Rusty can",
+      "about": "Rusty can: junk off the bottom near the pier; it hardly fights, and the smith takes it for scrap",
+      "groups": [
+        "item",
+        "catch",
+        "junk",
+        "pickup"
+      ]
+    },
+    "gold-pouch": {
+      "name": "Pouch of gold",
+      "about": "Pouch of gold: a sunken purse that sometimes comes up on the line from mid or far water; landed, its gold is the player's",
+      "groups": [
+        "fishing",
+        "treasure"
       ]
     }
   },
@@ -756,7 +815,12 @@
             "golem-heart",
             "bread",
             "honey-bun",
-            "berry-pie"
+            "berry-pie",
+            "minnow",
+            "sea-bream",
+            "golden-carp",
+            "old-boot",
+            "rusty-can"
           ]
         },
         "price": {
@@ -954,6 +1018,68 @@
     "bridge-open": {
       "say": "the bridge opens",
       "about": "the Bridge Ogre (CFG.SEAL.guard) is dead, so the way over the bridge is open; heard by the miller"
+    },
+    "cast": {
+      "say": "the line is cast",
+      "about": "at the pier's end the player locked the power meter: the bobber flies out, further the more power (heard by the pier)",
+      "fields": {
+        "power": {
+          "kind": "number",
+          "about": "the meter where it was locked, 0 (none) to 1 (full)"
+        }
+      }
+    },
+    "splash": {
+      "say": "the bobber lands",
+      "about": "the cast bobber lands in the sea (heard by the pier)"
+    },
+    "bite": {
+      "say": "something bites",
+      "about": "the bobber dips: for a moment (CFG.FISHING.bite) a press hooks it (heard by the pier)"
+    },
+    "hook": {
+      "say": "the bite is hooked",
+      "about": "the player pressed in time: the reel starts (heard by the pier)"
+    },
+    "snap": {
+      "say": "the line snaps",
+      "about": "the line's tension filled while reeling: the catch is lost (heard by the pier)",
+      "fields": {
+        "item": {
+          "about": "what was on the line",
+          "values": [
+            "minnow",
+            "sea-bream",
+            "golden-carp",
+            "old-boot",
+            "rusty-can",
+            "gold-pouch"
+          ]
+        }
+      }
+    },
+    "escape": {
+      "say": "the catch gets away",
+      "about": "a bite not hooked in time, or a catch let out until the line was slack (heard by the pier)",
+      "fields": {
+        "why": {
+          "about": "how it got away",
+          "values": [
+            "missed",
+            "away"
+          ]
+        }
+      }
+    },
+    "caught": {
+      "say": "it is reeled in",
+      "about": "it came up on the line all the way off the pier (heard by the catch: a fish, junk or a pouch of gold)",
+      "fields": {
+        "power": {
+          "kind": "number",
+          "about": "the cast's power, 0 to 1"
+        }
+      }
     }
   },
   "actions": {
@@ -1335,6 +1461,10 @@
     },
     "TakeWay": {
       "about": "the player goes where the signpost points: into its area (the Seaside), or back to the forest",
+      "params": {}
+    },
+    "StartFishing": {
+      "about": "the player starts fishing at the pier's end: the power meter sweeps, and E (or Space, or a click) casts",
       "params": {}
     }
   },
