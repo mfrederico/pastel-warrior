@@ -1,7 +1,7 @@
 // The bag and the gear: the player's 8 bag slots (CFG.BAG.slots) and 4 gear slots (weapon, armour, ring, boots), and what
-// moves things between them, the ground and the smith. An item is a copy of its piece (js/pieces/<key>.js): its values say its
+// moves things between them, the ground and the smith, and eats food. An item is a copy of its piece (js/pieces/<key>.js): its values say its
 // slot (weapon, armour, ring, boots), its price and its stats (damage, armour, speed_bonus, shot...). The engine here only keeps
-// the slots and emits what happened (`equip`, `unequip`, `stowed`, `dropped`, `full`, `sell`, `timer`, `dash`); what an item does
+// the slots and emits what happened (`equip`, `unequip`, `stowed`, `dropped`, `full`, `sell`, `timer`, `dash`, `eat`); what an item does
 // about it is in its piece. A screen's index is 0..3 for the gear slots (in SLOTS order), then 4.. for the bag.
 Object.assign(World, {
   SLOTS: ['weapon', 'armour', 'ring', 'boots'],
@@ -41,6 +41,14 @@ Object.assign(World, {
   /* selling happens in town: the smith hears `sell` and pays (its piece) */
   inTown() { const p = this.player; return Math.hypot(p.x, p.y) < CFG.WORLD.townR; },
   sellAt(i) { const o = this.itemAt(i), smith = this.town.find(t => t.key === 'smith'); if (!o || !smith || !this.inTown()) return; this.emit('sell', 'smith', { item: o.key, price: o.price || 0, slot: i }, smith.obj); },
+  /* food (a bag item with a heal: bread, honey bun, berry pie) is eaten from the bag screen: it hears `eat` with its slot and whether
+     the player is already at full health; its piece heals and uses one up (js/pieces/group-food.js) */
+  isFood(o) { return !!o && o.slot === 'bag' && +o.heal > 0; },
+  eatAt(i) { const o = this.itemAt(i), p = this.player; if (!this.isFood(o)) return false; this.emit('eat', o.key, { slot: i, full: p.hp >= p.max_hp }, o); return true; },
+  /* the Studio's jump (and ?at=food): food in the bag and the player hurt, so eating shows at once */
+  toFood() { const J = CFG.FOOD_JUMP; J.foods.forEach(k => this.giveItem(k)); this.player.hp = J.hp; },
+  /* the bag slot of the food the autopilot would eat now (its health at CFG.BOT.eatAt of the most or less), or -1 */
+  botFood() { const p = this.player; return p.hp <= p.max_hp * CFG.BOT.eatAt ? p.bag.findIndex(o => this.isFood(o)) : -1; },
   /* the TakeItem function: the item in slot i is gone from the player (sold, handed in); of a stack, one goes */
   takeAt(i) { const o = this.itemAt(i); if (!o) return; if (o.count > 1) { o.count--; return; } this.setAt(i, null); if (i < this.SLOTS.length) this.emit('unequip', o.key, { by: 'player' }, o); },
 

@@ -203,7 +203,7 @@ const World = {
     /* wedged between trees on any walk (outside the cave, whose passages it follows): a short detour to one side */
     if (!this.inCave()) { if (this.botDetouring(dt)) return; this.botStuck(dt); }
     /* a look in the bag now and then (the bag screen's own bot wears what it finds there, then closes it) */
-    if (this.botBag <= 0) { this.botBag = B.bagEvery; Input.tapKey('KeyI'); return; }
+    if (this.botBag <= 0 || this.botFood() >= 0) { this.botBag = B.bagEvery; Input.tapKey('KeyI'); return; } /* hurt and carrying food: open the bag to eat */
     /* a soak's last stand: armed and past its share of the soak, the bot stops dodging and charges the hardest foe, so a short soak
        still plays the run's end (game over) and the new run after it */
     if (this.botLastStand(dt)) return;
@@ -264,6 +264,7 @@ const World = {
   wire() {
     Events.clock = () => this.t;
     Events.action('Say', (ctx, a) => this.say(ctx.target, String(a.text)));
+    Events.action('Tell', (ctx, a) => Game.msg(String(a.text), CFG.PAL.tell)); /* a line for the player: the message log, and the bag screen shows the newest */
     Events.action('Rustle', (ctx, a) => { ctx.target.wob = +a.time; });
     /* coins (or any pickup) pop out of the thing toward the player */
     Events.action('Drop', (ctx, a) => this.drop(String(a.item || 'coin'), Math.max(0, Math.round(+a.count || 1)), ctx.target));

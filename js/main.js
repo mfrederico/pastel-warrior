@@ -11,6 +11,7 @@ const Scenes = {
       const at = new URLSearchParams(location.search).get('at'); /* screenshots: ?at=ogre goes straight to the ogre, ?at=wolf beside a thornwolf, ?at=forge to the forge, ?at=<sword> with that sword in hand */
       if (at === 'ogre' || at === 'wolf') { Game.go('play'); return; } if (at === 'forge') { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); return; }
       if (at && World.recipe(at)) { Game.go('play'); World.toForge(at); return; }
+      if (at === 'food') { Game.go('play'); World.toFood(); Game.go('bag'); return; } /* ?at=food: the bag open on food, the player hurt */
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
       if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
       if ((saved ? Controls.once('newrun') : Controls.once('confirm')) || Input.tapped(this.playRect())) { Game.go('play'); return; }
@@ -103,11 +104,12 @@ const Scenes = {
       if (i >= 0 && this.t < 1.2) { if (this.tab !== 'buy') { this.setTab('buy'); return; } this.sel = i; Input.tapKey('Space'); } else if (this.t > 1.4) Input.tapKey('Escape'); },
   },
   // the inventory: the 4 worn slots (weapon, armour, ring, boots) on the top row and the 8 bag slots below, over the paused world.
-  // Arrows / WASD or a tap choose a slot; E or EQUIP wears it (or takes it off); X or DROP drops it; V or SELL sells it (in town);
+  // Arrows / WASD or a tap choose a slot; E or EQUIP wears it (or takes it off), and on food E, Enter or EAT eats it; X or DROP drops it;
+  // V or SELL sells it (in town);
   // I, Esc or CLOSE goes back to play
   bag: {
-    t: 0, sel: 4, ax: 0, ay: 0, did: false,
-    enter() { this.t = 0; this.did = false; playButtons(false); const i = World.player.bag.findIndex(Boolean); this.sel = i >= 0 ? i + World.SLOTS.length : 0; },
+    t: 0, sel: 4, ax: 0, ay: 0, did: false, eatT: 0,
+    enter() { this.t = 0; this.did = false; this.eatT = 0; playButtons(false); const i = World.player.bag.findIndex(Boolean); this.sel = i >= 0 ? i + World.SLOTS.length : 0; },
     count() { return World.SLOTS.length + World.player.bag.length; },
     panel() { return { x: Game.W / 2 - 440, y: CFG.H / 2 - 250, w: 880, h: 500 }; },
     cell(i) { const P = this.panel(), C = 88, G = 12, row = Math.floor(i / 4); return { x: P.x + 36 + (i % 4) * (C + G), y: P.y + 86 + row * (C + G) + (row > 0 ? 34 : 0), w: C, h: C }; },
@@ -118,7 +120,8 @@ const Scenes = {
       const a = Controls.axis(), ax = Math.abs(a.x) > 0.5 ? Math.sign(a.x) : 0, ay = Math.abs(a.y) > 0.5 ? Math.sign(a.y) : 0, n = this.count();
       if (ax && ax !== this.ax) this.sel = (this.sel + ax + n) % n; if (ay && ay !== this.ay) this.sel = U.clamp(this.sel + ay * 4, 0, n - 1); this.ax = ax; this.ay = ay;
       for (let i = 0; i < n; i++) if (Input.tapped(this.cell(i))) this.sel = i;
-      if (Controls.once('use') || Input.tapped(this.btn(0))) World.equipAt(this.sel);
+      const eat = World.isFood(World.itemAt(this.sel)), act = Controls.once('use') || Input.tapped(this.btn(0)) || (eat && Controls.once('confirm'));
+      if (act) { if (eat) World.eatAt(this.sel); else World.equipAt(this.sel); }
       if (Controls.once('drop') || Input.tapped(this.btn(1))) World.dropAt(this.sel);
       if (Controls.once('sell') || Input.tapped(this.btn(2))) World.sellAt(this.sel); },
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.5)'; c.fillRect(0, 0, Game.W, CFG.H);
@@ -136,13 +139,18 @@ const Scenes = {
       if (o) { Draw.text(o.title || o.key, dx, P.y + 120, 26, '#6b5a86'); Render.about(o).forEach((line, j) => Draw.text(line, dx, P.y + 156 + j * 24, 17, '#7d6b99'));
         const worth = Math.floor((o.price || 0) * (smith ? smith.obj.sell_share : 0)); Draw.text(World.inTown() ? 'The smith pays ' + worth + ' gold' : 'Sell it in town', dx, P.y + 330, 16, '#a497b8'); }
       else Draw.text('An empty slot', dx, P.y + 120, 22, '#c2b6d6');
-      const worn = this.sel < S.length, can = !!o, sell = can && World.inTown();
-      [[worn ? 'TAKE OFF' : 'EQUIP', can && (worn || S.includes(o.slot))], ['DROP', can], ['SELL', sell]].forEach(([label, ok], j) => { const r = this.btn(j); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8', 17); });
+      /* the newest line for the player (a food's "You're full"), while it lasts, and the health food would mend */
+      const m = Game.msgs.filter(x => x.t > 0).pop(); if (m) { Draw.ctx.globalAlpha = Math.min(1, m.t); Draw.text(m.text, dx, P.y + 362, 18, CFG.PAL.tell); Draw.ctx.globalAlpha = 1; }
+      Draw.text('Health ' + p.hp + ' of ' + p.max_hp, dx, P.y + 300, 16, '#a497b8');
+      const worn = this.sel < S.length, can = !!o, sell = can && World.inTown(), food = World.isFood(o);
+      [[food ? 'EAT' : worn ? 'TAKE OFF' : 'EQUIP', can && (food || worn || S.includes(o.slot))], ['DROP', can], ['SELL', sell]].forEach(([label, ok], j) => { const r = this.btn(j); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8', 17); });
       const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#6b5a86', 17);
-      if (!Input.touch) Draw.text('arrows choose · E equip · X drop · V sell · I close', P.x + 36, P.y + P.h - 26, 14, '#a497b8'); },
-    /* the autopilot wears the first thing in the bag that can be worn, then closes the bag */
-    bot(dt) { if (this.t < 0.5) return; const S = World.SLOTS, i = World.player.bag.findIndex(o => o && S.includes(o.slot));
-      if (!this.did && i >= 0) { this.did = true; this.sel = i + S.length; Input.tapKey('KeyE'); } else if (this.t > 1.2) Input.tapKey('KeyI'); },
+      if (!Input.touch) Draw.text((food ? 'arrows choose · E or Enter eat' : 'arrows choose · E equip') + ' · X drop · V sell · I close', P.x + 36, P.y + P.h - 26, 14, '#a497b8'); },
+    /* the autopilot eats when its health is low and it carries food (CFG.BOT.eatAt), else wears the first thing in the bag that can
+       be worn, then closes the bag */
+    bot(dt) { if (this.t < 0.5) return; const S = World.SLOTS, p = World.player, i = p.bag.findIndex(o => o && S.includes(o.slot)), f = World.botFood();
+      if (f >= 0 && this.t > this.eatT) { this.eatT = this.t + CFG.BOT.eatGap; this.sel = f + S.length; Input.tapKey('KeyE'); return; }
+      if (!this.did && i >= 0) { this.did = true; this.sel = i + S.length; Input.tapKey('KeyE'); } else if (this.t > 1.2 && f < 0) Input.tapKey('KeyI'); },
   },
   // resuming must not call play.enter (which resets the run): a scene that is play without the reset
   play_resume: { enter() { playButtons(true); Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
@@ -222,7 +230,7 @@ Stage.ready(async () => {
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
-    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
+    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */
   window.forgePlay = () => { if (Game.state !== 'title') return null; if (Save.load()) { Game.go('play', { save: Save.data }); return 'Continued the saved run.'; } Game.go('play'); return 'Started a new run.'; };
 });

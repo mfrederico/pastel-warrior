@@ -170,6 +170,10 @@ const Stage = {
     else if (t.obj.shape === 'berry') { this.box(o, r * 1.6, r * 1.6, r * 1.6, t.obj.color || P.berry, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.5, '#9fdcb0', 0, r * 1.6, 0); }
     else if (t.obj.shape === 'gem') { this.box(o, r * 1.2, r * 1.8, r * 1.2, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 0.6, r * 0.6, r * 0.6, '#ffffff', r * 0.2, r * 1.2, r * 0.2); }
     else if (t.obj.shape === 'tusk') { const c = t.obj.color || '#fff4e0'; this.box(o, r * 1.8, r * 0.7, r * 0.7, c, 0, 0, 0); this.box(o, r * 0.7, r * 1.2, r * 0.7, c, r * 0.9, r * 0.5, 0); this.box(o, r * 0.6, r * 0.6, r * 0.8, '#e8c9a8', -r * 1.1, 0, 0); } /* a curved ivory tusk, its root darker */
+    else if (t.obj.shape === 'loaf') { const c = t.obj.color || P.item; this.box(o, r * 2, r * 1.0, r * 1.3, c, 0, 0, 0); this.box(o, r * 1.6, r * 0.5, r * 1.0, '#e0a868', 0, r * 1.0, 0); } /* a loaf with a browner crust on top */
+    else if (t.obj.shape === 'bun') { const c = t.obj.color || P.item; this.box(o, r * 1.6, r * 0.9, r * 1.6, c, 0, 0, 0); this.box(o, r * 1.2, r * 0.4, r * 1.2, t.obj.glaze || '#ffb347', 0, r * 0.9, 0); } /* a round bun, its honey glaze on top */
+    else if (t.obj.shape === 'pie') { const c = t.obj.color || P.item; this.box(o, r * 2, r * 0.6, r * 2, c, 0, 0, 0); this.box(o, r * 1.6, r * 0.2, r * 1.6, t.obj.filling || P.berry, 0, r * 0.6, 0);
+      this.box(o, r * 1.7, r * 0.15, r * 0.3, c, 0, r * 0.8, 0); this.box(o, r * 0.3, r * 0.15, r * 1.7, c, 0, r * 0.8, 0); } /* a flat pie, berries showing through a crossed crust */
     else if (t.obj.shape === 'blob') { this.box(o, r * 1.8, r * 1.1, r * 1.8, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 1.0, r * 0.5, r * 1.0, t.obj.color || P.item, 0, r * 1.1, 0); }
     else if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
     else if (t.obj.slot) { const c = t.obj.color || P.item; /* a piece of gear on the ground: a little parcel of its colour with a white glint */

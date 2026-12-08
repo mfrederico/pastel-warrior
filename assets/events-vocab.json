@@ -394,6 +394,33 @@
         "prop",
         "landmark"
       ]
+    },
+    "bread": {
+      "name": "Bread",
+      "about": "Bread: a warm round loaf from the bakery; eaten from the bag it heals 1 heart, 2 gold, stacks 5",
+      "groups": [
+        "item",
+        "food",
+        "pickup"
+      ]
+    },
+    "honey-bun": {
+      "name": "Honey bun",
+      "about": "Honey bun: a sticky glazed bun; eaten from the bag it heals 2 hearts, 4 gold, stacks 5",
+      "groups": [
+        "item",
+        "food",
+        "pickup"
+      ]
+    },
+    "berry-pie": {
+      "name": "Berry pie",
+      "about": "Berry pie: a whole heart-berry pie; eaten from the bag it heals to full, 9 gold, stacks 3",
+      "groups": [
+        "item",
+        "food",
+        "pickup"
+      ]
     }
   },
   "events": {
@@ -665,7 +692,10 @@
             "bramble-blade",
             "ember-edge",
             "moon-greatsword",
-            "golem-heart"
+            "golem-heart",
+            "bread",
+            "honey-bun",
+            "berry-pie"
           ]
         },
         "price": {
@@ -796,6 +826,20 @@
           "values": [
             "runes"
           ]
+        }
+      }
+    },
+    "eat": {
+      "say": "it is eaten",
+      "about": "the player ate it from the bag screen (EAT)",
+      "fields": {
+        "slot": {
+          "kind": "number",
+          "about": "which slot it came from (0 to 3 worn, then the bag)"
+        },
+        "full": {
+          "kind": "yesno",
+          "about": "yes when the player was already at full health"
         }
       }
     }
@@ -1128,6 +1172,14 @@
     "Win": {
       "about": "the run is won: the victory screen comes after a moment",
       "params": {}
+    },
+    "Tell": {
+      "about": "a line for the player in the message log (and on the bag screen)",
+      "params": {
+        "text": {
+          "default": "You're full"
+        }
+      }
     }
   },
   "state": {
