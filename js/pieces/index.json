@@ -101,5 +101,9 @@
  "ice-wolf.js",
  "frost-troll.js",
  "ice-block.js",
- "war-banner.js"
+ "war-banner.js",
+ "palace.js",
+ "palace-guard.js",
+ "palace-exit.js",
+ "emperor.js"
 ]

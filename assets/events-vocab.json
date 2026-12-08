@@ -1027,6 +1027,78 @@
         "prop",
         "pass"
       ]
+    },
+    "palace": {
+      "name": "The Palace",
+      "about": "The Palace of Highcrest: a great hall of pale stone under a lilac roof on the City's north-west block, corner towers, a gatehouse with tall gilded doors and royal banners; its guards keep the doors shut until they let the player in, then E at them goes in to the throne hall",
+      "groups": [
+        "prop",
+        "landmark",
+        "city"
+      ]
+    },
+    "palace-guard": {
+      "name": "Palace guard",
+      "about": "Palace guard: a guard of Highcrest in a gold tabard over royal purple, a white helm, a lilac shield and a gilded halberd; two stand before the Palace's doors and let in only one whose fate the scholar has read, who bears the sheathed Oldguard Blade and brings home the War Banner; a talk says what is still missing, or opens the doors",
+      "groups": [
+        "guard",
+        "person",
+        "city"
+      ]
+    },
+    "palace-exit": {
+      "name": "Throne hall doors",
+      "about": "Throne hall doors: a tall pair of gilded doors standing open in the middle of the throne hall's south wall, daylight on the floor before them; walking into them goes back out before the Palace",
+      "groups": [
+        "prop",
+        "way",
+        "palace"
+      ]
+    },
+    "emperor": {
+      "name": "The Emperor",
+      "about": "The Emperor of Highcrest: a tall grey-bearded ruler in royal purple, a crimson cape and a gold crown, before his throne at the end of the throne hall; talking to him ('Kneel') gives the final challenge in a few lines: hold the north gate against the Army of the North and beat its Warlord (a quest in the log)",
+      "groups": [
+        "quest",
+        "person",
+        "palace"
+      ]
+    },
+    "palace-pillar": {
+      "name": "Hall pillar",
+      "about": "Hall pillar: a tall pale marble column with a gold band and capital, in two rows down the Palace's throne hall; solid",
+      "groups": [
+        "prop",
+        "landmark",
+        "palace"
+      ]
+    },
+    "brazier": {
+      "name": "Brazier",
+      "about": "Brazier: a gold bowl of glowing coals on a stand, either side of the throne hall's carpet; solid",
+      "groups": [
+        "prop",
+        "landmark",
+        "palace"
+      ]
+    },
+    "palace-throne": {
+      "name": "The throne",
+      "about": "The throne: the Emperor's high-backed seat of gold and royal purple on the throne hall's dais, a canopy on gold posts over it; solid",
+      "groups": [
+        "prop",
+        "landmark",
+        "palace"
+      ]
+    },
+    "palace-wall": {
+      "name": "Hall wall",
+      "about": "Hall wall: the throne hall's pale stone wall, tall at the back with banners and windows of light, low at the near sides so the camera sees in; solid",
+      "groups": [
+        "prop",
+        "landmark",
+        "palace"
+      ]
     }
   },
   "events": {
@@ -2284,6 +2356,10 @@
           "default": ""
         }
       }
+    },
+    "Admit": {
+      "about": "the palace guards let the player in: the Palace's doors swing open for the rest of the run (saved), and the doors hear open",
+      "params": {}
     }
   },
   "state": {
@@ -2415,6 +2491,24 @@
     },
     "self.seen": {
       "about": "a ghost: yes while it is fading in or seen and rushing (FadeIn), no while it drifts faint",
+      "values": [
+        "yes",
+        "no"
+      ]
+    },
+    "self.admit": {
+      "about": "a palace guard: in (it let the player in already), yes (the scholar's reading done, the sheathed blade and the banner carried), or what is first missing: reading, blade, banner",
+      "values": [
+        "in",
+        "yes",
+        "reading",
+        "blade",
+        "banner",
+        "no"
+      ]
+    },
+    "self.open": {
+      "about": "the Palace's doors: yes once the guards have let the player in, else no",
       "values": [
         "yes",
         "no"

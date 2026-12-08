@@ -34,12 +34,12 @@ Object.assign(World, {
     for (const t of a.towers) this.solid(t.x, t.y, C.tower / 2, 'tower');
     /* the fountain in the middle of the square */
     a.fountain = { x: cx, y: cy }; this.solid(cx, cy, C.fountain, 'fountain'); this.emit('spawn', 'fountain', {}, a.fountain);
-    this.genCitySellers(a);
+    this.genCitySellers(a); this.genPalace(a); /* the Palace on the north-west block, its guards before its doors (js/palace.js) */
     /* houses between the streets, clear of the square, the walls and each other; each door faces the nearer street */
     const hr = Math.max(W.houseW, W.houseD) * 0.5, lim = half - C.wall - hr;
     for (let k = 0; k < C.houses; k++) for (let t = 0; t < W.tries; t++) { const dx = Rng.rand(-lim, lim), dy = Rng.rand(-lim, lim), x = cx + dx, y = cy + dy;
       if (Math.abs(dx) < C.streetW / 2 + hr || Math.abs(dy) < C.streetW / 2 + hr || (Math.abs(dx) < C.square + hr && Math.abs(dy) < C.square + hr)) continue;
-      if (a.houses.some(h => Math.hypot(h.x - x, h.y - y) < hr * 2 + C.houseGap)) continue;
+      if (a.houses.some(h => Math.hypot(h.x - x, h.y - y) < hr * 2 + C.houseGap) || this.palaceKeep(a, x, y, hr)) continue; /* nor on the Palace's ground (js/palace.js) */
       const door = Math.abs(dx) < Math.abs(dy) ? (dx > 0 ? Math.PI : 0) : (dy > 0 ? -Math.PI / 2 : Math.PI / 2); /* the house's a points from its door outward (as the town's) */
       a.houses.push({ x, y, a: door + Math.PI, look: k }); this.solid(x, y, hr, 'house'); break; }
     /* the signposts: the forest's at the end of the path from the bridge, the City's on the road south of the south gate */
@@ -152,7 +152,8 @@ Object.assign(World, {
       this.botTalks++; this.botTalkAt = this.t + gd.obj.talk_wait + B.begPad; p.target = { x: gd.obj.x, y: gd.obj.y }; p.useOn = gd; return; }
     if (p.useOn && p.useOn.obj.city) return; /* on the way to a giver or a stall: let the walk finish and the talk or the shop happen */
     p.useOn = null; if (!this.insideWalls(a, p.x, p.y)) { p.target = Math.abs(p.x - g.x) > C.gateW / 4 && p.y > g.y ? { x: g.x, y: g.y + C.mouth } : { x: g.x, y: a.cy + C.square * 0.6 }; return; }
-    const giver = this.town.find(t => t.obj.city && ['offer', 'ready'].includes(this.questStage(t.obj))); /* a City quest to take or hand in: talk to its giver */
+    if (this.botPalace(a)) return; /* with all the palace guards ask for: in to the Emperor, once a run (js/palace.js) */
+    const giver = this.town.find(t => t.obj.city && this.areaAt(t.obj.x, t.obj.y) === a && ['offer', 'ready'].includes(this.questStage(t.obj))); /* a City quest to take or hand in, here: talk to its giver */
     if (giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; return; }
     const stall = !this.botCityShop && this.town.find(t => t.obj.city && t.obj.stock && CFG[t.obj.stock].stock.some(k => !(this.owns(k) && !this.isFood(Events.values(k))) && p.gold >= (Events.values(k).price || 0)));
     if (stall) { this.botCityShop = true; p.target = { x: stall.obj.x, y: stall.obj.y }; p.useOn = stall; return; } /* once a visit: to a stall with something it can afford (the shop's own bot buys) */

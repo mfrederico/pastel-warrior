@@ -12,7 +12,7 @@ const World = {
 
   /* ---- a run: a new seed builds a new world around the same central town ---- */
   reset(seed, keep) { /* keep: a saved run being continued (js/quests.js): its quests, bosses slain, lost gear found and player */
-    const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.passed = (keep && keep.passed || []).slice(); this.gatesOpen = (keep && keep.gates || []).slice(); this.questBase = Object.assign({}, keep && keep.base); this.charted = (keep && keep.charted || []).slice(); this.unearthed = (keep && keep.unearthed || []).slice(); /* the buried chests dug up (js/desert.js) */ /* the foe quests' kill counts when taken, the far ends reached (js/quests.js) */ /* the City's gates the guards let the player through, and the outer gates opened (js/city.js) */ this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
+    const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.passed = (keep && keep.passed || []).slice(); this.gatesOpen = (keep && keep.gates || []).slice(); this.questBase = Object.assign({}, keep && keep.base); this.charted = (keep && keep.charted || []).slice(); this.unearthed = (keep && keep.unearthed || []).slice(); /* the buried chests dug up (js/desert.js) */ this.palaceIn = !!(keep && keep.palace); /* the palace guards let the player in (js/palace.js) */ /* the foe quests' kill counts when taken, the far ends reached (js/quests.js) */ /* the City's gates the guards let the player through, and the outer gates opened (js/city.js) */ this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
     this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.botQuest = CFG.BOT.questFirst; this.botMap = CFG.BOT.mapFirst; this.bushes = []; this.trees = []; this.shaken = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
@@ -111,7 +111,7 @@ const World = {
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
     this.updatePlayer(dt); this.updateStatus(dt); /* poison's bites (js/status.js) */ this.updateFoes(dt); this.updateGuards(dt); /* the City's spear guards (js/city.js) */ for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
-    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.watchAreas(); this.watchCatacomb(); this.fogStep();
+    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.watchAreas(); this.watchCatacomb(); this.watchPalace(); /* the throne hall's doors out (js/palace.js) */ this.fogStep();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
     for (let i = this.shaken.length - 1; i >= 0; i--) { const t = this.shaken[i]; t.wob = Math.max(0, t.wob - dt); if (t.wob <= 0) { this.shaken.splice(i, 1); Stage.shakeTree(t); } } /* the trees still shaking (Rustle) */
     this.fadeSays(dt);
@@ -206,6 +206,7 @@ const World = {
     for (const w of this.ways) out.push({ key: 'signpost', obj: w }); /* the signposts to the areas and back (js/areas.js) */
     for (const a of this.areas) if (a.dig) out.push({ key: 'buried-chest', obj: a.dig }); /* the Desert's buried chest (js/desert.js) */
     for (const a of this.areas) if (a.shrine) out.push({ key: 'drowned-shrine', obj: a.shrine }); /* the Marsh's drowned shrine (js/marsh.js) */
+    for (const a of this.areas) { if (a.palace) out.push({ key: 'palace', obj: a.palace }); if (a.kind === 'palace') out.push({ key: 'palace-exit', obj: a.way }); } /* the Palace's doors and the throne hall's (js/palace.js) */
     for (const g of this.guards) out.push(g); for (const a of this.areas) for (const g of a.gates || []) out.push({ key: 'city-gate', obj: g }); return out; }, /* the City's spear guards and gates (js/city.js) */
   /* what E or a click can use: the townsfolk, the well, the bushes, in the cave the closed chests and the rune stones, and the pier's end (things on the ground
      are picked up by walking over them) */
@@ -216,7 +217,8 @@ const World = {
     for (const a of this.areas) if (a.fountain) out.push({ key: 'fountain', obj: a.fountain }); /* the City's fountain: a drink (js/status.js) */
     for (const a of this.areas) if (a.dig && !a.dig.open) out.push({ key: 'buried-chest', obj: a.dig }); /* the Desert's buried chest, until dug up: a spadeful (js/desert.js) */
     for (const a of this.areas) if (a.shrine && !a.shrine.open) out.push({ key: 'drowned-shrine', obj: a.shrine }); /* the Marsh's drowned shrine, while its blade is on the altar (js/marsh.js) */
-    for (const a of this.areas) if (a.crypt) out.push({ key: 'catacomb', obj: a.crypt }); /* the Graveyard's catacomb entrance: its grate (js/graveyard.js) */ return out; },
+    for (const a of this.areas) if (a.crypt) out.push({ key: 'catacomb', obj: a.crypt }); /* the Graveyard's catacomb entrance: its grate (js/graveyard.js) */
+    for (const a of this.areas) if (a.palace) out.push({ key: 'palace', obj: a.palace }); /* the Palace's doors (js/palace.js) */ return out; },
   /* what a pebble or the sword can hit: the bushes and the foes */
   isTarget(key) { return key === 'bush' || this.isFoe(key); },
   targets() { return this.bushes.map(b => ({ key: 'bush', obj: b })).concat(this.foes); },
@@ -408,6 +410,9 @@ const World = {
     Events.state('self.depth', (t) => this.digDepth(t));
     Events.state('self.ask', (t) => this.askStage(t));
     Events.state('self.pass', (t) => this.passStage(t));
+    Events.state('self.admit', (t) => this.admitStage(t)); /* a palace guard: in, yes, or what is missing (js/palace.js) */
+    Events.state('self.open', (t) => t && t.open ? 'yes' : 'no'); /* the Palace's doors: open (js/palace.js) */
+    Events.action('Admit', () => this.admit()); /* the palace guards let the player in (js/palace.js) */
     Events.state('self.quest', (t) => this.questStage(t));
     Events.state('self.gift', (t) => this.giftStage(t));
     /* the gifts (js/quests.js): a key item, kept without a bag slot */

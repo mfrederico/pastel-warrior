@@ -86,7 +86,7 @@ const Stage = {
     Wd.player.mesh = this.figure(g, { tunic: P.tunic, legs: P.legs, patch: P.patch });
     for (const f of Wd.folk) { const [tu, le] = P.folk[f.look]; f.mesh = this.figure(g, { tunic: tu, legs: le, hat: P.roof[f.look % P.roof.length] }); }
     /* the townsfolk with a trade, dressed by their pieces (tunic, legs, hat, hat_height, beard, apron); the smith gets an anvil beside him */
-    for (const t of Wd.town) { const o = t.obj; o.mesh = this.figure(g, { tunic: o.tunic, legs: o.legs, hat: o.hat, hatH: o.hat_height, beard: o.beard ? P.beard : null, apron: o.apron });
+    for (const t of Wd.town) { const o = t.obj; o.mesh = o.spear ? this.guard(g, o) /* the palace guards: a halberd and a shield (js/palace.js) */ : this.figure(g, { tunic: o.tunic, legs: o.legs, hat: o.hat, hatH: o.hat_height, beard: o.beard ? P.beard : null, apron: o.apron, crown: o.crown, cape: o.cape });
       if (t.key === 'smith') { const a = o.home + Math.PI / 2, ax = o.x + Math.cos(a) * 34, ay = o.y + Math.sin(a) * 34;
         this.box(g, 16, 14, 16, P.anvil, ax, 0, ay); this.box(g, 30, 10, 18, P.anvil, ax, 14, ay); }
       if (o.stall) this.stall(g, o); } /* a city seller's stall behind them (js/city.js) */
@@ -133,7 +133,7 @@ const Stage = {
     d.mesh = dm; },
   /* an area (the Seaside): its ground blocks (grass, sand, wet sand a little lower, the sea sunk below as the river is), the pier's planks
      on posts, the rocks; then the waves' blocks, moved by waves() while the player is there */
-  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } if (a.kind === 'catacomb') { this.buildCatacomb(g, Wd, a); return; } if (a.kind === 'marsh') { this.buildMarsh(g, Wd, a); return; } if (a.kind === 'pass') { this.buildPass(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
+  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } if (a.kind === 'catacomb') { this.buildCatacomb(g, Wd, a); return; } if (a.kind === 'marsh') { this.buildMarsh(g, Wd, a); return; } if (a.kind === 'pass') { this.buildPass(g, Wd, a); return; } if (a.kind === 'palace') { this.buildHall(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5));
       if (k === K.sea) cells.push([x, -W.depth, y, c, W.depth - W.waterDrop, c, this.pick(P.sea, h)]);
       else cells.push([x, -W.depth, y, c, W.depth - (k === K.wet ? 2 : 0), c, this.pick(k === K.grass ? P.grass : k === K.wet ? P.wetSand : P.sand, h)]); }
@@ -311,6 +311,45 @@ const Stage = {
   cairn(g, o) { const P = CFG.PAL, r = CFG.AREAS.cairnR, st = [];
     for (let k = 0; k < 4; k++) { const w = r * 2 * (1 - k * 0.2); st.push([o.x + (k % 2 ? 2 : -2), k * r * 0.5, o.y + (k % 2 ? -1 : 1), w, r * 0.55, w * 0.9, this.pick(P.rockSea, k * 5 + 1)]); }
     st.push([o.x, r * 2, o.y, 3, r * 2.6, 3, P.rail], [o.x + 8, r * 4, o.y, 14, 9, 2, o.flag || P.rail]); this.many(g, st); },
+  /* the Palace of Highcrest (js/palace.js) at (o.bx, o.by): a plinth, a long block of pale stone with a gold band and rows of windows,
+     a stepped lilac roof, a tower at each front corner with a pointed roof and a gold finial, and the gatehouse standing out in the middle
+     of its south face (toward the camera): taller, its own stepped roof and a gold spire, a dark arch with two gilded doors (each on its
+     hinge, kept to swing in: sync), steps before it and a royal banner either side */
+  palace(g, o) { const P = CFG.PAL, C = CFG.PALACE, m = new this.T.Group(), w = C.w, d = C.d, h = C.h, dw = C.doorW, gw = dw + C.porch * 2, fz = d / 2 + C.porch; m.position.set(o.bx, 0, o.by); g.add(m);
+    const bits = [], add = (x, y, z, bw, bh, bd, c) => bits.push([o.bx + x, y, o.by + z, bw, bh, bd, c]);
+    add(0, 0, C.porch / 2, w + 30, 8, d + C.porch + 30, P.hallWall[1]); add(0, 8, 0, w, h, d, P.hallWall[0]); add(0, 8 + h * 0.55, 0, w + 6, 7, d + 6, P.gold); /* the plinth, the block, its gold band */
+    for (let r = 0; r < 3; r++) add(0, 8 + h + r * 14, 0, w + 14 - r * 70, 14, d + 14 - r * 70, r === 1 ? P.royal : P.palaceRoof); /* the stepped roof */
+    for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) { const x = sx * (gw / 2 + 30 + k * 44); add(x, 30, d / 2 + 0.5, 18, 30, 2, '#bfe3ff'); add(x, 30 + h * 0.5, d / 2 + 0.5, 18, 20, 2, '#bfe3ff'); } /* rows of tall windows */
+      add(sx * w / 2, 0, d / 2, 74, h + 50, 74, P.hallWall[2]); for (let r = 0; r < 4; r++) add(sx * w / 2, h + 50 + r * 16, d / 2, 80 - r * 22, 16, 80 - r * 22, r % 2 ? P.royal : P.palaceRoof); add(sx * w / 2, h + 114, d / 2, 5, 22, 5, P.gold); } /* the front towers, their roofs and finials */
+    add(0, 0, fz - C.porch, gw, h + 40, C.porch * 2, P.hallWall[2]); add(0, h + 40, fz - C.porch, gw + 8, 7, C.porch * 2 + 8, P.gold); for (let r = 0; r < 4; r++) add(0, h + 47 + r * 14, fz - C.porch, gw - r * 30, 14, C.porch * 2 - r * 12, r % 2 ? P.royal : P.palaceRoof);
+    add(0, h + 103, fz - C.porch, 6, 34, 6, P.gold); add(0, 0, fz + 0.5, dw + 16, 104, 2, P.palaceDark); add(0, 104, fz + 0.5, dw + 24, 8, 3, P.gold); /* the gatehouse, its roof and spire; the dark arch and its gold lintel */
+    for (let k = 0; k < 3; k++) add(0, 0, fz + 12 + k * 14, dw + 60 - k * 12, 9 - k * 3, 14, P.hallWall[1]); /* the steps */
+    for (const sx of [-1, 1]) { add(sx * (gw / 2 - 16), 36, fz + 1, 26, 64, 2, P.royal); add(sx * (gw / 2 - 16), 60, fz + 2, 10, 10, 2, P.gold); } /* the banners either side, a gold star on each */
+    this.many(g, bits);
+    o.leaves = []; for (const sx of [-1, 1]) { const piv = new this.T.Group(); piv.position.set(sx * dw / 2, 0, fz + 1); m.add(piv); this.box(piv, dw / 2, 96, 5, P.gold, -sx * dw / 4, 0, 0); this.box(piv, dw / 2 - 12, 70, 6, '#f4c95a', -sx * dw / 4, 12, 0); this.box(piv, 6, 6, 8, P.palaceDark, -sx * (dw / 2 - 8), 46, 0); o.leaves.push(piv); }
+    if (o.open) { o.swing = 1; o.leaves[0].rotation.y = 1.5; o.leaves[1].rotation.y = -1.5; } o.mesh = m; }, /* a run let in already: the doors stand open */
+  /* the Palace's throne hall (js/palace.js): marble flagstones in a check, the rose carpet with a gold edge up the middle, the dais in royal
+     purple across the north end; the walls tall at the back (north, west) with banners and windows of light on the north wall, low at the
+     near sides so the camera sees in; two rows of tall pillars, braziers with glowing coals, the throne under its canopy, and the open
+     doors in the south wall with daylight on the floor */
+  buildHall(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, C = CFG.PALACE, K = Wd.HALLK, c = a.cell, f = a.floor, cells = [];
+    for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i]; if (!k) continue; const x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
+      if (k === K.wall) { const tall = y < f.y0 || x < f.x0; cells.push([x, -W.depth, y, c, W.depth + (tall ? C.wallH : C.lowH), c, this.pick(P.hallWall, i + j)]); if (tall && y < f.y0) cells.push([x, C.wallH, y, c + 2, 6, c + 2, P.gold]); continue; } /* the wall, a gold cornice along the back */
+      cells.push([x, -W.depth, y, c - 1, W.depth, c - 1, k === K.carpet ? this.pick(P.hallCarpet, j) : k === K.dais ? P.royal : P.marble[(i + j) % 2]]); }
+    for (const sx of [-1, 1]) cells.push([a.cx + sx * C.carpetW / 2, 0, (f.y0 + C.dais + f.y1) / 2, 6, 1, f.y1 - f.y0 - C.dais, P.gold]); cells.push([a.cx, 0, f.y0 + C.dais, f.x1 - f.x0, C.daisH, 6, P.gold]); /* the carpet's gold edges, the dais's step */
+    for (const q of a.banners) cells.push([q.x, C.wallH * 0.3, q.y + 1, 44, C.wallH * 0.55, 3, P.royal], [q.x, C.wallH * 0.62, q.y + 2, 14, 14, 2, P.gold], [q.x, C.wallH * 0.3 - 10, q.y + 1, 30, 10, 3, P.royal]); /* banners down the back wall */
+    for (let k = -1; k <= 1; k += 2) cells.push([a.cx + k * C.hw / 3, C.wallH * 0.45, f.y0 + 1, 30, C.wallH * 0.4, 2, '#fff4d6']); /* tall windows of light */
+    this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.palaceDark, (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2);
+    const bits = [], R = C.pillarR; for (const q of a.pillars) bits.push([q.x, 0, q.y, R * 2.2, 10, R * 2.2, P.hallWall[1]], [q.x, 10, q.y, R * 1.5, C.wallH * 0.8, R * 1.5, P.marble[0]], [q.x, 10 + C.wallH * 0.4, q.y, R * 1.6, 6, R * 1.6, P.gold], [q.x, 10 + C.wallH * 0.8, q.y, R * 2.1, 12, R * 2.1, P.gold]);
+    for (const q of a.braziers) bits.push([q.x, 0, q.y, 16, 6, 16, P.gold], [q.x, 6, q.y, 7, 30, 7, P.gold], [q.x, 36, q.y, 28, 10, 28, P.gold]); this.many(g, bits); /* a foot, a stem, a wide bowl */
+    const coal = this.glowMat(P.flame, 0.95), fire = this.glowMat('#ff9f7a', 0.9); for (const q of a.braziers) { this.box(g, 22, 6, 22, P.flame, q.x, 46, q.y, coal); this.box(g, 12, 14, 12, '#ff9f7a', q.x, 52, q.y, fire); this.box(g, 6, 10, 6, P.flame, q.x + 2, 64, q.y - 2, coal); } /* glowing coals, a flame rising from them */
+    /* the throne: a gold seat and armrests on a purple cushion, a tall back, a purple canopy on gold posts over it */
+    const t = a.throne, th = new this.T.Group(); th.position.set(t.x, 0, t.y); g.add(th);
+    this.box(th, 60, 26, 50, P.gold, 0, 0, 0); this.box(th, 50, 6, 40, P.royal, 0, 26, 4); this.box(th, 60, 90, 10, P.gold, 0, 0, -26); this.box(th, 40, 60, 4, P.royal, 0, 30, -20); for (const sx of [-1, 1]) this.box(th, 8, 18, 46, P.gold, sx * 28, 26, 2);
+    for (const sx of [-1, 1]) this.box(th, 6, 140, 6, P.gold, sx * 44, 0, -30); this.box(th, 100, 10, 50, P.royal, 0, 140, -14); this.box(th, 104, 4, 54, P.gold, 0, 150, -14);
+    /* the doors out: two gilded leaves standing open in the south wall, daylight on the floor before them */
+    const st = a.way, dm = new this.T.Group(), day = st.color || '#fff4d6'; dm.position.set(st.x, 0, st.y); g.add(dm); this.box(dm, C.doorW, 1, 60, day, 0, 0, -10, this.glowMat(day, 0.6));
+    for (const sx of [-1, 1]) this.box(dm, 6, 96, C.doorW / 2, P.gold, sx * (C.doorW / 2 + 3), 0, -C.doorW / 4); st.mesh = dm; },
   /* the City (js/city.js): its ground blocks (meadow, dirt roads, cobbled streets, the square, gardens), the walls with battlements, a
      tower at each corner and either side of each gate under a lilac roof, the gates (an arch over an open one; a shut one's doors and
      portcullis, which sink away when it opens), the houses and the fountain in the square */
@@ -336,6 +375,7 @@ const Stage = {
         for (let x = -C.gateW / 2 + 10; x < C.gateW / 2; x += 18) this.box(bars, 5, C.wallH * 0.72, 5, P.portcullis, x, 0, 4);
         for (const y of [0.2, 0.5]) this.box(bars, C.gateW, 5, 5, P.portcullis, 0, C.wallH * y, 4); q.bars = bars; } q.mesh = o; }
     for (const q of a.houses) this.house(g, q);
+    if (a.palace) this.palace(g, a.palace); /* the Palace on the north-west block (js/palace.js) */
     /* the fountain: a round-ish stone basin of water, a pillar in the middle with a little bowl that spills */
     const f = a.fountain, r = C.fountain; this.box(g, r * 2, 16, r * 2, P.fountain, f.x, 0, f.y); this.box(g, r * 1.6, 2, r * 1.6, P.water[0], f.x, 16, f.y);
     this.box(g, 12, 44, 12, P.fountain, f.x, 16, f.y); this.box(g, 34, 6, 34, P.fountain, f.x, 54, f.y); this.box(g, 26, 3, 26, P.water[1], f.x, 60, f.y); },
@@ -462,6 +502,8 @@ const Stage = {
     this.box(o, 18, 18, 18, look.skin || P.skin, 0, 36, 0); this.box(o, 20, 6, 20, look.hat || P.hair, -1, 52, 0); this.box(o, 6, 10, 20, look.hat || P.hair, -8, 42, 0);
     if (look.hatH) this.box(o, 16, look.hatH, 16, look.hat, -1, 58, 0); /* a tall hat: the baker's */
     if (look.beard) { this.box(o, 4, 10, 16, look.beard, 9.5, 28, 0); this.box(o, 4, 4, 8, look.beard, 9.5, 24, 0); }
+    if (look.cape) { this.box(o, 3, 30, 24, look.cape, -8, 4, 0); this.box(o, 6, 5, 24, look.cape, -4, 32, 0); } /* a cape down the back from the shoulders: the Emperor's */
+    if (look.crown) { const y = 52 + 6 + (look.hatH || 0); this.box(o, 20, 5, 20, look.crown, -1, y, 0); for (const x of [-9, 7]) for (const z of [-8, 0, 8]) this.box(o, 4, 6, 4, look.crown, x, y + 5, z); this.box(o, 3, 3, 3, '#ff8fb1', 9.2, y + 1, 0); } /* a gold crown of points, a pink jewel at its front */
     this.box(o, 2, 4, 3, '#4a3a5a', 9.5, 43, -4); this.box(o, 2, 4, 3, '#4a3a5a', 9.5, 43, 4); this.box(o, 2, 2, 4, '#ff9fb5', 9.5, 38, -6); this.box(o, 2, 2, 4, '#ff9fb5', 9.5, 38, 6);
     o.userData.parts = parts; return o; },
   /* a thing made during play (a coin, a pebble): its own small group in the world, taken away with remove() */
@@ -517,6 +559,7 @@ const Stage = {
       if (o.jabT > 0) { sp.rotation.z = -Math.PI / 2; sp.position.x = 6 + 40; m.userData.parts.armR.rotation.z = 1.4; }
       else if (o.thrustT > 0) { sp.rotation.z = -Math.PI / 2 * Math.min(1, k * 2); sp.position.x = 6 - 16 * k; m.userData.parts.armR.rotation.z = 0.8; }
       else { sp.rotation.z = 0; sp.position.x = 6; } }
+    for (const a of Wd.areas || []) { const o = a.palace; if (o && o.leaves && o.open && (o.swing || 0) < 1) { o.swing = Math.min(1, (o.swing || 0) + 0.02); o.leaves[0].rotation.y = o.swing * 1.5; o.leaves[1].rotation.y = -o.swing * 1.5; } } /* the Palace's doors swinging in once the guards let the player in */
     for (const a of Wd.areas || []) for (const q of a.gates || []) if (q.bars && q.open && q.sink < 1) { q.sink = Math.min(1, q.sink + 0.02); q.bars.position.y = -q.sink * CFG.CITY.wallH; q.bars.visible = q.sink < 1; } /* a gate opening: its doors and bars sink away */
     /* the sword: held low at the side, or sweeping across the swing's arc toward where the player aimed */
     const p = Wd.player, m = p.mesh, wp = p.gear && p.gear.weapon; if (m) { this.wear(m, p.gear);
@@ -565,7 +608,8 @@ const Stage = {
     const d = Wd.door; if (d && d.mesh) { if (d.open) d.sink = Math.min(1, d.sink + 0.02); d.mesh.position.y = -d.sink * 124; d.mesh.visible = d.sink < 1; }
     /* the cave's dark beyond its walls; the Graveyard's dusk and the Marsh's green haze: a greyer (greener) sky, the mist drawn nearer and the light dimmer (after Fishmonger's dusk, which greys its sky and fog) */
     const ar = Wd.area && Wd.area(), dark = Wd.inCave() || !!(ar && ar.dark), /* the catacomb is dark beyond its walls too */ S = CFG.STAGE, G = ar && ar.kind === 'graveyard' ? CFG.GRAVEYARD : ar && ar.kind === 'marsh' ? CFG.MARSH : ar && ar.kind === 'pass' ? CFG.PASS : null; /* the Graveyard's dusk, the Marsh's green haze, the Pass's white haze */
-    if (dark !== this.dark || G !== this.misty) { this.dark = dark; this.misty = G; const col = dark ? (ar && ar.dark ? CFG.PAL.cataSky : CFG.PAL.caveSky) : G ? G.sky : S.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark;
+    const sky = dark && ar && ar.sky; /* an area's own dark (the throne hall's, js/palace.js) */
+    if (dark !== this.dark || G !== this.misty || sky !== this.sky) { this.dark = dark; this.misty = G; this.sky = sky; const col = dark ? (sky || (ar && ar.dark ? CFG.PAL.cataSky : CFG.PAL.caveSky)) : G ? G.sky : S.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark;
       this.scene.fog.near = G ? G.fogNear : S.fogNear; this.scene.fog.far = G ? G.fogFar : S.fogFar; this.hemi.intensity = G ? G.light : this.hemiBase; }
     if (G) this.mistStep(Game.time, ar); this.snowStep(Game.time, !!ar && ar.kind === 'pass'); /* the Pass's falling snow */
     for (const a of Wd.areas || []) if (a.shrine && a.shrine.bladeMesh) a.shrine.bladeMesh.visible = !a.shrine.open; /* the Marsh's shrine: its blade gone from the altar once taken */

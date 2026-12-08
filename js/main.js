@@ -46,6 +46,12 @@ const Scenes = {
       if (at === 'trolldrop') { Game.go('play'); World.toTrollDrop(); return; } /* ?at=trolldrop: the Frost Troll just slain, the War Banner lying there */
       if (at === 'ice') { Game.go('play'); World.toIce(); return; } /* ?at=ice: on the track before a sheet of ice */
       if (at === 'passmap') { Game.go('play'); World.toPass(); World.fogStep(); Game.go('map'); return; } /* ?at=passmap: the big map in the Pass */
+      if (at === 'palaceshut') { Game.go('play'); World.toPalaceShut(); return; } /* ?at=palaceshut: before the Palace's guards with none of what they ask for */
+      if (at === 'palace') { Game.go('play'); World.toPalace(); return; } /* ?at=palace: before the guards with the scroll read, the sheathed blade and the banner */
+      if (at === 'palacein') { Game.go('play'); World.toPalaceIn(); return; } /* ?at=palacein: just come into the throne hall */
+      if (at === 'emperor') { Game.go('play'); World.toEmperor(); return; } /* ?at=emperor: before the Emperor */
+      if (at === 'emperortalk') { Game.go('play'); World.toEmperorTalk(); return; } /* ?at=emperortalk: the Emperor's challenge just given */
+      if (at === 'palacemap') { Game.go('play'); World.toPalaceIn(); World.fogStep(); Game.go('map'); return; } /* ?at=palacemap: the big map in the throne hall */
       if (at === 'catacombs') { Game.go('play'); World.toCatacombs(); return; } /* ?at=catacombs: just come down into the catacomb */
       if (at === 'king') { Game.go('play'); World.toKing(); return; } /* ?at=king: in the King's hall, before the Skeleton King */
       if (at === 'kingdrop') { Game.go('play'); World.toKingDrop(); return; } /* ?at=kingdrop: the Skeleton King just slain, his ring and the scroll lying there */
@@ -387,6 +393,7 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
     a.houses.forEach(h => ring('house', h.x, h.y, Math.max(W.houseW, W.houseD) * 0.5, W.houseH * 0.5, 1, { title: 'A house of ' + a.name }));
     a.towers.forEach(t => ring('city-wall', t.x, t.y, CFG.CITY.tower * 0.5, CFG.CITY.wallH * 0.5, 1)); ring('fountain', a.fountain.x, a.fountain.y, CFG.CITY.fountain, 20, 1); }
   for (const a of World.areas) if (a.lake) { const l = a.lake; ring('lakebed', l.x, l.y, l.rx * 0.8, 0, 2); } /* the Desert's old lakebed (js/desert.js), behind what lies on it */
+  for (const a of World.areas) if (a.palace) ring('palace', a.palace.bx, a.palace.by, CFG.PALACE.w * 0.5, CFG.PALACE.h * 0.5, 1); /* the Palace (js/palace.js) */
   for (const a of World.areas) if (a.tower) ring('watchtower', a.tower.x, a.tower.y, CFG.PASS.towerR, 90, 1); /* the Frostpine Pass's ruined watchtower (js/pass.js) */
   for (const a of World.areas) if (a.pier) { const q = a.pier; ring('pier', (q.x0 + q.x1) / 2, q.y, Math.max(q.x1 - q.x0, q.y1 - q.y0) * 0.4, 0, 1); } /* the Seaside's pier (js/areas.js) */
   if (World.bridge) ring('bridge', World.bridge.x, World.bridge.y, World.bridge.len * 0.4, 0, 1);
@@ -420,6 +427,9 @@ Stage.ready(async () => {
     { id: 'pass', label: 'The Frostpine Pass', go: () => { Game.go('play'); World.toPass(); } }, { id: 'icewolf', label: 'An ice wolf', go: () => { Game.go('play'); World.toPassFoe('ice-wolf'); } },
     { id: 'troll', label: 'The Frost Troll', go: () => { Game.go('play'); World.toTroll(); } }, { id: 'trolldrop', label: 'The War Banner', go: () => { Game.go('play'); World.toTrollDrop(); } },
     { id: 'ice', label: 'Ice on the Pass', go: () => { Game.go('play'); World.toIce(); } },
+    { id: 'palaceshut', label: 'The Palace, barred', go: () => { Game.go('play'); World.toPalaceShut(); } }, { id: 'palace', label: 'The Palace guards', go: () => { Game.go('play'); World.toPalace(); } },
+    { id: 'palacein', label: 'The throne hall', go: () => { Game.go('play'); World.toPalaceIn(); } }, { id: 'emperor', label: 'The Emperor', go: () => { Game.go('play'); World.toEmperor(); } },
+    { id: 'emperortalk', label: "The Emperor's challenge", go: () => { Game.go('play'); World.toEmperorTalk(); } },
     { id: 'catacombs', label: 'Down in the catacomb', go: () => { Game.go('play'); World.toCatacombs(); } }, { id: 'king', label: 'The Skeleton King', go: () => { Game.go('play'); World.toKing(); } },
     { id: 'kingdrop', label: "The Skeleton King's drops", go: () => { Game.go('play'); World.toKingDrop(); } },
     { id: 'lakebed', label: 'The old lakebed', go: () => { Game.go('play'); World.toLakebed(); } }, { id: 'scabbard', label: 'The scabbard and the armourer', go: () => { Game.go('play'); World.toScabbard(); } },

@@ -29,6 +29,7 @@ const CFG = {
     coin: '#ffe58a', coinEdge: '#f2c95c', pebble: '#b9adc9', anvil: '#8f86a6', stallWood: '#c9a27c', stallTop: '#e8cfa8', hilt: '#a77b5c', swoosh: 'rgba(255,255,255,0.75)', item: '#e9d3a8', // coins, pebbles, the smith's anvil, the City's stalls (wood and counter top), a sword's grip, the swing's trail
     tunic: '#d8c6ae', patch: '#f6b6c9', legs: '#b7a3c9', // the player's patched beggar's clothes
     cavefloor: ['#d9cfe8', '#d1c6e3', '#ddd5ea'], rock: ['#a99cc2', '#9d90b8', '#b3a7ca'], crystal: ['#ffd1e0', '#bfe3ff', '#dccbf5', '#c8f2dc'], caveSky: '#3e3352', // the cave: its floor, its rock walls, the crystals in them, the dark beyond
+    marble: ['#fbf3fa', '#efe3f3'], hallCarpet: ['#f08fb0', '#ea86a8'], hallWall: ['#e9def4', '#e0d3ee', '#efe6f8'], gold: '#ffd86b', palaceRoof: '#b8a2ee', palaceDark: '#5b4a73', royal: '#9d7fe0', // the Palace: its marble floor (checked), the carpet, its walls, gold trim, its roof, the dark of a doorway, royal purple cloth
     cataFloor: ['#cbc3d8', '#c3bad3', '#d2cbdd'], cataWall: ['#8f86a6', '#867c9e', '#9a91b0'], cataSky: '#2e2640', sarc: ['#d8d0e6', '#cfc6df'], candle: '#fff3c4', flame: '#ffd27a', throne: '#b9aed0', // the catacomb: its flagstones, its stone walls, the dark beyond, the sarcophagi, candles and their flames, the Skeleton King's throne
     sand: ['#fbeccc', '#f8e5bf', '#fdf1d8'], wetSand: ['#ecd7b4', '#e8d1ab'], sea: ['#9cd4f2', '#a7daf5', '#b2e0f7'], foam: '#ffffff', swell: '#d9f2ff', // the Seaside: its sand, the wet sand by the water, the sea, the foam and the swells
     rockSea: ['#d8d0e6', '#cfc5df', '#e2dcec'], sign: '#d6a87c', signBoard: '#fff4e4', // the Seaside's rocks; a signpost's post and its board
@@ -101,6 +102,7 @@ const CFG = {
     lakebed: '#d6bfc0', salt: '#ffffff', dig: '#a77b5c', // the old lakebed on the maps: its clay, its salt shore, the buried chest's mound (until dug up)
     peat: '#a9c3a0', bog: '#86aa9f', willow: '#7fae7c', shrine: '#d3d8de', // the Sunken Marsh on the maps: its peat, its bog water, the willows, the drowned shrine
     snow: '#f6f7fd', track: '#dcdfee', ice: '#bfe0f5', pine: '#86b5a5', snowRock: '#b9b5cb', tower: '#8f86a6', // the Frostpine Pass on the maps: its snow, the track, the ice, pines, rocks, the ruined watchtower
+    marble: '#f4ecf6', carpet: '#f08fb0', hallWall: '#5b4a73', palace: '#c9b6f2', column: '#d6cbe6', // the Palace on the maps: the hall's marble floor, its carpet, its walls; the palace on the City's map; the hall's pillars
     cataFloor: '#bdb4cc', cataWall: '#3b3150', sarc: '#d8d0e6', // the catacomb on the maps: its floor, its walls (the dark the rock is), its sarcophagi
     fog: '#efe6f7', caveFog: '#3b3150', // the fog over what has not been seen yet: pastel in the forest, the rock's own dark in the cave
     player: '#ff6f9f', playerEdge: '#ffffff', frame: 'rgba(255,255,255,0.9)' },
@@ -293,6 +295,20 @@ const CFG = {
   // the Studio's jumps into the Pass (?at=icewolf, ?at=troll, ?at=ice): stand is how far from the foe the player starts, ice how far
   // south of a sheet of ice on the track
   PASS_JUMP: { stand: 230, ice: 60 },
+  // the Palace of Highcrest (js/palace.js): a great hall on the City's north-west block, its doors facing south, its guards before them;
+  // inside, its throne hall, an area of its own north of every other. at: the building's middle from the City's middle; w, d, h: its
+  // width, depth and height; porch: how far its gatehouse stands out in front; keep: how far round it (and on south to the street) no
+  // house stands; doorW: its doors' width; guardSide, guardOut: where its two guards stand from the doors' middle; solidR, solidGap:
+  // the stones that make it solid. The hall: hw, hh the floor's size, cell its blocks, pad its dark ground past the walls, carpetW the
+  // carpet's width, pillars (each side) and pillarR, pillarIn (from the side walls), dais its depth at the north end (daisH high),
+  // throneBack from the north wall, emperorOut how far before the throne the Emperor stands, wallH the back (north, west) walls' height,
+  // lowH the near (south, east) walls' (low, so the camera sees in), braziers along the carpet, out how far before the doors a player
+  // stands coming out (and in from the hall's doors going in); sky the dark round the hall
+  PALACE: { name: 'The Palace', music: 'city', mapTitle: 'MAP · THE PALACE OF HIGHCREST', at: [-430, -480], w: 440, d: 280, h: 120, porch: 34, keep: 80, doorW: 90, guardSide: 80, guardOut: 46,
+    solidR: 40, solidGap: 50, hw: 760, hh: 1100, cell: 40, pad: 400, carpetW: 160, pillars: 4, pillarR: 26, pillarIn: 170, dais: 200, daisH: 10, throneBack: 80, emperorOut: 100,
+    wallH: 170, lowH: 16, braziers: 3, out: 70, sky: '#2f2742' },
+  // the Studio's jumps into the Palace (?at=palace, ?at=palacein, ?at=emperor): stand is how far before the doors (or the Emperor) the player starts
+  PALACE_JUMP: { stand: 90 },
   // the catacomb under the Graveyard (js/catacomb.js): an area of its own, a chain of chambers joined by passages like the cave's, reached
   // down the steps of the Graveyard's crypt. name, music and mapTitle as the Seaside's; cell its blocks; wall: rings of stone round the
   // floor (the first solid); wallH: how tall the walls stand (lowest, highest); rooms: the halls between the entrance and the King's hall,

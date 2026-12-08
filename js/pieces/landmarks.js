@@ -133,3 +133,15 @@ define('snow-rock', {});
 // The ruined watchtower of the northern watch: a broken stone tower at the back of the Frost Troll's lair, its top fallen in, snow in its
 // gaps, a dark doorway and a bare flagpole where the War Banner flew. Solid. Its size is CFG.PASS.towerR.
 define('watchtower', {});
+
+// A pillar of the Palace's throne hall: a tall pale marble column on a square base, a gold band and capital. Solid. Its size is CFG.PALACE.pillarR.
+define('palace-pillar', {});
+
+// A brazier of the throne hall: a gold bowl on a stand, its coals glowing, either side of the carpet. Solid.
+define('brazier', {});
+
+// The Emperor's throne: a high-backed seat of gold and royal purple on the hall's dais, a canopy over it. Solid.
+define('palace-throne', {});
+
+// The throne hall's wall: pale stone, tall at the back (north and west), low at the near sides so the camera sees in. Solid.
+define('palace-wall', {});
