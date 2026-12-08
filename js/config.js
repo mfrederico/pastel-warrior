@@ -224,7 +224,7 @@ const CFG = {
   // two; guardOff how far beside the gate's edge each guard stands, guardOut how far out from the wall; jab how long a guard's spear stays
   // out after the jab (seconds); border how many rows of trees frame the meadow, trees how many more stand about in it; sayEvery the
   // seconds between two shouts at a player pushing a barred or shut gate; music its theme; name its name on the maps; mapTitle the big map's heading there
-  CITY: { side: 1600, ring: 420, pad: 800, cell: 40, wall: 60, wallH: 84, merlon: 20, tower: 96, gateW: 140, mouth: 110, streetW: 120, square: 240, fountain: 46, houses: 16, houseGap: 60,
+  CITY: { resume: 138, /* resume: how far south of the fountain's middle Continue puts a run saved in the City (on the square, clear of the fountain) */ side: 1600, ring: 420, pad: 800, cell: 40, wall: 60, wallH: 84, merlon: 20, tower: 96, gateW: 140, mouth: 110, streetW: 120, square: 240, fountain: 46, houses: 16, houseGap: 60,
     guardOff: 34, guardOut: 46, jab: 0.25, border: 2, trees: 30, sayEvery: 2, music: 'city', name: 'Highcrest', mapTitle: 'MAP · HIGHCREST' },
   // the Seaside, the first area: on the town's side away from the bridge, the path leaving town at leave (radians from the bridge's
   // bearing, so between two houses). w is its length from the land edge to the far sea, h its width (world units); pad how far its ground

@@ -4,7 +4,7 @@
 // the run saved each time the player walks into town (and on pause), and restored by Continue on the title. What a giver says and pays
 // and what the ogre does are in their pieces (js/pieces/group-quest.js, baker.js, miller.js, ogre.js).
 Object.assign(World, {
-  quests: {}, slain: [], taken: [], wasInTown: true, questBase: {}, charted: [], // questBase: a foe quest's kill count when it was taken; charted: the areas whose far end the player reached
+  quests: {}, slain: [], taken: [], wasAt: 'town', questBase: {}, charted: [], // questBase: a foe quest's kill count when it was taken; charted: the areas whose far end the player reached
 
   /* ---- quests ---- */
   /* where a giver's quest stands: none (no quest), locked (not yet: the miller wants the player armed, the elder the miller's quest
@@ -82,10 +82,12 @@ Object.assign(World, {
 
   /* ---- the saved run: walking into town saves it; Continue on the title brings it back ---- */
   /* each step: the moment the player walks into town the run is saved */
-  watchTown() { const inT = this.inTown(); if (inT && !this.wasInTown && this.save()) Game.msg('Run saved', CFG.QUEST.saved); this.wasInTown = inT; },
+  /* the safe places a run is saved on arriving: the town, the City (Highcrest, any gate) and the Palace's throne hall; null elsewhere */
+  safePlace() { if (this.inTown()) return 'town'; const a = this.area(); return a && (a.kind === 'city' || a.kind === 'palace') ? a.kind : null; },
+  watchTown() { const at = this.safePlace(); if (at && at !== this.wasAt && this.save()) Game.msg('Run saved', CFG.QUEST.saved); this.wasAt = at; },
   save() { const p = this.player; if (!p || p.hp <= 0 || typeof Save === 'undefined') return false; const it = o => o ? { key: o.key, count: o.count || 1 } : null;
     return Save.write({ seed: this.seed, gold: p.gold || 0, fame: p.fame || 0, hp: p.hp, max_hp: p.max_hp, xp: p.xp || 0, level: p.level || 1, kills: Object.assign({}, p.kills), points: p.points || 0, dry: p.dry || 0, attrs: Object.fromEntries(this.ATTRS.map(k => [k, this.attr(k)])), gear: Object.fromEntries(this.SLOTS.map(s => [s, it(p.gear[s])])), bag: p.bag.map(it),
-      keys: p.keys.slice(), passed: this.passed.slice(), gates: this.gatesOpen.slice(), quests: Object.assign({}, this.quests), base: Object.assign({}, this.questBase), charted: this.charted.slice(), unearthed: this.unearthed.slice(), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen, palace: this.palaceIn, fog: this.fogSave() }); }, /* base, charted: the foe quests' kill counts when taken and the far ends reached; unearthed: the buried chests dug up; opened: the cave's chests opened; door: the boss door open; passed, gates: the City's gates the guards let the player through, and the outer gates opened; fog: what has been seen (js/fog.js) */
+      keys: p.keys.slice(), passed: this.passed.slice(), gates: this.gatesOpen.slice(), quests: Object.assign({}, this.quests), base: Object.assign({}, this.questBase), charted: this.charted.slice(), unearthed: this.unearthed.slice(), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen, palace: this.palaceIn, at: this.safePlace() || 'town', fog: this.fogSave() }); }, /* at: the safe place it was saved in, where Continue puts the player back; base, charted: the foe quests' kill counts when taken and the far ends reached; unearthed: the buried chests dug up; opened: the cave's chests opened; door: the boss door open; passed, gates: the City's gates the guards let the player through, and the outer gates opened; fog: what has been seen (js/fog.js) */
   /* the saved run's player: gold, fame, experience, level and kills of each kind, attributes and unspent points, hit points (and the most it had), the bag and the worn gear (each item a fresh copy of its piece) */
   applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
     p.gold = d.gold || 0; p.fame = d.fame || 0; p.xp = d.xp || 0; p.level = d.level || 1; p.kills = Object.assign({}, d.kills); p.points = d.points || 0; p.keys = (d.keys || []).slice(); /* the key items carried */ p.dry = d.dry || 0; /* desiccation still on (max_hp is saved lowered) */ for (const k of this.ATTRS) p[k] = (d.attrs && d.attrs[k]) || 1; if (d.max_hp) p.max_hp = d.max_hp; /* levels raised it */ p.hp = d.max_hp ? U.clamp(Math.round(d.hp) || p.max_hp, 1, p.max_hp) : p.max_hp; /* a save from before hit points (hearts, no max_hp) comes back at full health */ Game.score = p.fame;
@@ -101,5 +103,8 @@ Object.assign(World, {
   /* the Studio's jump (and ?at=quests): the baker's quest done, the miller's ready to hand in (the tusk in the bag), the elder's under way */
   toQuests() { if (!this.player.gear.weapon) this.giveItem('twig-sword'); Object.assign(this.quests, { baker: 'done', miller: 'active', elder: 'active' }); if (!this.countItem('ogre-tusk')) this.giveItem('ogre-tusk'); },
   /* Continue: the same world from the saved seed, with the saved quests, the bosses slain and the lost gear already found */
-  restore(d) { this.reset(d.seed, d); },
+  restore(d) { this.reset(d.seed, d); this.resumeAt(d.at); },
+  /* Continue from a run saved in the City (on its square, south of the fountain) or the Palace (inside its doors, if the guards let the player in); else the town, where reset puts them */
+  resumeAt(at) { const a = this.areas.find(x => x.kind === at); if (!a || (at !== 'city' && at !== 'palace') || (at === 'palace' && !this.palaceIn)) return;
+    if (at === 'city') this.placePlayer(a.cx, a.cy + CFG.CITY.resume, -Math.PI / 2); else this.enterArea('palace'); this.wasAt = at; },
 });
