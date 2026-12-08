@@ -47,6 +47,7 @@ Object.assign(SFX.FALLBACK, {
   equip: [{ w: 'noise', f0: 4000, f1: 2000, d: 0.06, v: 0.25 }, { w: 'triangle', f0: 1200, f1: 900, d: 0.08, v: 0.25 }, { w: 'triangle', f0: 1600, f1: 1600, d: 0.1, v: 0.18, t: 70 }], // a clink of gear
   buy: [{ w: 'square', f0: 784, f1: 784, d: 0.06, v: 0.15 }, { w: 'square', f0: 1047, f1: 1047, d: 0.06, v: 0.15, t: 60 }, { w: 'square', f0: 1568, f1: 1568, d: 0.14, v: 0.15, t: 120 }], // a till
   forge: [{ w: 'square', f0: 1800, f1: 1600, d: 0.08, v: 0.25, crush: 1 }, { w: 'square', f0: 1800, f1: 1600, d: 0.08, v: 0.25, crush: 1, t: 160 }, { w: 'noise', f0: 3000, f1: 300, d: 0.4, v: 0.3, t: 320 }, { w: 'triangle', f0: 1047, f1: 1047, d: 0.5, v: 0.2, t: 320 }], // clang, clang, hiss
+  dig: [{ w: 'noise', f0: 1400, f1: 300, d: 0.14, v: 0.4 }, { w: 'sine', f0: 140, f1: 70, d: 0.1, v: 0.3 }, { w: 'noise', f0: 3000, f1: 1200, d: 0.08, v: 0.2, t: 90 }], // a spade bites into dry clay, sand sprays
   chest: [{ w: 'sawtooth', f0: 120, f1: 220, d: 0.2, v: 0.2 }, { w: 'triangle', f0: 784, f1: 1568, d: 0.3, v: 0.25, t: 180 }, { w: 'triangle', f0: 1047, f1: 2093, d: 0.3, v: 0.2, t: 260 }], // a creak and a glitter
   // ---- people, quests, fame ----
   talk: [{ w: 'triangle', f0: 340, f1: 420, d: 0.06, v: 0.22 }, { w: 'triangle', f0: 400, f1: 320, d: 0.08, v: 0.2, t: 70 }], // a murmur

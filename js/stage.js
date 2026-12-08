@@ -154,9 +154,12 @@ const Stage = {
   buildDesert(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, D = CFG.DESERT, K = Wd.DESK, c = a.cell, cells = [], cracks = [];
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
       if (x < a.x0 - c * 3 || x > a.x1 + c * 3 || y < a.y0 - c * 3 || y > a.y1 + c * 3) continue; /* past its edges: the slab below */
+      if (k === K.lake || k === K.salt) { const L = CFG.LAKEBED, lake = k === K.lake, top = lake ? -L.sink : -L.sink * 0.4; cells.push([x, -W.depth, y, c, W.depth + top, c, this.pick(lake ? P.lakebed : P.salt, h)]); /* the old lakebed's clay, sunk below the sand, and the salt crust of its shore */
+        if (lake) cracks.push([x + (h % 5 - 2) * 5, top, y + (h % 3 - 1) * 6, (h % 2 ? c * 0.9 : 4), 1, (h % 2 ? 4 : c * 0.9), P.lakeCrack], [x - (h % 4) * 3, top, y, (h % 2 ? 4 : c * 0.6), 1, (h % 2 ? c * 0.6 : 4), P.lakeCrack]); /* the clay crazed into plates */
+        continue; }
       const top = k === K.flat ? -2 : a.rise[j * a.n + i]; cells.push([x, -W.depth, y, c, W.depth + top, c, this.pick(k === K.dune ? P.dune : k === K.flat ? P.flat : P.sand, h)]);
       if (k === K.flat && h % 3 === 0) cracks.push([x + (h % 5 - 2) * 4, -2, y, (h % 2 ? c * 0.8 : 3), 1, (h % 2 ? 3 : c * 0.8), P.crack]); }
-    this.many(g, cells); this.many(g, cracks); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.sand[1], (a.gx0 + a.gx1) / 2, -W.depth - 1, (a.gy0 + a.gy1) / 2);
+    this.many(g, cells); this.many(g, cracks); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.sand[1], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2); /* the slab under it all, its top below the cells' bottoms (the flats and the lakebed sink below 0) */
     const rocks = []; for (const r of a.rocks) rocks.push([r.x, 0, r.y, r.r * 2, r.r * 1.2, r.r * 1.8, this.pick(P.desertRock, r.look * 7)], [r.x - r.r * 0.2, r.r * 1.2, r.y + r.r * 0.1, r.r * 1.2, r.r * 0.7, r.r, this.pick(P.desertRock, r.look * 11 + 1)]);
     this.many(g, rocks);
     const cac = [], R = D.cactusR; for (const q of a.cacti) { const hh = R * 5 * q.h, col = this.pick(P.cactus, q.look * 9);
@@ -166,7 +169,24 @@ const Stage = {
     const bones = []; for (const b of a.bones) { const cx = Math.cos(b.a), sy = Math.sin(b.a);
       bones.push([b.x, 0, b.y, 12, 10, 12, P.bone], [b.x + cx * 7, 3, b.y + sy * 7, 4, 3, 4, P.boneShade]); /* a skull, its jaw */
       for (let k = 1; k <= 3; k++) bones.push([b.x - cx * (10 + k * 7), 0, b.y - sy * (10 + k * 7), cx * cx > 0.5 ? 3 : 18, 3, cx * cx > 0.5 ? 18 : 3, P.bone]); } /* three ribs behind it */
-    this.many(g, bones); },
+    this.many(g, bones); if (a.lake) this.lakebed(g, a); },
+  /* the Desert's old lakebed (js/desert.js): dead reeds along its old shore, fish skeletons on its clay, a rowboat stranded on its side, and
+     the buried chest: a mound of sand over a chest (its piece's wood and bands) that rises out of the clay as it is dug, its lid on a hinge */
+  lakebed(g, a) { const P = CFG.PAL, L = CFG.LAKEBED, l = a.lake, s = -L.sink, bits = [];
+    for (const r of a.reeds) for (let k = 0; k < 4; k++) bits.push([r.x + (k - 1.5) * 5, -L.sink * 0.4, r.y + ((k * 7 + r.look * 10) % 7 - 3), 2.5, 16 + ((k * 13 + r.look * 40) % 18), 2.5, this.pick(P.reed, k + r.look * 3)]);
+    for (const f of a.fish) { const cx = Math.cos(f.a), sy = Math.sin(f.a); bits.push([f.x + cx * 12, s, f.y + sy * 12, 8, 4, 8, P.bone], [f.x - cx * 12, s, f.y - sy * 12, 6, 3, 6, P.boneShade]); /* a skull and a tail */
+      for (let k = -1; k <= 1; k++) bits.push([f.x + cx * k * 6, s, f.y + sy * k * 6, cx * cx > 0.5 ? 2 : 12, 2, cx * cx > 0.5 ? 12 : 2, P.bone]); } /* its spine's ribs */
+    this.many(g, bits);
+    /* the rowboat, its planks greyed by the sun, a thwart across it and an oar beside it */
+    const b = new this.T.Group(), n = L.boatLen; b.position.set(l.boat.x, s, l.boat.y); b.rotation.y = -l.boat.a; b.rotation.z = 0.12; g.add(b);
+    this.box(b, n * 0.8, 6, 30, P.boat[1], 0, 0, 0); this.box(b, n, 14, 6, P.boat[0], 0, 6, 15); this.box(b, n, 14, 6, P.boat[0], 0, 6, -15); this.box(b, 6, 16, 30, P.boat[1], n * 0.5, 4, 0); this.box(b, 6, 12, 26, P.boat[1], -n * 0.45, 6, 0);
+    this.box(b, 6, 4, 30, P.boat[0], 0, 14, 0); this.box(b, n * 0.7, 3, 5, P.boat[0], 10, 0, 34);
+    /* the buried chest */
+    const o = a.dig; if (!o) return; const r = o.radius || 18, m = new this.T.Group(), lid = new this.T.Group(), wood = o.wood || '#b99ad0', band = o.band || '#d9b35c'; o.sunk = s - r * 1.6;
+    m.position.set(o.x, o.sunk, o.y); g.add(m); this.box(m, r * 2, r * 1.1, r * 1.4, wood, 0, 0, 0); this.box(m, 4, r * 1.12, r * 1.45, band, -r * 0.5, 0, 0); this.box(m, 4, r * 1.12, r * 1.45, band, r * 0.5, 0, 0);
+    lid.position.set(0, r * 1.1, -r * 0.7); m.add(lid); this.box(lid, r * 2.05, r * 0.5, r * 1.45, wood, 0, 0, r * 0.72); this.box(lid, 6, 6, 4, band, 0, 0, r * 1.45);
+    const md = new this.T.Group(); md.position.set(o.x, s, o.y); g.add(md); this.box(md, r * 3.2, r * 0.45, r * 2.6, P.mound, 0, 0, 0); this.box(md, r * 2, r * 0.35, r * 2, P.mound, -r * 0.5, r * 0.45, 0); this.box(md, r, r * 0.3, r * 1.2, P.mound, -r * 0.8, r * 0.8, 0); /* heaped higher at the west end; the chest's tilted east corner pokes out */
+    o.mesh = m; o.lidMesh = lid; o.moundMesh = md; o.lid = 0; },
   /* an area's far-end cairn (js/areas.js addFar): a heap of pale stones, smaller up to the top, a pole out of it and a little flag in its piece's colour */
   cairn(g, o) { const P = CFG.PAL, r = CFG.AREAS.cairnR, st = [];
     for (let k = 0; k < 4; k++) { const w = r * 2 * (1 - k * 0.2); st.push([o.x + (k % 2 ? 2 : -2), k * r * 0.5, o.y + (k % 2 ? -1 : 1), w, r * 0.55, w * 0.9, this.pick(P.rockSea, k * 5 + 1)]); }
@@ -298,6 +318,7 @@ const Stage = {
     else if (t.obj.shape === 'boot') { const c = t.obj.color || P.item; this.box(o, r * 0.9, r * 1.6, r * 0.9, c, -r * 0.3, 0, 0); this.box(o, r * 1.6, r * 0.6, r * 0.9, c, r * 0.3, 0, 0); this.box(o, r * 1.0, r * 0.2, r * 1.0, '#6d5b4a', -r * 0.3, r * 1.6, 0); } /* a boot: the leg, the foot, a darker cuff */
     else if (t.obj.shape === 'flask') { const c = t.obj.color || P.item; this.box(o, r * 1.4, r * 1.2, r * 1.4, c, 0, 0, 0); this.box(o, r * 0.5, r * 0.7, r * 0.5, '#f4f6fb', 0, r * 1.2, 0); this.box(o, r * 0.6, r * 0.3, r * 0.6, '#c9a27c', 0, r * 1.9, 0); } /* a round flask: the potion, a glass neck, a cork */
     else if (t.obj.shape === 'book') { const c = t.obj.color || P.item; this.box(o, r * 1.8, r * 0.5, r * 1.4, c, 0, 0, 0); this.box(o, r * 1.6, r * 0.3, r * 0.2, '#fff6ee', 0, r * 0.1, r * 0.7); this.box(o, r * 0.3, r * 0.6, r * 0.3, '#ffe58a', r * 0.7, r * 0.1, 0); } /* a closed book: the cover, the page edges, a gold clasp */
+    else if (t.obj.shape === 'scabbard') { const c = t.obj.color || P.item, tr = t.obj.trim || '#e9c46a'; this.box(o, r * 3.4, r * 0.5, r * 0.6, c, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.8, tr, r * 1.7, 0, 0); this.box(o, r * 0.4, r * 0.55, r * 0.75, tr, -r * 1.6, 0, 0); this.box(o, r * 0.3, r * 0.55, r * 0.7, tr, r * 0.2, 0, 0); } /* a long sheath lying flat, brass at its mouth, its tip and a band */
     else if (t.obj.shape === 'can') { const c = t.obj.color || P.item; this.box(o, r * 1.1, r * 1.5, r * 1.1, c, 0, 0, 0); this.box(o, r * 1.2, r * 0.2, r * 1.2, '#e0d6c8', 0, r * 1.5, 0); } /* a tin can, its rim paler */
     else if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
     else if (t.obj.slot) { const c = t.obj.color || P.item; /* a piece of gear on the ground: a little parcel of its colour with a white glint */
@@ -358,6 +379,10 @@ const Stage = {
         const low = o.crouchT > 0 ? 0.62 : 1; B.scale.set(fl * (o.crouchT > 0 ? 1.1 : 1), low * fl, fl); B.rotation.z = o.crouchT > 0 ? -0.12 : o.lungeT > 0 ? 0.1 : 0; } }
     /* the cave: open chests' lids up, lit runes glowing, the boss door sinking once open; and in the cave the dark beyond its walls */
     for (const o of Wd.chests) if (o.lidMesh) { o.lid = o.open ? Math.min(1, o.lid + 0.08) : 0; o.lidMesh.rotation.x = -o.lid * 1.9; }
+    /* the Desert's buried chest: it rises out of the clay a spadeful at a time (a corner of its lid shows at first), the mound shrinking, and its lid flies up once dug out */
+    for (const a of Wd.areas || []) { const o = a.dig; if (!o || !o.mesh) continue; const r = o.radius || 18, k = o.open ? 1 : Math.min(1, (o.depth || 0) / Math.max(1, o.spadefuls || 1)), up = 0.5 + 0.5 * k, s = -CFG.LAKEBED.sink;
+      o.mesh.position.y += ((s - r * 1.1 * (1 - up) - r * 0.25 * (1 - up)) - o.mesh.position.y) * 0.15; o.moundMesh.scale.set(1, Math.max(0.05, 1 - k), 1); o.moundMesh.visible = k < 1; o.mesh.rotation.z = 0.28 * (1 - k); /* it lies tilted in the ground, one corner poking out, and settles level once dug out */
+      o.lid = o.open ? Math.min(1, o.lid + 0.08) : 0; o.lidMesh.rotation.x = -o.lid * 1.9; }
     for (const o of Wd.runes) if (o.glyphMesh) o.glyphMesh.material = o.lit ? this.glowMat(o.glyphCol, 0.8) : this.mat(o.glyphCol);
     const d = Wd.door; if (d && d.mesh) { if (d.open) d.sink = Math.min(1, d.sink + 0.02); d.mesh.position.y = -d.sink * 124; d.mesh.visible = d.sink < 1; }
     const dark = Wd.inCave(); if (dark !== this.dark) { this.dark = dark; const col = dark ? CFG.PAL.caveSky : CFG.STAGE.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark; }

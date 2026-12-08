@@ -26,6 +26,8 @@ const Scenes = {
       if (at === 'armoury' || at === 'citybakery') { const k = at === 'armoury' ? 'armourer' : 'city-baker'; Game.go('play'); World.toCityShop(k); Game.go('shop', { seller: k }); return; } /* ?at=armoury, ?at=citybakery: a City stall's shop open, gold in hand */
       if (at === 'citymap') { Game.go('play'); World.toHighcrest(); World.fogStep(); Game.go('map'); return; } /* ?at=citymap: the big map in the City */
       if (at === 'desert') { Game.go('play'); World.toDesert(); return; } /* ?at=desert: just arrived in the Desert */
+      if (at === 'lakebed') { Game.go('play'); World.toLakebed(); return; } /* ?at=lakebed: on the old lakebed, beside the buried chest */
+      if (at === 'scabbard') { Game.go('play'); World.toScabbard(); return; } /* ?at=scabbard: the scabbard shown to the armourer */
       if (at === 'scorpion') { Game.go('play'); World.toDesertFoe('scorpion'); return; } /* ?at=scorpion: near a scorpion */
       if (at === 'wraith') { Game.go('play'); World.toDesertFoe('dust-wraith'); return; } /* ?at=wraith: near a dust wraith */
       if (at === 'status') { Game.go('play'); World.toStatus(); return; } /* ?at=status: poisoned and desiccated, the HUD's icons showing */
@@ -363,6 +365,7 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
   for (const a of World.areas) if (a.kind === 'city') { /* the City (js/city.js): its houses, its towers (the wall's), the fountain */
     a.houses.forEach(h => ring('house', h.x, h.y, Math.max(W.houseW, W.houseD) * 0.5, W.houseH * 0.5, 1, { title: 'A house of ' + a.name }));
     a.towers.forEach(t => ring('city-wall', t.x, t.y, CFG.CITY.tower * 0.5, CFG.CITY.wallH * 0.5, 1)); ring('fountain', a.fountain.x, a.fountain.y, CFG.CITY.fountain, 20, 1); }
+  for (const a of World.areas) if (a.lake) { const l = a.lake; ring('lakebed', l.x, l.y, l.rx * 0.8, 0, 2); } /* the Desert's old lakebed (js/desert.js), behind what lies on it */
   for (const a of World.areas) if (a.pier) { const q = a.pier; ring('pier', (q.x0 + q.x1) / 2, q.y, Math.max(q.x1 - q.x0, q.y1 - q.y0) * 0.4, 0, 1); } /* the Seaside's pier (js/areas.js) */
   if (World.bridge) ring('bridge', World.bridge.x, World.bridge.y, World.bridge.len * 0.4, 0, 1);
   return out.sort((a, b) => a.rank - b.rank); };
@@ -385,6 +388,7 @@ Stage.ready(async () => {
     { id: 'city', label: 'The City gate', go: () => { Game.go('play'); World.toCity(); } }, { id: 'highcrest', label: 'Highcrest square', go: () => { Game.go('play'); World.toHighcrest(); } },
     { id: 'desert', label: 'The Desert', go: () => { Game.go('play'); World.toDesert(); } }, { id: 'scorpion', label: 'A scorpion', go: () => { Game.go('play'); World.toDesertFoe('scorpion'); } },
     { id: 'wraith', label: 'A dust wraith', go: () => { Game.go('play'); World.toDesertFoe('dust-wraith'); } }, { id: 'status', label: 'Poisoned and dry', go: () => { Game.go('play'); World.toStatus(); } },
+    { id: 'lakebed', label: 'The old lakebed', go: () => { Game.go('play'); World.toLakebed(); } }, { id: 'scabbard', label: 'The scabbard and the armourer', go: () => { Game.go('play'); World.toScabbard(); } },
     { id: 'citygates', label: 'The opened gates', go: () => { Game.go('play'); World.toCityGates(); } }, { id: 'cairn', label: 'The Seaside cairn', go: () => { Game.go('play'); World.toCairn(); } },
     { id: 'armoury', label: 'The armoury', go: () => { Game.go('play'); World.toCityShop('armourer'); Game.go('shop', { seller: 'armourer' }); } },
     { id: 'citybakery', label: 'The Highcrest oven', go: () => { Game.go('play'); World.toCityShop('city-baker'); Game.go('shop', { seller: 'city-baker' }); } },

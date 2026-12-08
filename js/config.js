@@ -33,6 +33,7 @@ const CFG = {
     rockSea: ['#d8d0e6', '#cfc5df', '#e2dcec'], sign: '#d6a87c', signBoard: '#fff4e4', // the Seaside's rocks; a signpost's post and its board
     dune: ['#ffe9c2', '#fde3b4', '#fff0d2'], flat: ['#f1d6b0', '#ecd0a8', '#f4dcb8'], crack: '#d9b98f', desertRock: ['#e8c9a8', '#dfbe9c', '#efd3b6'], // the Desert: its dunes, its baked flats, their cracks, its rocks
     cactus: ['#9fd8a8', '#8fcf9f', '#aee0b4'], cactusFlower: '#ff9fc4', bone: '#fff8ec', boneShade: '#eadfce', // a cactus, the flower on its top; bones lying in the sand
+    lakebed: ['#d6bfc0', '#cfb6b8', '#dcc7c6'], salt: ['#ffffff', '#f8f4f6'], lakeCrack: '#a98d93', reed: ['#d9c49a', '#cdb68a'], boat: ['#c9a27c', '#b98f6a'], mound: '#e9cfa4', // the Desert's old lakebed: its dried clay, the white salt crust of its old shore, the deep cracks, dead reeds, the stranded boat, the mound over the buried chest
     cobble: ['#e6e0ee', '#ddd6e8', '#ebe5f2'], square: ['#f6eaf2', '#efe0ec', '#f9eff5'], yard: ['#d3f0d6', '#c9ebcd'], // the City: its streets and roads, its square, the gardens between the houses
     cityWall: ['#efe6f7', '#e6dcf0', '#f3ecfa'], cityRoof: '#cdb8f2', portcullis: '#8f86a6', gateWood: '#c9a27c', fountain: '#d6cde6', // the City's walls (and towers, under their roofs), a shut gate's bars and doors, the fountain's stone
     glyph: ['#ff9fc4', '#9fdcb0', '#ffe58a'], // the three rune stones' glyphs (and the door's), in rune order 0, 1, 2
@@ -91,6 +92,7 @@ const CFG = {
     sand: '#f8e5bf', wetSand: '#e8d1ab', sea: '#8fcdee', pier: '#d9ac7e', seaRock: '#cfc5df', sign: '#ff9fc4', // the Seaside on the maps; sign: a signpost (a way to another place)
     street: '#e2dbec', cityWall: '#b9aed0', gateShut: '#a77b5c', fountain: '#9fd3f2', // the City on the maps: its streets and square, its walls, a shut gate, the fountain
     dune: '#fdebc8', flat: '#ecd0a8', cactus: '#8fcf9f', desertRock: '#dcbc9a', // the Desert on the maps: its dunes, its baked flats, its cacti and its rocks
+    lakebed: '#d6bfc0', salt: '#ffffff', dig: '#a77b5c', // the old lakebed on the maps: its clay, its salt shore, the buried chest's mound (until dug up)
     fog: '#efe6f7', caveFog: '#3b3150', // the fog over what has not been seen yet: pastel in the forest, the rock's own dark in the cave
     player: '#ff6f9f', playerEdge: '#ffffff', frame: 'rgba(255,255,255,0.9)' },
   // the big map (Tab, js/minimap.js drawBig): pad, top, foot: the room left round the map, above it (the heading) and under it (the key); touchTop: the top on a touch screen (below the kit's corner buttons),
@@ -223,12 +225,18 @@ const CFG = {
   // wraiths: how many dust wraiths drift alone; signOut: how far out from the City's west gate its signpost stands on the road
   DESERT: { name: 'The Desert', music: 'desert', mapTitle: 'MAP · THE DESERT', w: 2200, h: 1800, pad: 800, cell: 40, dunes: 16, duneR: [140, 300], duneH: 14,
     flats: 7, flatR: [90, 180], border: 2, cacti: 30, cactusR: 12, bones: 16, rocks: 10, rockR: [16, 30], camps: 5, stings: [2, 3], wraiths: 5, signOut: 0.55 },
+  // the old lakebed in the Desert (js/desert.js): rx, ry its size (an oval, half-widths); off how far east or west of the Desert's middle
+  // (a share of its width); salt where the white crust of the old shore begins (a share of the oval); sink how far its clay lies below
+  // the sand; clear how far round it (a share of the oval) cacti, rocks and camps keep off; reeds, fish how many dead reed tufts along
+  // its shore and fish skeletons on its floor; boat where the stranded rowboat lies (a share of the oval, east and south of its middle),
+  // boatLen its length; chest where the buried chest lies (a share of the oval from its middle, x and y); dust how many cubes of sand a spadeful throws up
+  LAKEBED: { rx: 300, ry: 190, off: 0.26, salt: 0.82, sink: 9, clear: 1.3, reeds: 16, fish: 6, boat: [-0.45, -0.3], boatLen: 90, chest: [0.18, 0.12], dust: 10 },
   // the status a foe can put on the player (js/status.js): tick is how often (seconds) poison bites; dryFloor the least the most hit
   // points can be brought down to by desiccation (a drink at the City's fountain or the well gives them back)
   STATUS: { tick: 1, dryFloor: 10 },
   // the Studio's jumps into the Desert (and ?at=desert, ?at=scorpion, ?at=wraith, ?at=status): how far from the foe the player stands;
   // the status jump's poison (per tick, seconds) and desiccation
-  DESERT_JUMP: { stand: 170, poison: 1, poisonTime: 6, dry: 8 },
+  DESERT_JUMP: { stand: 170, poison: 1, poisonTime: 6, dry: 8, dig: 46 }, // dig: how far south of the buried chest ?at=lakebed stands the player
   SEASIDE: { leave: 2.513, w: 2000, h: 1400, pad: 900, cell: 40, grass: 0.14, shore: 0.62, shoreAmp: 70, shoreFreq: 0.004, wet: 50,
     pierW: 80, pierLen: 440, pierIn: 40, pierSpan: 0.3, rocks: 14, rockR: [16, 30], palms: 16, border: 3, crabs: [5, 2, 3], music: 'sea',
     mapTitle: 'MAP · THE SEASIDE', name: 'The Seaside' },

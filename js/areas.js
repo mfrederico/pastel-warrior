@@ -111,6 +111,7 @@ Object.assign(World, {
     if (this.botAreaKey !== a.key) { this.botAreaKey = a.key; this.botSeaT = 0; } /* each area's stay counts from its own start */
     const crab = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.fishGuard); if (!crab && this.botSeaT <= CFG.BOT.seaStay && this.botFishing(a)) return; /* first a few casts off the pier (js/fishing.js), unless a crab is on it; none once its stay is up (a crab that keeps coming near would else keep it between the pier and the crab) */
     this.botSeaT += dt;
+    if (!crab && this.botDig(a)) return; /* the Desert's buried chest, dug up first while no foe is near (js/desert.js) */
     const foe = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.seaSeek);
     if (!foe || !p.gear.weapon || this.botSeaT > B.seaStay) { const chart = a.far && !this.charted.includes(a.key) && this.botSeaT < B.seaStay + B.chartStay; /* first to its far end's cairn to chart it (the cartographer's quest), for chartStay seconds at most */
       p.useOn = null; p.target = chart ? { x: a.far.x, y: a.far.y } : { x: a.way.x, y: a.way.y }; return; }

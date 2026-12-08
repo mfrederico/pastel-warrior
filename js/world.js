@@ -12,7 +12,7 @@ const World = {
 
   /* ---- a run: a new seed builds a new world around the same central town ---- */
   reset(seed, keep) { /* keep: a saved run being continued (js/quests.js): its quests, bosses slain, lost gear found and player */
-    const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.passed = (keep && keep.passed || []).slice(); this.gatesOpen = (keep && keep.gates || []).slice(); this.questBase = Object.assign({}, keep && keep.base); this.charted = (keep && keep.charted || []).slice(); /* the foe quests' kill counts when taken, the far ends reached (js/quests.js) */ /* the City's gates the guards let the player through, and the outer gates opened (js/city.js) */ this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
+    const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.passed = (keep && keep.passed || []).slice(); this.gatesOpen = (keep && keep.gates || []).slice(); this.questBase = Object.assign({}, keep && keep.base); this.charted = (keep && keep.charted || []).slice(); this.unearthed = (keep && keep.unearthed || []).slice(); /* the buried chests dug up (js/desert.js) */ /* the foe quests' kill counts when taken, the far ends reached (js/quests.js) */ /* the City's gates the guards let the player through, and the outer gates opened (js/city.js) */ this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
     this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.botQuest = CFG.BOT.questFirst; this.botMap = CFG.BOT.mapFirst; this.bushes = []; this.trees = []; this.shaken = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
@@ -202,6 +202,7 @@ const World = {
     for (const c of this.chests) out.push({ key: 'chest', obj: c }); for (const r of this.runes) out.push({ key: 'rune', obj: r }); /* the cave's things (js/cave.js) */
     if (this.door) out.push({ key: 'cavedoor', obj: this.door }); if (this.cave) out.push({ key: 'cave-mouth', obj: this.cave }); if (this.exit) out.push({ key: 'cave-exit', obj: this.exit });
     for (const w of this.ways) out.push({ key: 'signpost', obj: w }); /* the signposts to the areas and back (js/areas.js) */
+    for (const a of this.areas) if (a.dig) out.push({ key: 'buried-chest', obj: a.dig }); /* the Desert's buried chest (js/desert.js) */
     for (const g of this.guards) out.push(g); for (const a of this.areas) for (const g of a.gates || []) out.push({ key: 'city-gate', obj: g }); return out; }, /* the City's spear guards and gates (js/city.js) */
   /* what E or a click can use: the townsfolk, the well, the bushes, in the cave the closed chests and the rune stones, and the pier's end (things on the ground
      are picked up by walking over them) */
@@ -209,7 +210,8 @@ const World = {
     for (const c of this.chests) if (!c.open) out.push({ key: 'chest', obj: c }); for (const r of this.runes) if (!r.lit) out.push({ key: 'rune', obj: r });
     for (const a of this.areas) if (a.pier && !this.fishing) out.push({ key: 'pier', obj: a.pier }); /* the pier's far end: E there fishes (js/fishing.js) */
     for (const g of this.guards) out.push(g); /* the City's spear guards: a talk (js/city.js) */
-    for (const a of this.areas) if (a.fountain) out.push({ key: 'fountain', obj: a.fountain }); /* the City's fountain: a drink (js/status.js) */ return out; },
+    for (const a of this.areas) if (a.fountain) out.push({ key: 'fountain', obj: a.fountain }); /* the City's fountain: a drink (js/status.js) */
+    for (const a of this.areas) if (a.dig && !a.dig.open) out.push({ key: 'buried-chest', obj: a.dig }); /* the Desert's buried chest, until dug up: a spadeful (js/desert.js) */ return out; },
   /* what a pebble or the sword can hit: the bushes and the foes */
   isTarget(key) { return key === 'bush' || this.isFoe(key); },
   targets() { return this.bushes.map(b => ({ key: 'bush', obj: b })).concat(this.foes); },
@@ -389,6 +391,11 @@ const World = {
     Events.action('Cure', (ctx, a) => this.cure(String(a.status || 'all')));
     Events.state('player.dry', () => this.player ? this.player.dry || 0 : 0);
     Events.state('player.poisoned', () => this.player && this.player.poisonT > 0 ? 'yes' : 'no');
+    /* the Desert's old lakebed (js/desert.js): a spadeful off the buried chest, the chest up and open; and what a person has to say about a thing carried */
+    Events.action('Dig', (ctx) => this.dig(ctx.target));
+    Events.action('Unearth', (ctx) => this.unearth(ctx.target));
+    Events.state('self.depth', (t) => this.digDepth(t));
+    Events.state('self.ask', (t) => this.askStage(t));
     Events.state('self.pass', (t) => this.passStage(t));
     Events.state('self.quest', (t) => this.questStage(t));
     Events.state('self.gift', (t) => this.giftStage(t));

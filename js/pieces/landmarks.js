@@ -91,3 +91,7 @@ define('cactus', {});
 
 // Bones bleaching in the Desert's sand: a skull and a few ribs. Only to be seen.
 define('bones', {});
+
+// The Desert's old lakebed: an oval of dried clay crazed into plates, sunk a little below the sand, a white salt crust where its shore
+// was, dead reeds, fish skeletons and a rowboat stranded on it. Its size is CFG.LAKEBED. A chest lies buried in it (buried-chest.js).
+define('lakebed', {});

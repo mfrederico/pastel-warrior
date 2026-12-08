@@ -82,7 +82,7 @@ const Minimap = {
   /* an area: its ground drawn once per world into a small picture (the Seaside's grass, sand, wet sand and sea; the City's meadow, roads,
      streets, square and gardens), then the Seaside's pier and rocks or the City's walls, gates, houses and fountain, its trees and its signpost */
   drawArea(c, s, a) { const M = CFG.MAP, K = World.SEA, CK = World.CITYK, key = World.seed + ':' + a.key;
-    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = a.kind === 'desert' ? { [World.DESK.sand]: M.sand, [World.DESK.dune]: M.dune, [World.DESK.flat]: M.flat } : a.kind === 'city' ? { [CK.meadow]: M.grass, [CK.road]: M.path, [CK.street]: M.street, [CK.square]: M.plaza, [CK.yard]: M.grass } : { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
+    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = a.kind === 'desert' ? { [World.DESK.sand]: M.sand, [World.DESK.dune]: M.dune, [World.DESK.flat]: M.flat, [World.DESK.lake]: M.lakebed, [World.DESK.salt]: M.salt } : a.kind === 'city' ? { [CK.meadow]: M.grass, [CK.road]: M.path, [CK.street]: M.street, [CK.square]: M.plaza, [CK.yard]: M.grass } : { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
       cv.width = a.n * px; cv.height = a.m * px; for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { g.fillStyle = col[a.cells[j * a.n + i]]; g.fillRect(i * px, j * px, px, px); }
       a.pic = cv; a.picKey = key; }
     const k = CFG.MAP.px / a.cell; /* only the area itself (its ground past the edges is only there to be seen in 3D) */
@@ -93,6 +93,7 @@ const Minimap = {
     c.fillStyle = M.tree; for (const t of World.trees) if (World.areaAt(t.x, t.y) === a) { const r = CFG.WORLD.treeR * t.s * M.treeDot; c.fillRect(t.x - r, t.y - r, r * 2, r * 2); }
     c.fillStyle = M.cactus; for (const q of a.cacti || []) c.fillRect(q.x - CFG.DESERT.cactusR, q.y - CFG.DESERT.cactusR, CFG.DESERT.cactusR * 2, CFG.DESERT.cactusR * 2); /* the Desert's cacti */
     c.fillStyle = a.kind === 'desert' ? M.desertRock : M.seaRock; for (const r of a.rocks || []) { c.beginPath(); c.arc(r.x, r.y, r.r, 0, TAU); c.fill(); }
+    if (a.dig && !a.dig.open) { c.fillStyle = M.dig; c.beginPath(); c.arc(a.dig.x, a.dig.y, CFG.MAP.dot * 4, 0, TAU); c.fill(); } /* the old lakebed's buried chest, until dug up */
     this.drawSign(c, s, a.way); c.restore(); },
   /* the City's stone: the wall round the square, its towers, the gates (a shut one in wood), the houses and the fountain */
   drawCity(c, s, a) { const M = CFG.MAP, C = CFG.CITY, W = CFG.WORLD, h = a.half; c.strokeStyle = M.cityWall; c.lineWidth = C.wall; c.strokeRect(a.cx - h, a.cy - h, h * 2, h * 2);

@@ -752,6 +752,32 @@
         "prop",
         "desert"
       ]
+    },
+    "buried-chest": {
+      "name": "Buried chest",
+      "about": "Buried chest: an old lilac chest sunk in the Desert's dried lakebed, a corner of its lid poking out of a mound of sand; E digs at it, a spadeful at a time, and dug out its lid flies up and the odd scabbard and some coins pop out",
+      "groups": [
+        "prop",
+        "desert"
+      ]
+    },
+    "odd-scabbard": {
+      "name": "Odd scabbard",
+      "about": "Odd scabbard: a long, narrow sheath of dark leather with worn brass, dug out of the Desert's lakebed; it fits an old sword (the Oldguard Blade in the Sunken Marsh), and the armourer says so; a quest item, cannot be sold",
+      "groups": [
+        "item",
+        "quest-item",
+        "pickup"
+      ]
+    },
+    "lakebed": {
+      "name": "The old lakebed",
+      "about": "The old lakebed: an oval of dried clay crazed into plates in the Desert, a white salt crust where its shore was, dead reeds, fish skeletons and a stranded rowboat; a chest lies buried in it",
+      "groups": [
+        "prop",
+        "landmark",
+        "desert"
+      ]
     }
   },
   "events": {
@@ -1467,7 +1493,8 @@
             "moonstone",
             "berry",
             "ogre-tusk",
-            "golem-heart"
+            "golem-heart",
+            "odd-scabbard"
           ]
         },
         "count": {
@@ -1915,6 +1942,14 @@
           ]
         }
       }
+    },
+    "Dig": {
+      "about": "one spadeful comes off a buried chest (its depth goes up by one), sand flying",
+      "params": {}
+    },
+    "Unearth": {
+      "about": "the buried chest is dug out and open (its lid up; it stays so in the saved run)",
+      "params": {}
     }
   },
   "state": {
@@ -2027,6 +2062,14 @@
         "open",
         "shut"
       ]
+    },
+    "self.depth": {
+      "about": "how many spadefuls have been dug off this buried chest",
+      "kind": "number"
+    },
+    "self.ask": {
+      "about": "yes while the player carries the thing this one has something to say about (its ask_item: the armourer's, the odd scabbard)",
+      "kind": "yesno"
     }
   },
   "targets": {
