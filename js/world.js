@@ -276,11 +276,13 @@ const World = {
     if (this.botToSea()) return; /* once a run, armed: a visit to the Seaside (js/areas.js) */
     if (this.botToCity()) return; /* once a run, armed, the bridge open: a visit to the City (js/city.js) */
     if (this.botToCave()) return; /* armed, with the elder's quest: off to the cave */
-    if (!p.gear.weapon && this.botSlingForFame()) return; /* fame too low to beg: sling at slimes until it is back up */
     if (!p.gear.weapon) { if (p.useOn) return; /* on the way to someone: let the walk finish and the use happen */
       const folk = this.town.filter(t => t.key !== 'smith' && !t.obj.city).concat(this.folk.map(f => ({ key: 'passerby', obj: f }))), ready = folk.filter(t => this.t >= (this.botBeg.get(t.obj) || 0));
+      /* at or under fameFloor (each failed beg costs fame) it asks only the likeliest givers: the sword is the way back up (each kill
+         earns fame), and an unarmed bot sent out to sling for fame died to the slimes or never came back for the sword */
+      const best = Math.max(0, ...ready.map(t => t.obj.beg_chance || 0)), ask = (p.fame || 0) > B.fameFloor ? ready : ready.filter(t => (t.obj.beg_chance || 0) >= best);
       /* nobody ready: wait. Asking again too soon only gets a shoo, and a shoo starts that one's patience (beg_cooldown) over */
-      const who = this.nearest(ready, p, Infinity); if (who) { this.botBeg.set(who.obj, this.t + (who.obj.beg_cooldown || 0) + B.begPad); p.target = { x: who.obj.x, y: who.obj.y }; p.useOn = who; } return; }
+      const who = this.nearest(ask, p, Infinity); if (who) { this.botBeg.set(who.obj, this.t + (who.obj.beg_cooldown || 0) + B.begPad); p.target = { x: who.obj.x, y: who.obj.y }; p.useOn = who; } return; }
     /* armed: out to the nearest foe on this side of the river, swinging when it is in reach and slinging pebbles on the way; a wolf
        crouching nearby first makes it step aside, out of the lunge's line. With no foe left, the bushes: swing at them for coins */
     const wolf = this.foes.find(f => f.obj.crouchT > 0 && Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < B.dodge);
@@ -291,12 +293,6 @@ const World = {
     /* a bush only gives so many coins: after bushTime in reach of one the bot moves on to the next */
     if (d < reach) { p.target = null; if (p.swingT <= 0) Input.tapKey('KeyL'); if (!foe) { if (this.botBush !== goal.obj) { this.botBush = goal.obj; this.botT = B.bushTime; } else if (this.botT <= 0) goal.obj.botDone = true; } }
     else { p.target = { x: goal.obj.x, y: goal.obj.y }; p.useOn = null; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } } },
-  /* a failed beg costs fame (js/pieces/group-folk.js): at or under CFG.BOT.fameFloor the unarmed bot leaves begging for a while and
-     walks out to the nearest foe on its side of the river, slinging pebbles at it from slingAt; each kill earns fame back */
-  botSlingForFame() { const p = this.player, B = CFG.BOT; if ((p.fame || 0) > B.fameFloor) return false;
-    const side = o => this.riverSide(o), foe = this.nearest(this.foes.filter(f => side(f.obj) === side(p) && !(f.obj.botSkip > this.t)), p, B.fightSeek); if (!foe) return false;
-    const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); p.useOn = null; this.botGoal = o; this.botAim = { x: o.x, y: o.y };
-    p.target = d > B.slingAt * B.slingNear ? { x: o.x, y: o.y } : null; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } return true; },
   /* the last stand (only under a soak, Test.soak): from lastStand of the soak's seconds on, with a sword, walk at the nearest of the
      brave foes (the Bridge Ogre or a wolf, who come at it, unlike a goblin, who keeps away; any foe when none of those is left), swing at any foe in reach on the way (until guardDown of the soak, when it stops swinging so the foes end the run),
      never step out of a ring or a lunge's line, and pick nothing up. It walks round the cave mouth (and out, if it stumbled in) */
