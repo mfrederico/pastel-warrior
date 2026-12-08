@@ -43,7 +43,7 @@ Object.assign(World, {
   watchTown() { const inT = this.inTown(); if (inT && !this.wasInTown && this.save()) Game.msg('Run saved', CFG.QUEST.saved); this.wasInTown = inT; },
   save() { const p = this.player; if (!p || p.hp <= 0 || typeof Save === 'undefined') return false; const it = o => o ? { key: o.key, count: o.count || 1 } : null;
     return Save.write({ seed: this.seed, gold: p.gold || 0, fame: p.fame || 0, hp: p.hp, gear: Object.fromEntries(this.SLOTS.map(s => [s, it(p.gear[s])])), bag: p.bag.map(it),
-      quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen }); }, /* opened: the cave's chests opened; door: the boss door open */
+      quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen, fog: this.fogSave() }); }, /* opened: the cave's chests opened; door: the boss door open; fog: what has been seen (js/fog.js) */
   /* the saved run's player: gold, fame, health, the bag and the worn gear (each item a fresh copy of its piece) */
   applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
     p.gold = d.gold || 0; p.fame = d.fame || 0; p.hp = U.clamp(d.hp || p.max_hp, 0.5, p.max_hp); Game.score = p.fame;

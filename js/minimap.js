@@ -3,6 +3,7 @@
 // shows the cave's chambers, passages, the way out and the boss door. It turns with the camera, so up on the map is up on the screen.
 // Drawing only, no rules: it reads the generated world (World.cells, World.trees, World.rooms...) and CFG.MAP.
 const Minimap = {
+  fogs: {}, // the forest's and the cave's fog picture (one pixel a cell, fog where unseen), redrawn when its grid's rev changes
   base: null, baseKey: null, // the forest drawn once per world (a canvas, CFG.MAP.px pixels per ground cell), rebuilt when the seed changes
 
   /* the forest's ground, trees, houses and bridge as one small picture: drawn again only for a new world */
@@ -24,6 +25,7 @@ const Minimap = {
     c.save(); c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fillStyle = cave ? M.rock : M.edge; c.fill(); c.clip();
     c.translate(o.x, o.y); c.rotate(turn); c.scale(s, s); c.translate(-p.x, -p.y);
     if (cave) this.drawCave(c, s); else this.drawForest(c, s);
+    if (World.fog) this.drawFog(c, cave ? 'cave' : 'forest', cave ? M.caveFog : M.fog);
     /* the player: a dot with a tick the way they face */
     const d = M.dot / s; c.strokeStyle = M.player; c.lineWidth = M.tick / s; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y);
     c.lineTo(p.x + Math.cos(p.face) * d * M.tickLen, p.y + Math.sin(p.face) * d * M.tickLen); c.stroke();
@@ -31,6 +33,11 @@ const Minimap = {
     c.restore();
     c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.lineWidth = M.border * k; c.strokeStyle = M.frame; c.stroke(); },
 
+  /* the fog: unseen cells as a soft pastel cover (the small picture drawn smoothed up, so its edges blur) */
+  drawFog(c, key, col) { const g = World.fog[key]; let f = this.fogs[key]; if (!f || f.grid !== g) { f = { grid: g, rev: -1, cv: document.createElement('canvas') }; f.cv.width = g.w; f.cv.height = g.h; this.fogs[key] = f; }
+    if (f.rev !== g.rev) { const x = f.cv.getContext('2d'); x.clearRect(0, 0, g.w, g.h); x.fillStyle = col;
+      for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) if (!g.cells[j * g.w + i]) x.fillRect(i, j, 1, 1); f.rev = g.rev; }
+    const k = CFG.FOG.cell; c.imageSmoothingEnabled = true; c.drawImage(f.cv, g.x0, g.y0, g.w * k, g.h * k); },
   /* the forest: the picture of the ground, the well, the cave mouth as a dark arch */
   drawForest(c, s) { const W = CFG.WORLD, M = CFG.MAP, h = W.size / 2;
     c.imageSmoothingEnabled = false; c.drawImage(this.base, -h, -h, W.size, W.size); c.imageSmoothingEnabled = true;
