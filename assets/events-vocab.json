@@ -161,6 +161,13 @@
         "ui"
       ]
     },
+    "screen:map": {
+      "name": "The big map",
+      "about": "The big map: the whole forest (or cave) as far as it has been seen, with the player, Puddlebrook, the bridge, the cave mouth and the quest givers marked; Tab or the MAP button, any key closes it",
+      "groups": [
+        "ui"
+      ]
+    },
     "slime": {
       "name": "Slime",
       "about": "Slime: a mint, wobbling cube near town that hops at the player in bursts and hurts on touch; drops gel",

@@ -22,6 +22,11 @@ Object.assign(World, {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * g.w + i; if (g.cells[k]) continue;
       if (Math.hypot(g.x0 + (i + 0.5) * c - x, g.y0 + (j + 0.5) * c - y) < r) { g.cells[k] = 1; any = true; } }
     if (any) g.rev++; },
+  /* the Studio's jump to the big map (and ?at=map): the quests of the quest log's jump, and the way out of town to the bridge, along the
+     paths and to the cave mouth seen, as if walked */
+  toMap() { this.toQuests(); const g = this.fog.forest, r = CFG.FOG.reveal, v = this.cave;
+    for (const q of this.paths) { const n = Math.ceil(Math.hypot(q[2] - q[0], q[3] - q[1]) / r) + 1; for (let i = 0; i <= n; i++) this.fogReveal(g, q[0] + (q[2] - q[0]) * i / n, q[1] + (q[3] - q[1]) * i / n, r); }
+    const n = Math.ceil(Math.hypot(v.x, v.y) / r) + 1; for (let i = 0; i <= n; i++) this.fogReveal(g, v.x * i / n, v.y * i / n, r); },
   /* has the player seen the point (x, y) of the forest or the cave? */
   seen(x, y) { if (!this.fog) return true; const g = this.isCave(y) ? this.fog.cave : this.fog.forest, c = CFG.FOG.cell, i = Math.floor((x - g.x0) / c), j = Math.floor((y - g.y0) / c);
     return i >= 0 && j >= 0 && i < g.w && j < g.h && !!g.cells[j * g.w + i]; },

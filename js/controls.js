@@ -11,6 +11,8 @@ const Controls = {
   init(canvas) {
     canvas.addEventListener('mousedown', e => { this.btn[e.button] = true; this.btnOnce[e.button] = true; this.btnAt[e.button] = performance.now(); });
     window.addEventListener('mouseup', e => { this.btn[e.button] = false; });
+    /* Tab (the big map) would move the browser's focus off the game: the keys bound to an action are the game's */
+    window.addEventListener('keydown', e => { if ((this.bind('map').keys || []).includes(e.code)) e.preventDefault(); });
     const end = Input.endFrame.bind(Input); Input.endFrame = () => { end(); this.btnOnce = {}; };
   },
   bind(a) { const b = CFG.CONTROLS[a]; if (!b) console.error('Controls: no binding for the action "' + a + '" in CFG.CONTROLS'); return b || {}; },

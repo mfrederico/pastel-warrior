@@ -1,8 +1,8 @@
 // The screens (title, play, paused, game over) and the boot. Each scene is a plain object the kit's Game runs: enter, update(dt),
 // draw(ctx), and bot(dt) for soak tests. The boot at the bottom waits for three.js, builds the stage, wires the pieces' events
 // (assets/events-vocab.json, js/pieces/) and starts the kit's Game. Every input is an action from CFG.CONTROLS (js/controls.js).
-/* the phone's play buttons (FIRE, HIT, USE) show only in play: on a menu they would sit over its buttons and catch their taps */
-const playButtons = on => { for (const b of TOUCH.buttons) if (['fire', 'attack', 'use'].includes(b.id)) b.hidden = !on; };
+/* the phone's play buttons (FIRE, HIT, USE, MAP) show only in play: on a menu they would sit over its buttons and catch their taps */
+const playButtons = on => { for (const b of TOUCH.buttons) if (['fire', 'attack', 'use', 'map'].includes(b.id)) b.hidden = !on; };
 const Scenes = {
   // the title: PLAY; with a saved run, CONTINUE (confirm: Space / Enter, or a tap) and NEW RUN (N, or a tap) instead; the sound switch
   title: {
@@ -14,6 +14,8 @@ const Scenes = {
       if (at === 'bakery') { Game.go('play'); World.toBakery(); Game.go('shop', { seller: 'baker' }); return; } /* ?at=bakery: the bakery open, its quest done, gold in hand */
       if (at === 'tree') { Game.go('play'); World.toTree(); return; } /* ?at=tree: a sword in hand beside a tree just shaken, berries falling */
       if (at === 'well') { Game.go('play'); World.toWell(); return; } /* ?at=well: hurt beside the well, gold in hand, fame below zero */
+      if (at === 'cavemap') { Game.go('play'); World.toCave(false); World.fogStep(); Game.go('map'); return; } /* ?at=cavemap: the big map in the cave */
+      if (at === 'map') { Game.go('play'); World.toMap(); Game.go('map'); return; } /* ?at=map: the big map, quests marked, the paths and the cave mouth seen */
       if (at === 'quests') { Game.go('play'); World.toQuests(); Game.go('quests'); return; } /* ?at=quests: the quest log with quests under way, one ready, one done */
       if (at === 'food') { Game.go('play'); World.toFood(); Game.go('bag'); return; } /* ?at=food: the bag open on food, the player hurt */
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
@@ -42,7 +44,8 @@ const Scenes = {
     enter(a) { Game.score = 0; Game.msgs = []; playButtons(true); if (a && a.save) World.restore(a.save); else { Save.clear(); World.reset(); }
       const at = new URLSearchParams(location.search).get('at'); if (at === 'ogre') World.toLair(); if (at === 'wolf') World.toWolf(); }, /* ?at=ogre: straight to the Bridge Ogre, ?at=wolf: beside a thornwolf (screenshots) */
     update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } if (Controls.once('bag') || Input.tapped(Render.bagRect())) { Game.go('bag'); return; }
-      if (Controls.once('quests') || Input.tapped(Render.questsRect())) { Game.go('quests'); return; } World.update(dt); },
+      if (Controls.once('quests') || Input.tapped(Render.questsRect())) { Game.go('quests'); return; }
+      if (Controls.once('map')) { Game.go('map'); return; } World.update(dt); },
     draw(c) { Render.world(c); Render.hud(c); },
     bot(dt) { World.bot(dt); },
   },
@@ -214,6 +217,22 @@ const Scenes = {
     /* the autopilot reads the log a moment (CFG.BOT.questLook), then closes it */
     bot(dt) { if (this.t > CFG.BOT.questLook) Input.tapKey('KeyQ'); },
   },
+  // the big map (Tab, or the MAP button by touch): the whole area the player is in, over the paused world, with its known places marked
+  // (js/minimap.js drawBig). Any key, click or tap closes it, once it has been open a moment (so the Tab that opened it does not)
+  map: {
+    t: 0, enter() { this.t = 0; playButtons(false); },
+    top() { return Input.touch ? CFG.BIGMAP.touchTop : CFG.BIGMAP.top; }, /* on a phone, below the kit's pause and fullscreen buttons */
+    rect() { const B = CFG.BIGMAP, top = this.top(); return { x: B.pad, y: top, w: Game.W - B.pad * 2, h: CFG.H - top - B.foot }; },
+    update(dt) { this.t += dt; if (this.t < CFG.BIGMAP.wait) return;
+      if (Object.keys(Input.pressed).length || Input.taps.length || Controls.btnOnce[0] || Controls.btnOnce[2]) Game.go('play_resume'); },
+    draw(c) { Render.world(c); const B = CFG.BIGMAP; c.fillStyle = B.shade; c.fillRect(0, 0, Game.W, CFG.H);
+      Draw.text(World.inCave() ? 'MAP · THE CAVE' : 'MAP · THE FOREST', B.pad, this.top() - 22, 30, '#ff9fc4');
+      if (Input.touch) Draw.text('Tap to close', B.pad + 330, this.top() - 24, 18, '#f1e8ff'); else Draw.text('Any key or click closes', Game.W - B.pad, B.top - 24, 16, '#f1e8ff', 'right');
+      Minimap.drawBig(c, this.rect());
+      Draw.text(World.inCave() ? 'You are the pink dot · the fog is what you have not seen' : 'You are the pink dot · ! a quest to take · ? ready to hand in · ✓ done · the fog is what you have not seen', Game.W / 2, CFG.H - B.foot / 2 + 6, 15, '#f1e8ff', 'center'); },
+    /* the autopilot looks a moment (CFG.BOT.mapLook), then closes it */
+    bot(dt) { if (this.t > CFG.BOT.mapLook) Input.tapKey('Tab'); },
+  },
   // resuming must not call play.enter (which resets the run): a scene that is play without the reset
   play_resume: { enter() { playButtons(true); Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
   gameover: {
@@ -251,7 +270,7 @@ Scenes.win = {
 };
 
 /* the Studio's inspect: what is under a point of the canvas, nearest first (each ring at least 22 px as the Studio shows it).
-   On a screen (the shop, the bag, the quest log, the title, the victory) it is the part of the screen under the point: an item's card or slot is that item, a button
+   On a screen (the shop, the bag, the quest log, the big map, the title, the victory) it is the part of the screen under the point: an item's card or slot is that item, a button
    or the panel is the screen itself. In play it is the things of the world, and the town's landmarks: a house, the well, the bridge. */
 window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
   const part = (key, r, title, kind, about) => ({ key, title, kind, about: about || '', rect: { x: r.x, y: r.y, w: r.w, h: r.h }, x: r.x + r.w / 2, y: r.y + r.h / 2, r: Math.max(r.w, r.h) / 2, rank: 0 });
@@ -269,6 +288,7 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
   if (sc === Scenes.quests) { const out = [];
     if (inside(sc.closeRect())) out.push(part('screen:quests', sc.closeRect(), 'The close button', 'a button'));
     if (inside(sc.panel())) out.push(part('screen:quests', sc.panel(), 'The quest log', 'a screen')); return out; }
+  if (sc === Scenes.map) return [part('screen:map', sc.rect(), 'The big map', 'a screen')];
   if (sc === Scenes.title) return [part('screen:title', { x: 0, y: 0, w: Game.W, h: CFG.H }, 'The title screen', 'a screen')];
   if (sc === Scenes.win) return [part('screen:win', { x: 0, y: 0, w: Game.W, h: CFG.H }, 'The victory screen', 'a screen')];
   let shown = Game.canvas.getBoundingClientRect().width / Game.canvas.width; try { if (window.frameElement) shown *= window.frameElement.getBoundingClientRect().width / innerWidth; } catch (e) {}
@@ -285,7 +305,7 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
 Stage.ready(async () => {
   Stage.init(); World.wire();
   try { await Events.load(); } catch (e) { console.error('Events.load failed: the pieces have no values or reactions', e); }
-  TOUCH.buttons.push({ id: 'use', code: 'KeyE', rx: 220, y: 650, r: 40, label: 'USE' }, { id: 'attack', code: 'KeyL', rx: 150, y: 545, r: 40, label: 'HIT' });
+  TOUCH.buttons.push({ id: 'use', code: 'KeyE', rx: 220, y: 650, r: 40, label: 'USE' }, { id: 'attack', code: 'KeyL', rx: 150, y: 545, r: 40, label: 'HIT' }, { id: 'map', code: 'Tab', rx: 66, y: 440, r: 32, label: 'MAP' });
   Game.boot({ id: 'pastel-warrior', title: 'pastel warrior', W: CFG.W, H: CFG.H, WMIN: CFG.W_MIN, WMAX: CFG.W_MAX, scenes: Scenes, start: 'title' });
   Controls.init(Game.canvas);
   /* the Studio's jumps: the screens, and the Bridge Ogre's lair with a sword in hand */
@@ -296,7 +316,7 @@ Stage.ready(async () => {
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
-    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
+    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */
   window.forgePlay = () => { if (Game.state !== 'title') return null; if (Save.load()) { Game.go('play', { save: Save.data }); return 'Continued the saved run.'; } Game.go('play'); return 'Started a new run.'; };
 });
