@@ -1,12 +1,20 @@
-// The beggar: the player. A nobody in a patched tunic who walks the pastel forest (WASD, the arrows, or a click on the ground).
+// The beggar: the player. A nobody in a patched tunic who walks the pastel forest (WASD, the arrows, or a click on the ground),
+// begs for coins, throws pebbles with a sling and, once the smith has sold them one, swings a sword.
 
-// speed is how fast they walk (world units a second); max_hp is their full health in hearts; radius is how wide they are for bumping into things.
-define('player', { speed: 230, max_hp: 5, radius: 14 });
+// speed is how fast they walk (world units a second); max_hp is their full health in hearts; radius is how wide they are for bumping into things;
+// start_gold is the gold in their pockets when a run starts; sling_reload is the seconds between two pebbles.
+define('player', { speed: 230, max_hp: 5, radius: 14, start_gold: 0, sling_reload: 0.35 });
 
-// When a run starts: full health, and a word about the empty pockets.
+// When a run starts: full health, empty pockets, and a word about them.
 when('player', 'spawn', function (e) {
   this.hp = this.max_hp;
+  this.gold = this.start_gold;
   Events.run('Say', { text: 'My pockets are empty...' }, this);
+});
+
+// When they try to swing with no sword: they say where to get one.
+when('player', 'unarmed', function (e) {
+  Events.run('Say', { text: 'No sword... the smith sells one.' }, this);
 });
 
 // When something hits them: they lose that much health, and at 0 they die.

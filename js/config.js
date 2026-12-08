@@ -5,6 +5,7 @@
 const CFG = {
   W: 1280, H: 720, // the logical canvas (H is fixed; W follows the screen between W_MIN and W_MAX)
   W_MIN: 960, W_MAX: 1600,
+  DEG: 0.017453292519943295, // radians in a degree: a sword's arc is given in degrees, the maths wants radians (not a tuning number)
   // the 2.5D stage (js/stage.js): sky colour, fog, and the isometric camera: its pitch (degrees down from level) and yaw
   // (degrees around), how far back it sits, how many world units it shows from top to bottom, and how fast it follows the player
   STAGE: { sky: '#f6eefb', fogNear: 2200, fogFar: 4200, cam: { pitch: 35, yaw: 45, dist: 2000, view: 900, follow: 6 } },
@@ -18,7 +19,8 @@ const CFG = {
     wall: ['#fff4e4', '#fde9f0', '#eef6ff'], roof: ['#ffc6a5', '#ffb3c7', '#cdb8f2'], door: '#b48ab8', // town houses
     stone: ['#e3dcef', '#d6cde6'], cave: '#6d5b8f', // the well, the cave mouth's rocks and its dark doorway
     plank: ['#ecc9a0', '#e2bb8f'], rail: '#d6a87c', // the bridge
-    skin: '#ffe0cc', hair: '#9b6f5c', // people
+    skin: '#ffe0cc', hair: '#9b6f5c', beard: '#f4f0fa', // people
+    coin: '#ffe58a', coinEdge: '#f2c95c', pebble: '#b9adc9', anvil: '#8f86a6', hilt: '#a77b5c', swoosh: 'rgba(255,255,255,0.75)', // coins, pebbles, the smith's anvil, a sword's grip, the swing's trail
     tunic: '#d8c6ae', patch: '#f6b6c9', legs: '#b7a3c9', // the player's patched beggar's clothes
     folk: [['#ffc9a8', '#8fb8de'], ['#c2e5ff', '#e8a7c0'], ['#e5d4ff', '#a4c99a'], ['#fff1a8', '#c79ad6']], // passers-by: tunic and legs pairs
   },
@@ -35,7 +37,7 @@ const CFG = {
     groves: 34, groveR: 230, grovePer: 9, scatter: 120, border: 6, treeGap: 46, treeR: 18, // trees: groves of trees, loose trees, rows of trees at the map's edge, the room between trunks, a trunk's solid radius
     treeSize: [0.8, 1.35], // a tree's random size
     bushes: 46, bushGap: 60, bushNearTown: 120, // bushes: how many, how far apart, how far from town they may grow
-    folk: 2, folkRoam: 170, // passers-by in town and how far from the square's centre they wander
+    folk: 2, folkRoam: 170, folkStand: 30, // folkStand: how far in front of their door the smith, baker, miller and elder stand // passers-by in town and how far from the square's centre they wander
     solidCell: 120, // the size of the buckets solid things are sorted into, so a collision test looks at a few
     folkWait: 3, // the longest a passer-by stands about before the first stroll (seconds)
     seeds: 1000000000, // how many different worlds a seed can pick from
@@ -44,9 +46,14 @@ const CFG = {
   // speech bubbles over people's heads: how long they stay (seconds) and how big their text is
   SAY: { time: 2.6, size: 17 },
   // the player's walk: how near a clicked spot counts as reached, and how near a thing must be to use it with E (world units)
-  WALK: { arrive: 10, use: 70, pick: 2.2, stuck: 0.2 }, // pick: how many of a thing's radii a click may land from it and still pick it; stuck: a walker that covers less than this share of its step gives up the walk
+  WALK: { arrive: 10, use: 70, pick: 2.2, stuck: 0.2, turn: 5, holdFire: 0.25 }, // turn: how fast the townsfolk turn to face you; holdFire: how long the left mouse button is held before it starts slinging (a quick click walks); pick: how many of a thing's radii a click may land from it and still pick it; stuck: a walker that covers less than this share of its step gives up the walk
   // the autopilot (soak tests): how long it walks toward each waypoint before picking another, and how near counts as reached
-  BOT: { leg: 7, near: 40, useEvery: 3 },
+  BOT: { leg: 7, near: 40, useEvery: 0.8, coinSeek: 260, begWait: 10, slingAt: 300, bushTime: 2.5 }, // coinSeek: how far it goes for a coin; begWait: how long before it asks the same person again; slingAt: how near a bush before it slings at it; bushTime: how long it swings at one bush
+  // coins and other pickups popping out of a thing: how far they hop (near to far), the spread of their fan (radians), how long a hop
+  // takes and how high it goes, their fall, spin and how fast they roll to the player once inside their magnet
+  DROP: { near: 30, far: 60, fan: 0.9, hop: 0.45, height: 40, gravity: 700, spin: 5, roll: 320 },
+  // the smith's shop: what it sells, in the order shown (each a piece; its price is the smith's)
+  SHOP: { stock: ['twig-sword'] },
   // the bindings: game code asks for an action, never a key. keys: keyboard codes; mouse: 0 left, 2 right; click: what a click
   // or tap does. Left click on the ground walks there (click to move); left click on a thing fires at it or uses it; right click attacks.
   CONTROLS: {

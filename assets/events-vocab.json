@@ -1,27 +1,364 @@
 {
   "subjects": {
-    "player": { "name": "The beggar", "about": "The beggar, the player: a nobody in a patched tunic who walks the pastel forest, begs, and one day fights", "groups": ["player"] },
-    "passerby": { "name": "Passer-by", "about": "Passer-by: a townsperson strolling round Puddlebrook's square, who chats when spoken to (and, later, can be begged from)", "groups": ["folk"] },
-    "bush": { "name": "Berry bush", "about": "Berry bush: a round pastel bush in the forest that rustles when walked into (later, a swing may shake a coin out of it)", "groups": ["prop"] }
+    "player": {
+      "name": "The beggar",
+      "about": "The beggar, the player: a nobody in a patched tunic who walks the pastel forest, begs, and one day fights",
+      "groups": [
+        "player"
+      ]
+    },
+    "passerby": {
+      "name": "Passer-by",
+      "about": "Passer-by: a townsperson strolling round Puddlebrook's square, who may give the beggar a coin (or shoo them)",
+      "groups": [
+        "folk"
+      ]
+    },
+    "bush": {
+      "name": "Berry bush",
+      "about": "Berry bush: a round pastel bush in the forest that rustles when walked into or hit; a sword's swing may shake a coin out of it",
+      "groups": [
+        "prop"
+      ]
+    },
+    "baker": {
+      "name": "The baker",
+      "about": "The baker: stands at the bakery door in a tall white hat; kind, so a beg often gets a coin (later gives the gel quest)",
+      "groups": [
+        "folk"
+      ]
+    },
+    "miller": {
+      "name": "The miller",
+      "about": "The miller: flour-dusted and grumpy at the mill house door, worried about the thing under the bridge (later gives the ogre quest)",
+      "groups": [
+        "folk"
+      ]
+    },
+    "elder": {
+      "name": "The elder",
+      "about": "The elder: white-bearded, in lilac robes at the hall door; gives rarely but gives well (later gives the golem quest)",
+      "groups": [
+        "folk"
+      ]
+    },
+    "smith": {
+      "name": "The smith",
+      "about": "The smith: stands by the anvil in a leather apron and sells the Twig Sword in the shop",
+      "groups": [
+        "trader"
+      ]
+    },
+    "coin": {
+      "name": "Coin",
+      "about": "Coin: a butter-yellow copper that pops out of a kind hand or a shaken bush and rolls to the player when near",
+      "groups": [
+        "pickup"
+      ]
+    },
+    "pebble": {
+      "name": "Pebble",
+      "about": "Pebble: what the beggar's sling throws toward the pointer; weak, but it keeps slimes off",
+      "groups": [
+        "shot"
+      ]
+    },
+    "twig-sword": {
+      "name": "Twig Sword",
+      "about": "Twig Sword: the first sword, bought from the smith; short, light and quick",
+      "groups": [
+        "weapon",
+        "gear"
+      ]
+    },
+    "screen:shop": {
+      "name": "The smith's shop",
+      "about": "The smith's shop: the screen where the player buys the Twig Sword",
+      "groups": [
+        "ui"
+      ]
+    }
   },
   "events": {
-    "spawn": { "say": "it appears", "about": "the thing is made, at the start of a run" },
-    "use": { "say": "it is used", "about": "the player pressed use (E) beside it, or clicked it and walked up to it", "fields": { "by": { "about": "who used it", "values": ["player"] } } },
-    "touch": { "say": "it is touched", "about": "the player walked into it (once each time they enter it)", "fields": { "by": { "about": "who touched it", "values": ["player"] } }, "doer": { "target": "player", "as": "touches" } },
-    "hit": { "say": "it is hit", "about": "it took a blow", "fields": { "amount": { "kind": "number", "about": "how much damage" }, "source": { "about": "what hit it" } } },
-    "die": { "say": "it dies", "about": "its health ran out", "fields": { "by": { "about": "what killed it" } } }
+    "spawn": {
+      "say": "it appears",
+      "about": "the thing is made: at the start of a run, or when it pops out (a coin), is thrown (a pebble) or taken in hand (a sword)",
+      "fields": {
+        "by": {
+          "about": "who made it",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "use": {
+      "say": "it is used",
+      "about": "the player pressed use (E) beside it, or clicked it and walked up to it",
+      "fields": {
+        "by": {
+          "about": "who used it",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "touch": {
+      "say": "it is touched",
+      "about": "the player walked into it (once each time they enter it)",
+      "fields": {
+        "by": {
+          "about": "who touched it",
+          "values": [
+            "player"
+          ]
+        }
+      },
+      "doer": {
+        "target": "player",
+        "as": "touches"
+      }
+    },
+    "hit": {
+      "say": "it is hit",
+      "about": "it took a blow: from a pebble or the sword",
+      "fields": {
+        "amount": {
+          "kind": "number",
+          "about": "how much damage"
+        },
+        "source": {
+          "about": "what hit it",
+          "values": [
+            "pebble",
+            "sword",
+            "harm"
+          ]
+        }
+      }
+    },
+    "die": {
+      "say": "it dies",
+      "about": "its health ran out",
+      "fields": {
+        "by": {
+          "about": "what killed it"
+        }
+      }
+    },
+    "beg": {
+      "say": "it is begged from",
+      "about": "the beggar asked it for a coin (a townsperson's use)",
+      "fields": {
+        "by": {
+          "about": "who begged",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "pickup": {
+      "say": "it is picked up",
+      "about": "the player walked over it",
+      "fields": {
+        "by": {
+          "about": "who picked it up",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "strike": {
+      "say": "it strikes something",
+      "about": "a thrown thing met a bush, a tree, a house or another solid thing",
+      "fields": {
+        "what": {
+          "about": "what it met",
+          "values": [
+            "bush",
+            "tree",
+            "house",
+            "well",
+            "cave"
+          ]
+        }
+      }
+    },
+    "swing": {
+      "say": "it is swung",
+      "about": "the player swung the sword (attack)",
+      "fields": {
+        "by": {
+          "about": "who swung it",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "equip": {
+      "say": "it is taken in hand",
+      "about": "the player took the weapon in hand (bought it)",
+      "fields": {
+        "by": {
+          "about": "who took it",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "buy": {
+      "say": "something is bought",
+      "about": "the player pressed BUY in its shop",
+      "fields": {
+        "item": {
+          "about": "what they want",
+          "values": [
+            "twig-sword"
+          ]
+        },
+        "price": {
+          "kind": "number",
+          "about": "what it costs"
+        }
+      }
+    },
+    "unarmed": {
+      "say": "it tries to swing with no sword",
+      "about": "the player pressed attack with no sword in hand"
+    },
+    "screen-open": {
+      "say": "the screen opens",
+      "about": "the screen came up"
+    },
+    "screen-close": {
+      "say": "the screen closes",
+      "about": "the screen went away"
+    }
   },
   "actions": {
-    "Say": { "about": "a speech bubble over its head", "params": { "text": { "default": "Hello!" } } },
-    "Rustle": { "about": "it shakes and wobbles for a moment", "params": { "time": { "kind": "number", "default": 0.5 } } },
-    "EndRun": { "about": "the run is over: the game over screen" },
-    "PlaySound": { "about": "play a sound", "params": { "sound": { "default": "tab" } } }
+    "Say": {
+      "about": "a speech bubble over its head",
+      "params": {
+        "text": {
+          "default": "Hello!"
+        }
+      }
+    },
+    "Rustle": {
+      "about": "it shakes and wobbles for a moment",
+      "params": {
+        "time": {
+          "kind": "number",
+          "default": 0.5
+        }
+      }
+    },
+    "EndRun": {
+      "about": "the run is over: the game over screen"
+    },
+    "PlaySound": {
+      "about": "play a sound",
+      "params": {
+        "sound": {
+          "default": "tab"
+        }
+      }
+    },
+    "Drop": {
+      "about": "coins (or another pickup) pop out of it toward the player",
+      "params": {
+        "item": {
+          "default": "coin",
+          "values": [
+            "coin"
+          ]
+        },
+        "count": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    },
+    "GiveGold": {
+      "about": "the player gets gold",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    },
+    "Pay": {
+      "about": "the player pays gold (never below 0)",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    },
+    "GiveWeapon": {
+      "about": "the player takes a weapon in hand",
+      "params": {
+        "item": {
+          "default": "twig-sword",
+          "values": [
+            "twig-sword"
+          ]
+        }
+      }
+    },
+    "OpenShop": {
+      "about": "the smith's shop opens"
+    },
+    "Vanish": {
+      "about": "it is gone (a picked-up coin, a spent pebble)"
+    },
+    "Damage": {
+      "about": "what it struck is hit for that much",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    }
   },
   "state": {
-    "player.hp": { "about": "the player's health now", "kind": "number" }
+    "player.hp": {
+      "about": "the player's health now",
+      "kind": "number"
+    },
+    "player.gold": {
+      "about": "the player's gold now",
+      "kind": "number"
+    },
+    "player.armed": {
+      "about": "yes when the player has a sword in hand",
+      "kind": "yesno"
+    },
+    "game.time": {
+      "about": "seconds since the run began",
+      "kind": "number"
+    }
   },
   "targets": {
-    "player": { "about": "the player" },
-    "nearby": { "about": "things near it", "params": { "radius": { "kind": "number", "default": 150 } } }
+    "player": {
+      "about": "the player"
+    },
+    "nearby": {
+      "about": "things near it",
+      "params": {
+        "radius": {
+          "kind": "number",
+          "default": 150
+        }
+      }
+    }
   }
 }

@@ -2,7 +2,7 @@
 // 3D as pastel voxels from a fixed isometric camera (orthographic, CFG.STAGE.cam: pitch and yaw). A renderer draws into its own
 // canvas, which Render copies onto the kit's canvas each frame, so the HUD and the screens draw on top as in any kit game.
 // Stage.build(World) turns a generated world into blocks (instanced where there are many: ground cells, trees); Stage.sync
-// moves the living things each frame. Stage.at(x, y) is a plane point in 3D; Stage.project and Stage.ground go between the
+// moves the living things each frame; Stage.add / Stage.remove put a thing made during play (a coin, a pebble) in and out. Stage.at(x, y) is a plane point in 3D; Stage.project and Stage.ground go between the
 // plane and the screen; Stage.dir turns a screen-direction (up is away from the camera) into a plane direction.
 const Stage = {
   ok: false, focus: { x: 0, y: 0 }, mats: {}, root: null,
@@ -80,6 +80,11 @@ const Stage = {
     for (const bu of Wd.bushes) bu.mesh = this.bush(g, bu);
     Wd.player.mesh = this.figure(g, { tunic: P.tunic, legs: P.legs, patch: P.patch });
     for (const f of Wd.folk) { const [tu, le] = P.folk[f.look]; f.mesh = this.figure(g, { tunic: tu, legs: le, hat: P.roof[f.look % P.roof.length] }); }
+    /* the townsfolk with a trade, dressed by their pieces (tunic, legs, hat, hat_height, beard, apron); the smith gets an anvil beside him */
+    for (const t of Wd.town) { const o = t.obj; o.mesh = this.figure(g, { tunic: o.tunic, legs: o.legs, hat: o.hat, hatH: o.hat_height, beard: o.beard ? P.beard : null, apron: o.apron });
+      if (t.key === 'smith') { const a = o.home + Math.PI / 2, ax = o.x + Math.cos(a) * 34, ay = o.y + Math.sin(a) * 34;
+        this.box(g, 16, 14, 16, P.anvil, ax, 0, ay); this.box(g, 30, 10, 18, P.anvil, ax, 14, ay); } }
+    for (const it of Wd.items) this.add(it); for (const sh of Wd.shots) this.add(sh);
     this.sync(Wd);
   },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
@@ -92,14 +97,33 @@ const Stage = {
     limb('legL', -5, 16, 16, 8, look.legs); limb('legR', 5, 16, 16, 8, look.legs);
     this.box(o, 13, 20, 20, look.tunic, 0, 16, 0); if (look.patch) { this.box(o, 2, 6, 6, look.patch, 7, 26, 4); this.box(o, 2, 5, 5, look.patch, 7, 19, -5); }
     limb('armL', -13, 34, 16, 6, look.tunic); limb('armR', 13, 34, 16, 6, look.tunic);
+    if (look.apron) this.box(o, 2, 18, 14, look.apron, 7, 12, 0);
     this.box(o, 18, 18, 18, P.skin, 0, 36, 0); this.box(o, 20, 6, 20, look.hat || P.hair, -1, 52, 0); this.box(o, 6, 10, 20, look.hat || P.hair, -8, 42, 0);
+    if (look.hatH) this.box(o, 16, look.hatH, 16, look.hat, -1, 58, 0); /* a tall hat: the baker's */
+    if (look.beard) { this.box(o, 4, 10, 16, look.beard, 9.5, 28, 0); this.box(o, 4, 4, 8, look.beard, 9.5, 24, 0); }
     this.box(o, 2, 4, 3, '#4a3a5a', 9.5, 43, -4); this.box(o, 2, 4, 3, '#4a3a5a', 9.5, 43, 4); this.box(o, 2, 2, 4, '#ff9fb5', 9.5, 38, -6); this.box(o, 2, 2, 4, '#ff9fb5', 9.5, 38, 6);
     o.userData.parts = parts; return o; },
+  /* a thing made during play (a coin, a pebble): its own small group in the world, taken away with remove() */
+  add(t) { if (!this.ok || !this.root) return; const P = CFG.PAL, o = new this.T.Group(), r = t.obj.radius || 6; this.root.add(o);
+    if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
+    else this.box(o, r * 2, r * 2, r * 2, P.pebble, 0, -r, 0);
+    t.mesh = o; o.position.set(t.obj.x, 0, t.obj.y); },
+  remove(t) { if (t.mesh && t.mesh.parent) t.mesh.parent.remove(t.mesh); t.mesh = null; },
+  /* the sword in the player's hand: a grip and a blade along +x, on a pivot at the shoulder that swings it round */
+  blade(fig, w) { const P = CFG.PAL, piv = new this.T.Group(), L = w.length || 30; piv.position.set(4, 28, 12); fig.add(piv);
+    this.box(piv, 8, 3, 3, P.hilt, 4, -1.5, 0); this.box(piv, 3, 3, 12, P.hilt, 9, -1.5, 0); this.box(piv, L, 3, w.width || 5, w.blade || '#ffffff', 10 + L / 2, -1.5, 0);
+    fig.userData.blade = piv; fig.userData.bladeKey = w.key; return piv; },
   /* each frame: the living things where the world has them, walking, and bushes wobbling */
   sync(Wd) { if (!this.ok || !this.root) return;
     const pose = (o, ob) => { if (!o) return; o.position.set(ob.x, 0, ob.y); o.rotation.y = -ob.face; const s = ob.moving ? Math.sin(ob.walk) * 0.7 : 0, P = o.userData.parts;
       P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; o.position.y = ob.moving ? Math.abs(Math.cos(ob.walk)) * 2 : 0; };
-    pose(Wd.player.mesh, Wd.player); for (const f of Wd.folk) pose(f.mesh, f);
+    pose(Wd.player.mesh, Wd.player); for (const f of Wd.folk) pose(f.mesh, f); for (const t of Wd.town) pose(t.obj.mesh, t.obj);
+    /* the sword: held low at the side, or sweeping across the swing's arc toward where the player aimed */
+    const p = Wd.player, m = p.mesh; if (m) { if (p.weapon && m.userData.bladeKey !== p.weapon.key) { if (m.userData.blade) m.remove(m.userData.blade); this.blade(m, p.weapon); }
+      const bl = m.userData.blade; if (bl && p.weapon) { if (p.swingT > 0) { const k = 1 - p.swingT / p.weapon.swing_time, half = p.swingHalf;
+          m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, -1.1); } }
+    for (const it of Wd.items) if (it.mesh) { it.mesh.position.set(it.obj.x, it.obj.z + 6 + Math.sin(it.obj.spin) * 2, it.obj.y); it.mesh.rotation.y = it.obj.spin; }
+    for (const sh of Wd.shots) if (sh.mesh) sh.mesh.position.set(sh.obj.x, 22, sh.obj.y);
     for (const b of Wd.bushes) if (b.mesh) { const w = b.wob > 0 ? Math.sin(b.wob * 40) * b.wob * 0.6 : 0; b.mesh.rotation.z = w * 0.4; b.mesh.rotation.x = w * 0.3; b.mesh.scale.y = 1 + Math.abs(w) * 0.3; } },
   /* draws the scene from the fixed isometric camera, looking at focus */
   render(t) { if (!this.ok) return null; if (this.canvas.width !== Game.W || this.canvas.height !== CFG.H) this.resize(Game.W, CFG.H);

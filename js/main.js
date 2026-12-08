@@ -29,6 +29,34 @@ const Scenes = {
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('PAUSED', Game.W / 2, CFG.H / 2, 56, '#fff', 'center'); },
     bot(dt) { Input.tapKey('KeyP'); },
   },
+  // the smith's shop: the stock (CFG.SHOP) as cards over the paused world; buying sends `buy` to the smith, whose piece takes the
+  // gold and hands the sword over. Confirm (Space / Enter) or a tap on BUY buys; Esc, E or a tap on LEAVE goes back to play
+  shop: {
+    t: 0, smith: null, sel: 0,
+    enter(a) { this.t = 0; this.sel = 0; this.smith = (a && a.smith) || (World.town.find(t => t.key === 'smith') || {}).obj; },
+    item() { return CFG.SHOP.stock[this.sel]; },
+    owned() { const w = World.player.weapon; return !!w && w.key === this.item(); },
+    price() { return this.smith ? this.smith.sword_price : 0; },
+    buyRect() { return { x: Game.W / 2 - 150, y: CFG.H / 2 + 90, w: 140, h: 54 }; },
+    leaveRect() { return { x: Game.W / 2 + 10, y: CFG.H / 2 + 90, w: 140, h: 54 }; },
+    update(dt) { this.t += dt; World.fadeSays(dt);
+      if (Controls.once('pause') || Controls.once('use') || Input.tapped(this.leaveRect())) { Game.go('play_resume'); return; }
+      if (Controls.once('confirm') || Input.tapped(this.buyRect())) this.buy(); },
+    buy() { if (!this.smith) return; World.emit('buy', 'smith', { item: this.item(), price: this.price() }, this.smith); },
+    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H);
+      const v = Events.values(this.item()), p = World.player, cx = Game.W / 2, cy = CFG.H / 2;
+      Draw.roundRect(cx - 200, cy - 170, 400, 340, 22, 'rgba(255,248,252,0.96)', 'rgba(107,90,134,0.5)', 3);
+      Draw.text("THE SMITH'S FORGE", cx, cy - 130, 30, '#ff9fc4', 'center');
+      Draw.text(v.title || this.item(), cx, cy - 78, 26, '#6b5a86', 'center');
+      Draw.text('damage ' + v.damage + ' · reach ' + v.reach + ' · swing ' + v.swing_time + ' s', cx, cy - 44, 17, '#7d6b99', 'center');
+      Draw.circle(cx - 40, cy + 2, 11, CFG.PAL.coin, CFG.PAL.coinEdge, 3); Draw.text(String(this.price()), cx - 22, cy + 10, 26, '#c99a2e');
+      Draw.text('You have ' + (p.gold || 0) + ' gold', cx, cy + 50, 17, '#7d6b99', 'center');
+      const b = this.buyRect(), ok = !this.owned() && (p.gold || 0) >= this.price(), l = this.leaveRect();
+      Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, this.owned() ? 'OWNED' : 'BUY', ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8');
+      Draw.button(l.x + l.w / 2, l.y + l.h / 2, l.w, l.h, 'LEAVE', 'rgba(255,255,255,0.9)', '#6b5a86'); },
+    /* the autopilot buys what it can afford and does not have, then leaves */
+    bot(dt) { if (this.t < 0.6) return; if (!this.owned() && (World.player.gold || 0) >= this.price() && this.t < 1.2) Input.tapKey('Space'); else if (this.t > 1.4) Input.tapKey('Escape'); },
+  },
   // resuming must not call play.enter (which resets the run): a scene that is play without the reset
   play_resume: { enter() { Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
   gameover: {
@@ -51,7 +79,7 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
 Stage.ready(async () => {
   Stage.init(); World.wire();
   try { await Events.load(); } catch (e) { console.error('Events.load failed: the pieces have no values or reactions', e); }
-  TOUCH.buttons.push({ id: 'use', code: 'KeyE', rx: 220, y: 650, r: 40, label: 'USE' });
+  TOUCH.buttons.push({ id: 'use', code: 'KeyE', rx: 220, y: 650, r: 40, label: 'USE' }, { id: 'attack', code: 'KeyL', rx: 150, y: 545, r: 40, label: 'SWORD' });
   Game.boot({ id: 'pastel-warrior', title: 'pastel warrior', W: CFG.W, H: CFG.H, WMIN: CFG.W_MIN, WMAX: CFG.W_MAX, scenes: Scenes, start: 'title' });
   Controls.init(Game.canvas);
 });
