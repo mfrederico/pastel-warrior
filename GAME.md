@@ -256,6 +256,9 @@ _Checkable claims the reviewer tests the build against. One per line, each true 
 - [x] Every name and text on the bag screen stays inside its slot and panel. (check: shot and shot phone)
 - [x] The level-up, bag, quest and shop screens are high-contrast text with no black outline. (check: shot)
 - [x] Worn boots never pass through the floor, from any facing, and the floor shows no shimmer as the camera moves. (check: shot)
+- [ ] Every item has its own small voxel model that reads as what it is (a sword is a sword shaped by its piece's blade, guard and length, a ring a band with a stone, armour a little chestpiece, boots a pair of boots, food, fish and quest items their own shapes); things on the ground use it instead of a coloured parcel. (check: shot)
+- [ ] The bag (worn slots and bag slots) shows each item as a still 3D snapshot of its own model, not a colour square, inside its slot on desktop and phone. (check: shot and shot phone)
+- [ ] The shop, forge, bakery and armoury cards show the same still 3D snapshot of each item for sale or to forge. (check: shot)
 - [ ] Producer: design the sounds `beg`, `shoo`, `coin`, `swing`, `shoot`, `bolt`, `hit`, `kill`, `hurt`, `die`, `pickup`, `full`, `equip`, `buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab`, `talk`, `rustle`, `eat`, `well`, `levelup`, `train`, `crit`, `mend`, `drop`, `whiff`, `thud`, `zap`, `crash`, `splat`, `squeak`, `yelp`, `squawk`, `shatter`, `growl`, `unseal`, `travel`, `snip`, `crunch`, `cast`, `splash`, `bite`, `hook`, `snap`, `catch`, `rare`, `junk`, `plop`, `thrust`, `halt`, `clank` in the SFX editor (each plays its layered stand-in from js/sounds.js until then)
 - [ ] Producer: write the songs `title`, `town`, `forest`, `cave`, `boss`, `win`, `sea`, `city` in the tracker
 
@@ -308,6 +311,10 @@ _The build plan: ordered tasks, each small enough for one agent turn, each with 
 - [x] T42: Readable screens: the level-up, bag, quest and shop screens drop the black text outline for high-contrast text (dark text on the light panels, or a solid darker panel behind light text). (producer note 101) (check: shot and shot phone)
 - [x] T43: Boots stay above the floor: worn boots (and feet) never sink into or flicker through the ground, from any facing, especially walking away from the camera (north). (producer note 102) (check: shot)
 - [x] T44: No floor shimmer: the ground no longer flickers as the camera moves (z-fighting between floor layers such as cells, paths, patches and water at the same height: lift them apart or use polygonOffset). (producer note 99) (check: shot)
+
+- [ ] T45: Item models (producer note 107): one builder in js/stage.js (e.g. Stage.itemModel(obj)) that makes each item's voxel look from its piece: weapons a sword from its blade, guard, length, width and glow (the greatsword long and broad), rings a band with a stone of the piece's colour, armour a small chestpiece, boots a pair of little voxel boots, and the existing shapes (loaf, bun, pie, berry, gem, tusk, fish, flask, book, scabbard, banner, scroll, can, key, boot) moved into it; Stage.add uses it for gear on the ground instead of the coloured parcel; any new look numbers in the pieces or CFG. (check: shot)
+- [ ] T46: Still 3D item icons in the bag (producer note 107): Stage.icon(key) renders an item's model once, not rotating, at a fixed three-quarter angle with the stage's lights onto a small offscreen canvas with a clear background, cached per item key (size in CFG); the bag screen draws it in every worn and bag slot (and the details panel) instead of the colour square, falling back to the square when the stage is not up. (check: shot and shot phone)
+- [ ] T47: The same still icons on the shop cards (smith shop and forge, the bakery, the city baker, the armoury) in place of their colour squares. (check: shot)
 
 ## Log
 
