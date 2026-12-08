@@ -15,7 +15,7 @@ const Stage = {
     this.R.setPixelRatio(1);
     const sc = this.scene = new T.Scene(); sc.background = new T.Color(CFG.STAGE.sky); sc.fog = new T.Fog(CFG.STAGE.sky, CFG.STAGE.fogNear, CFG.STAGE.fogFar);
     this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 8000); // sized in resize(): CFG.STAGE.cam.view world units from top to bottom
-    sc.add(this.hemi = new T.HemisphereLight('#fff6fb', '#cbb8e6', 1.9)); // pastel: a pink-white sky over lilac shade, so shadows stay soft and coloured
+    sc.add(this.hemi = new T.HemisphereLight('#fff6fb', '#cbb8e6', 1.9)); this.hemiBase = this.hemi.intensity; // pastel: a pink-white sky over lilac shade, so shadows stay soft and coloured
     const sun = new T.DirectionalLight('#fff3e0', 1.5); sun.position.set(400, 700, 150); sc.add(sun);
     this.unit = new T.BoxGeometry(1, 1, 1); this.ray = new T.Raycaster(); this.plane = new T.Plane(new T.Vector3(0, 1, 0), 0); this.v = new T.Vector3();
     this.resize(Game.W, CFG.H); this.ok = true; return true;
@@ -78,7 +78,7 @@ const Stage = {
     const cv = new this.T.Group(); cv.position.set(Wd.cave.x, 0, Wd.cave.y); cv.rotation.y = -Wd.cave.face; g.add(cv); const R = W.caveR;
     this.box(cv, R * 1.6, R * 0.9, R * 2, P.stone[0], -R * 0.3, 0, 0); this.box(cv, R * 1.1, R * 0.6, R * 1.4, P.stone[1], -R * 0.4, R * 0.9, 0); this.box(cv, R * 0.6, R * 0.4, R * 0.8, P.stone[0], -R * 0.5, R * 1.5, 0);
     this.box(cv, 6, R * 0.65, R * 0.8, P.cave, R * 0.5, 0, 0); this.box(cv, R * 0.5, R * 0.5, R * 0.6, P.stone[1], R * 0.1, 0, R * 1.1); this.box(cv, R * 0.4, R * 0.4, R * 0.5, P.stone[1], R * 0.2, 0, -R * 1.1);
-    this.buildCave(g, Wd); this.wave = null; for (const a of Wd.areas || []) { this.buildArea(g, Wd, a); if (a.far) this.cairn(g, a.far); } /* the Seaside and the City (js/areas.js), and each area's far-end cairn */
+    this.buildCave(g, Wd); this.wave = null; this.mist = null; for (const a of Wd.areas || []) { this.buildArea(g, Wd, a); if (a.far) this.cairn(g, a.far); } /* the Seaside and the City (js/areas.js), and each area's far-end cairn */
     for (const w of Wd.ways || []) w.mesh = this.signpost(g, w);
     for (const t of Wd.guards || []) t.obj.mesh = this.guard(g, t.obj); /* the City's spear guards (js/city.js) */
     /* the living things: each keeps its own group, moved by sync() */
@@ -133,7 +133,7 @@ const Stage = {
     d.mesh = dm; },
   /* an area (the Seaside): its ground blocks (grass, sand, wet sand a little lower, the sea sunk below as the river is), the pier's planks
      on posts, the rocks; then the waves' blocks, moved by waves() while the player is there */
-  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
+  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5));
       if (k === K.sea) cells.push([x, -W.depth, y, c, W.depth - W.waterDrop, c, this.pick(P.sea, h)]);
       else cells.push([x, -W.depth, y, c, W.depth - (k === K.wet ? 2 : 0), c, this.pick(k === K.grass ? P.grass : k === K.wet ? P.wetSand : P.sand, h)]); }
@@ -187,6 +187,40 @@ const Stage = {
     lid.position.set(0, r * 1.1, -r * 0.7); m.add(lid); this.box(lid, r * 2.05, r * 0.5, r * 1.45, wood, 0, 0, r * 0.72); this.box(lid, 6, 6, 4, band, 0, 0, r * 1.45);
     const md = new this.T.Group(); md.position.set(o.x, s, o.y); g.add(md); this.box(md, r * 3.2, r * 0.45, r * 2.6, P.mound, 0, 0, 0); this.box(md, r * 2, r * 0.35, r * 2, P.mound, -r * 0.5, r * 0.45, 0); this.box(md, r, r * 0.3, r * 1.2, P.mound, -r * 0.8, r * 0.8, 0); /* heaped higher at the west end; the chest's tilted east corner pokes out */
     o.mesh = m; o.lidMesh = lid; o.moundMesh = md; o.lid = 0; },
+  /* the Graveyard (js/graveyard.js): its ground blocks (mossy grass, the gravel lane a little lower, the plots' bare earth), past its edges
+     one slab; the headstones (a slab, a cross or a rounded stone, moss at the foot, a low mound before each), the dead trees (a bare trunk,
+     crooked branches), the catacomb's crypt, and the patches of mist, drifted by mistStep() while the player is there */
+  buildGraveyard(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, G = CFG.GRAVEYARD, K = Wd.GRAVEK, c = a.cell, cells = [], col = { [K.moss]: P.moss, [K.lane]: P.lane, [K.plot]: P.plot };
+    for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
+      if (x < a.x0 - c * 3 || x > a.x1 + c * 3 || y < a.y0 - c * 3 || y > a.y1 + c * 3) continue; /* past its edges: the slab below */
+      cells.push([x, -W.depth, y, c, W.depth - (k === K.lane ? 1 : 0), c, this.pick(col[k], h)]); }
+    this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.moss[1], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2);
+    const st = []; for (const s of a.stones) { const col = this.pick(P.headstone, s.look * 7), lean = s.tilt * 20;
+      st.push([s.x, 0, s.y + 24, 26, 4, 36, P.plot[1]], [s.x, 0, s.y + 4, 24, 4, 6, P.stoneMoss]); /* the grave's low mound before it, moss at its foot */
+      if (s.kind === 1) st.push([s.x, 0, s.y, 7, 36, 7, col], [s.x + lean * 0.5, 22, s.y, 24, 7, 7, col]); /* a cross */
+      else if (s.kind === 2) st.push([s.x, 0, s.y, 26, 20, 9, col], [s.x + lean * 0.4, 20, s.y, 18, 6, 9, col], [s.x + lean * 0.6, 26, s.y, 10, 3, 9, col]); /* a rounded stone */
+      else st.push([s.x, 0, s.y, 22, 28, 7, col], [s.x + lean * 0.5, 28, s.y, 15, 5, 7, col], [s.x - 5, 10, s.y + 3.5, 12, 2, 1, P.cryptDark]); } /* a slab, its line of lettering */
+    this.many(g, st);
+    const wood = []; for (const t of a.dead) { const hh = 64 * t.h, col = this.pick(P.deadWood, t.look * 5), R = G.deadR;
+      wood.push([t.x, 0, t.y, R, hh, R, col], [t.x, 0, t.y, R * 1.5, 6, R * 1.5, col]); /* the trunk on a flared root */
+      for (let k = 0; k < 3; k++) { const q = t.a + k * 2.1, cx = Math.cos(q), sy = Math.sin(q), ax = Math.abs(cx) > Math.abs(sy), L = 18 + k * 4, by = hh * (0.55 + k * 0.15);
+        wood.push([t.x + cx * L / 2, by, t.y + sy * L / 2, ax ? L : 5, 5, ax ? 5 : L, col], [t.x + cx * L, by, t.y + sy * L, 4, 14 - k * 2, 4, col]); } } /* three crooked branches, each turning up at its end */
+    this.many(g, wood);
+    this.crypt(g, a.crypt);
+    /* the mist: two flat pale patches each, one over the other, drifting slowly (mistStep) */
+    const mat = new this.T.MeshLambertMaterial({ color: P.mist, transparent: true, opacity: 0.26, depthWrite: false }), list = [];
+    for (const q of a.mist) { const m = new this.T.Group(); m.position.set(q.x, 0, q.y); g.add(m); this.box(m, q.r * 2, 8, q.r * 1.3, P.mist, 0, 4, 0, mat); this.box(m, q.r * 1.2, 8, q.r * 0.8, P.mist, q.r * 0.2, 14, -q.r * 0.1, mat); list.push({ q, m }); }
+    this.mist = { a, list }; },
+  /* the catacomb's entrance (js/graveyard.js): a small stone crypt behind its doorway (the doorway at the piece's spot, facing face), a stepped
+     roof, two pillars either side of the dark doorway, steps leading down inside, an old iron grate across it and a skull over it */
+  crypt(g, o) { const P = CFG.PAL, R = CFG.GRAVEYARD.cryptR, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; g.add(m);
+    this.box(m, R * 2, R * 1.3, R * 1.7, P.crypt[0], -R, 0, 0); this.box(m, R * 2.2, R * 0.18, R * 1.9, P.crypt[1], -R, R * 1.3, 0); this.box(m, R * 1.6, R * 0.25, R * 1.3, P.crypt[0], -R, R * 1.48, 0); this.box(m, R * 0.9, R * 0.2, R * 0.7, P.crypt[1], -R, R * 1.73, 0);
+    for (const z of [-1, 1]) { this.box(m, R * 0.3, R * 1.3, R * 0.3, P.crypt[1], R * 0.05, 0, z * R * 0.5); this.box(m, R * 0.4, R * 0.12, R * 0.4, P.crypt[0], R * 0.05, R * 1.18, z * R * 0.5); } /* the pillars, a cap on each */
+    this.box(m, 4, R * 0.95, R * 0.7, P.cryptDark, 1, 0, 0); for (let k = 0; k < 3; k++) this.box(m, R * 0.25, R * 0.3 - k * R * 0.1, R * 0.66, P.crypt[1], -k * R * 0.25 - R * 0.15, 0, 0); /* the dark doorway, steps going down into it */
+    for (let k = -2; k <= 2; k++) this.box(m, 3, R * 0.95, 3, P.grate, 4, 0, k * R * 0.13); this.box(m, 3, 4, R * 0.7, P.grate, 4, R * 0.45, 0); this.box(m, 3, 4, R * 0.7, P.grate, 4, R * 0.9, 0); /* the grate's bars and crossbars */
+    this.box(m, 6, 12, 12, P.bone, 2, R * 1.02, 0); this.box(m, 7, 3, 3, P.cryptDark, 2, R * 1.08, -3); this.box(m, 7, 3, 3, P.cryptDark, 2, R * 1.08, 3); o.mesh = m; }, /* a skull over the door */
+  /* the Graveyard's mist drifting, while the player is there */
+  mistStep(t) { const M = this.mist, G = CFG.GRAVEYARD; if (!M) return; for (const { q, m } of M.list) m.position.set(q.x + Math.sin(t * G.mistSpeed + q.ph) * G.mistDrift, 0, q.y + Math.cos(t * G.mistSpeed * 0.7 + q.ph) * G.mistDrift * 0.6); },
   /* an area's far-end cairn (js/areas.js addFar): a heap of pale stones, smaller up to the top, a pole out of it and a little flag in its piece's colour */
   cairn(g, o) { const P = CFG.PAL, r = CFG.AREAS.cairnR, st = [];
     for (let k = 0; k < 4; k++) { const w = r * 2 * (1 - k * 0.2); st.push([o.x + (k % 2 ? 2 : -2), k * r * 0.5, o.y + (k % 2 ? -1 : 1), w, r * 0.55, w * 0.9, this.pick(P.rockSea, k * 5 + 1)]); }
@@ -232,10 +266,10 @@ const Stage = {
       for (let r = 0; r < V.rows; r++) { const ph = (t * V.speed / V.span + r / V.rows + i * 0.013) % 1, rise = Math.sin(ph * Math.PI), u = su + V.span * (1 - ph);
         o.position.set(World.xAt(a, u), -W.waterDrop + rise * V.height * 0.5, a.cy + v); o.scale.set(10 + rise * 10, Math.max(0.01, rise * V.height), V.foam * 0.95); o.updateMatrix(); w.swell.setMatrixAt(i * V.rows + r, o.matrix); } }
     w.foam.instanceMatrix.needsUpdate = true; w.swell.instanceMatrix.needsUpdate = true; },
-  /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, the City's lilac roofs, the Desert's sand, or grass green back to the forest) */
+  /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, the City's lilac roofs, the Desert's sand, the Graveyard's grey stone, or grass green back to the forest) */
   signpost(parent, o) { const P = CFG.PAL, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; parent.add(m);
     this.box(m, 7, 56, 7, P.sign, 0, 0, 0); this.box(m, 40, 16, 4, P.signBoard, 14, 36, 0); this.box(m, 10, 10, 4, P.signBoard, 38, 39, 0);
-    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : o.to === 'desert' ? P.dune[1] : P.sea[0], 14, 42, 0); return m; },
+    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : o.to === 'desert' ? P.dune[1] : o.to === 'graveyard' ? P.headstone[1] : P.sea[0], 14, 42, 0); return m; },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
     this.box(o, r * 1.8, r * 1.1, r * 1.6, col, 0, 0, 0); this.box(o, r * 1.2, r * 0.7, r * 1.2, col, r * 0.2, r * 1.1, -r * 0.1);
     for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
@@ -282,6 +316,19 @@ const Stage = {
       const sw = new this.T.Group(); body.add(sw); for (let k = 0; k < 5; k++) { const w = r * (0.5 + k * 0.32); const m = this.box(sw, w, r * 0.42, w, k % 2 ? (o.dust || c) : c, 0, k * r * 0.42, 0); m.rotation.y = k * 0.5; }
       this.box(body, r * 1.4, r * 1.1, r * 1.4, o.hood || c, 0, r * 2.1, 0); this.box(body, 2, 4, 4, o.eye || '#7a5f9a', r * 0.71, r * 2.5, -r * 0.25); this.box(body, 2, 4, 4, o.eye || '#7a5f9a', r * 0.71, r * 2.5, r * 0.25);
       g.userData.swirl = sw; }
+    else if (f.key === 'ghost') { /* a pale hooded wisp: a tapering trail of mist under a body and hood, two dark eyes, arms reaching out; its own see-through
+        material (sync fades it in and out) */
+      const mt = new this.T.MeshLambertMaterial({ color: c, transparent: true, opacity: 0.2, depthWrite: false, emissive: new this.T.Color(c).multiplyScalar(0.3) }), hm = mt.clone(), em = new this.T.MeshLambertMaterial({ color: o.eye || '#6d5b8f', transparent: true, opacity: 0.2 });
+      hm.color.set(o.hood || c); for (let k = 0; k < 3; k++) this.box(body, r * (0.5 + k * 0.3), r * 0.5, r * (0.5 + k * 0.3), c, -r * 0.3 + k * 0.1 * r, k * r * 0.5, 0, mt); /* the trail, widening up into the body */
+      this.box(body, r * 1.3, r * 1.2, r * 1.3, c, 0, r * 1.5, 0, mt); this.box(body, r * 1.4, r * 1.1, r * 1.4, c, 0, r * 2.6, 0, hm); this.box(body, r * 0.6, r * 0.5, r * 0.2, c, r * 0.7, r * 2.0, -r * 0.75, mt); this.box(body, r * 0.6, r * 0.5, r * 0.2, c, r * 0.7, r * 2.0, r * 0.75, mt);
+      this.box(body, 2, 5, 4, o.eye || '#6d5b8f', r * 0.71, r * 3.0, -r * 0.28, em); this.box(body, 2, 5, 4, o.eye || '#6d5b8f', r * 0.71, r * 3.0, r * 0.28, em); g.userData.mats = [mt, hm, em]; }
+    else if (f.key === 'ghoul') { const m = this.figure(body, { tunic: o.rags || '#9d93ad', legs: o.legs || '#8a7f99', hat: o.hair || '#7d7290', skin: o.skin || c }); m.rotation.z = -0.3; /* hunched forward */
+      for (const n of ['armL', 'armR']) { this.box(m.userData.parts[n], 7, 8, 7, o.skin || c, 0, -24, 0); this.box(m.userData.parts[n], 3, 5, 6, '#fff8ec', 2, -29, 0); } /* long arms, pale claws */
+      g.userData.parts = m.userData.parts; }
+    else if (f.key === 'skeleton') { const bn = o.bone || '#f4efe6', sh = o.shade || '#d9d0c4', m = this.figure(body, { tunic: bn, legs: sh, hat: sh, skin: bn }); m.scale.setScalar(0.9);
+      for (let k = 0; k < 3; k++) this.box(m, 2, 2, 14, '#8f86a6', 7, 14 + k * 5, 0); /* its ribs */ this.box(m, 2, 5, 5, '#4a3a5a', 9.6, 41, -4); this.box(m, 2, 5, 5, '#4a3a5a', 9.6, 41, 4); /* hollow eyes */
+      const P = m.userData.parts; this.box(P.armL, 30, 3, 3, o.bow || '#b48a6a', 0, -18, 0); this.box(P.armL, 24, 1.5, 1.5, '#ffffff', 0, -13, 0); /* the bow in its left hand, across the arm: upright once raised */
+      g.userData.parts = P; }
     else if (f.key === 'crystal-shard') { const m = this.box(body, r * 1.3, r * 2.2, r * 1.3, c, 0, r * 1.5, 0, this.glowMat(c, 0.35)); m.rotation.y = Math.PI / 4; }
     else { this.box(body, r * 2, r * 1.5, r * 2, c, 0, 0, 0); this.box(body, r * 1.3, r * 0.5, r * 1.3, o.shine || '#d8f8e2', -r * 0.1, r * 1.5, 0); /* a wobbling cube with a shine on top */
       this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, -r * 0.4); this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, r * 0.4); }
@@ -372,6 +419,10 @@ const Stage = {
         B.rotation.x = o.moving ? Math.sin(o.walk * 6) * 0.08 : 0; B.scale.setScalar(fl); continue; }
       if (f.key === 'dust-wraith') { const wind = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; g.userData.swirl.rotation.y += 0.08 + wind * 0.6; /* the funnel spins, faster and wider as it winds up its gust */
         B.scale.set(fl * (1 + wind * 0.35), fl, fl * (1 + wind * 0.35)); continue; }
+      if (f.key === 'ghost') { const k = o.fade === undefined ? o.faint : o.fade; for (const mt of g.userData.mats) mt.opacity = 0.06 + 0.84 * k; /* faint, then solid as it fades in */
+        B.rotation.z = Math.sin(Game.time * 3 + o.spin * 2) * 0.1; B.scale.setScalar(fl * (o.fadeT > 0 ? 1 + 0.12 * Math.sin(Game.time * 30) : 1)); continue; } /* it sways; it shivers while fading in */
+      if (f.key === 'skeleton') { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0, up = o.aimT > 0 ? Math.min(1, (1 - o.aimT / o.aimWarn) * 3) : 0; /* the bow raised and drawn: about to loose */
+        P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = up ? up * 1.55 : -s * 0.8; P.armR.rotation.z = up ? up * 1.35 : s * 0.8; B.scale.setScalar(fl); continue; }
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
         /* the ogre's slam: the club rises over its head while the ring shows, then is down in front of it for a moment */
@@ -385,7 +436,11 @@ const Stage = {
       o.lid = o.open ? Math.min(1, o.lid + 0.08) : 0; o.lidMesh.rotation.x = -o.lid * 1.9; }
     for (const o of Wd.runes) if (o.glyphMesh) o.glyphMesh.material = o.lit ? this.glowMat(o.glyphCol, 0.8) : this.mat(o.glyphCol);
     const d = Wd.door; if (d && d.mesh) { if (d.open) d.sink = Math.min(1, d.sink + 0.02); d.mesh.position.y = -d.sink * 124; d.mesh.visible = d.sink < 1; }
-    const dark = Wd.inCave(); if (dark !== this.dark) { this.dark = dark; const col = dark ? CFG.PAL.caveSky : CFG.STAGE.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark; }
+    /* the cave's dark beyond its walls; the Graveyard's dusk: a greyer sky, the mist drawn nearer and the light dimmer (after Fishmonger's dusk, which greys its sky and fog) */
+    const dark = Wd.inCave(), ar = Wd.area && Wd.area(), misty = !!(ar && ar.kind === 'graveyard'), S = CFG.STAGE, G = CFG.GRAVEYARD;
+    if (dark !== this.dark || misty !== this.misty) { this.dark = dark; this.misty = misty; const col = dark ? CFG.PAL.caveSky : misty ? G.sky : S.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark;
+      this.scene.fog.near = misty ? G.fogNear : S.fogNear; this.scene.fog.far = misty ? G.fogFar : S.fogFar; this.hemi.intensity = misty ? G.light : this.hemiBase; }
+    if (misty) this.mistStep(Game.time);
     for (const t of Wd.shaken) this.shakeTree(t);
     if (this.wave && Wd.area && Wd.area() === this.wave.a) this.waves(Game.time); /* the Seaside's waves, while the player is there */
     for (const b of Wd.bushes) if (b.mesh) { const w = b.wob > 0 ? Math.sin(b.wob * 40) * b.wob * 0.6 : 0; b.mesh.rotation.z = w * 0.4; b.mesh.rotation.x = w * 0.3; b.mesh.scale.y = 1 + Math.abs(w) * 0.3; } },

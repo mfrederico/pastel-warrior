@@ -211,7 +211,8 @@ const World = {
     for (const a of this.areas) if (a.pier && !this.fishing) out.push({ key: 'pier', obj: a.pier }); /* the pier's far end: E there fishes (js/fishing.js) */
     for (const g of this.guards) out.push(g); /* the City's spear guards: a talk (js/city.js) */
     for (const a of this.areas) if (a.fountain) out.push({ key: 'fountain', obj: a.fountain }); /* the City's fountain: a drink (js/status.js) */
-    for (const a of this.areas) if (a.dig && !a.dig.open) out.push({ key: 'buried-chest', obj: a.dig }); /* the Desert's buried chest, until dug up: a spadeful (js/desert.js) */ return out; },
+    for (const a of this.areas) if (a.dig && !a.dig.open) out.push({ key: 'buried-chest', obj: a.dig }); /* the Desert's buried chest, until dug up: a spadeful (js/desert.js) */
+    for (const a of this.areas) if (a.crypt) out.push({ key: 'catacomb', obj: a.crypt }); /* the Graveyard's catacomb entrance: its grate (js/graveyard.js) */ return out; },
   /* what a pebble or the sword can hit: the bushes and the foes */
   isTarget(key) { return key === 'bush' || this.isFoe(key); },
   targets() { return this.bushes.map(b => ({ key: 'bush', obj: b })).concat(this.foes); },
@@ -342,6 +343,9 @@ const World = {
     Events.action('Knock', (ctx, a) => this.knock(ctx.target, +a.force || 0));
     Events.action('Lunge', (ctx, a) => this.lunge(ctx.target, +a.crouch, +a.speed, +a.time));
     Events.action('ShootAt', (ctx, a) => this.foeShoot(ctx.target, String(a.item || 'arrow')));
+    Events.action('Aim', (ctx, a) => this.aim(ctx.target, +a.time || 0)); /* a skeleton draws its bow (js/foes.js) */
+    Events.action('FadeIn', (ctx, a) => this.fadeIn(ctx.target, +a.time || 0, +a.stay || 0)); /* a ghost fades in to rush (js/foes.js) */
+    Events.state('self.seen', (t) => t && (t.fadeT > 0 || t.stayT > 0) ? 'yes' : 'no'); /* a ghost fading in or rushing: yes */
     Events.action('GiveFame', (ctx, a) => { const p = this.player, n = Math.round(+a.amount || 0); if (!p || !n) return; p.fame = (p.fame || 0) + n; Game.score = p.fame; Game.msg((n > 0 ? '+' : '') + n + ' fame', n > 0 ? '#c9a2ff' : CFG.PAL.fameLow); });
     Events.action('Shield', (ctx, a) => { if (this.player) this.player.safeT = +a.time || 0; });
     Events.action('Shake', (ctx, a) => { Game.shake = Math.max(Game.shake, +a.amount || 0); });
@@ -385,6 +389,7 @@ const World = {
     Events.action('LetPass', (ctx) => this.letPass(ctx.target));
     Events.action('OpenGate', (ctx, a) => this.openGate(String(a.side)));
     Events.state('self.way', (t) => this.wayStage(t));
+    Events.state('self.gate', (t) => t && t.gate && t.gate.side || 'none'); /* the City gate a signpost lies beyond (js/desert.js, js/graveyard.js) */
     /* the player's status (js/status.js): poison, desiccation, a drink's cure */
     Events.action('Poison', (ctx, a) => this.poison(+a.amount || 0, +a.time || 0));
     Events.action('Desiccate', (ctx, a) => this.desiccate(+a.amount || 0));

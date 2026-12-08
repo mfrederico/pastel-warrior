@@ -34,6 +34,8 @@ const CFG = {
     dune: ['#ffe9c2', '#fde3b4', '#fff0d2'], flat: ['#f1d6b0', '#ecd0a8', '#f4dcb8'], crack: '#d9b98f', desertRock: ['#e8c9a8', '#dfbe9c', '#efd3b6'], // the Desert: its dunes, its baked flats, their cracks, its rocks
     cactus: ['#9fd8a8', '#8fcf9f', '#aee0b4'], cactusFlower: '#ff9fc4', bone: '#fff8ec', boneShade: '#eadfce', // a cactus, the flower on its top; bones lying in the sand
     lakebed: ['#d6bfc0', '#cfb6b8', '#dcc7c6'], salt: ['#ffffff', '#f8f4f6'], lakeCrack: '#a98d93', reed: ['#d9c49a', '#cdb68a'], boat: ['#c9a27c', '#b98f6a'], mound: '#e9cfa4', // the Desert's old lakebed: its dried clay, the white salt crust of its old shore, the deep cracks, dead reeds, the stranded boat, the mound over the buried chest
+    moss: ['#c6d8c3', '#bfd2bd', '#cddfca', '#c2d0c6'], lane: ['#ddd6e5', '#d4ccdf'], plot: ['#c4b7a4', '#bcae9a'], headstone: ['#cfc8dc', '#c3bad3', '#d9d3e4'], stoneMoss: '#a9c4a6', // the Graveyard: its mossy grass, the gravel lane, the earth of the plots, the headstones and the moss on them
+    deadWood: ['#a596b3', '#9a8aa8'], crypt: ['#c8c0d8', '#bcb3cf'], cryptDark: '#3b3150', grate: '#6d6480', mist: '#ffffff', // dead trees' bare wood, the catacomb's stone, its dark doorway and iron grate, the mist
     cobble: ['#e6e0ee', '#ddd6e8', '#ebe5f2'], square: ['#f6eaf2', '#efe0ec', '#f9eff5'], yard: ['#d3f0d6', '#c9ebcd'], // the City: its streets and roads, its square, the gardens between the houses
     cityWall: ['#efe6f7', '#e6dcf0', '#f3ecfa'], cityRoof: '#cdb8f2', portcullis: '#8f86a6', gateWood: '#c9a27c', fountain: '#d6cde6', // the City's walls (and towers, under their roofs), a shut gate's bars and doors, the fountain's stone
     glyph: ['#ff9fc4', '#9fdcb0', '#ffe58a'], // the three rune stones' glyphs (and the door's), in rune order 0, 1, 2
@@ -92,6 +94,7 @@ const CFG = {
     sand: '#f8e5bf', wetSand: '#e8d1ab', sea: '#8fcdee', pier: '#d9ac7e', seaRock: '#cfc5df', sign: '#ff9fc4', // the Seaside on the maps; sign: a signpost (a way to another place)
     street: '#e2dbec', cityWall: '#b9aed0', gateShut: '#a77b5c', fountain: '#9fd3f2', // the City on the maps: its streets and square, its walls, a shut gate, the fountain
     dune: '#fdebc8', flat: '#ecd0a8', cactus: '#8fcf9f', desertRock: '#dcbc9a', // the Desert on the maps: its dunes, its baked flats, its cacti and its rocks
+    moss: '#c3d6c0', lane: '#d9d2e2', plot: '#b9ae9e', grave: '#a99cc2', deadTree: '#9a8aa8', crypt: '#8f86a6', // the Graveyard on the maps: its mossy grass, the gravel lane, the plots, the headstones, dead trees and the catacomb
     lakebed: '#d6bfc0', salt: '#ffffff', dig: '#a77b5c', // the old lakebed on the maps: its clay, its salt shore, the buried chest's mound (until dug up)
     fog: '#efe6f7', caveFog: '#3b3150', // the fog over what has not been seen yet: pastel in the forest, the rock's own dark in the cave
     player: '#ff6f9f', playerEdge: '#ffffff', frame: 'rgba(255,255,255,0.9)' },
@@ -234,6 +237,21 @@ const CFG = {
   // the status a foe can put on the player (js/status.js): tick is how often (seconds) poison bites; dryFloor the least the most hit
   // points can be brought down to by desiccation (a drink at the City's fountain or the well gives them back)
   STATUS: { tick: 1, dryFloor: 10 },
+  // the Graveyard (js/graveyard.js), through Highcrest's east gate: name, music and mapTitle as the Seaside's; w, h its size, pad the ground
+  // past its edges (only seen), cell its ground blocks; it lies beyond the City on the side away from the Seaside, its ground apart from the
+  // City's by CFG.AREAS.apart. border: rows of dead trees framing it; plots: how many plots of graves, each rows x cols headstones (plotRows,
+  // plotCols) spaced graveGap apart (a headstone is solid, stoneR); deadTrees: how many dead trees stand about (deadR how wide one is solid);
+  // pathW the width of the gravel lane from the way in to the catacomb, pathBend how far it winds; crypt how far in from the far (east) edge
+  // the catacomb's entrance stands (a share of w), cryptR its solid size; mist: how many patches of mist drift over it (mistR their sizes,
+  // mistDrift how far each drifts, mistSpeed how fast); sky, fogNear, fogFar, light: the dusky sky, the nearer mist and the dimmer light
+  // while the player is there; ghosts: how many drift alone (at least the gravedigger's 8: foes do not come back); ghouls, skeletons, goblins, wolves: camps, each [how many camps, fewest,
+  // most]; signOut: how far out from the City's east gate its signpost stands on the road (a share of the City's meadow)
+  GRAVEYARD: { name: 'The Graveyard', music: 'graveyard', mapTitle: 'MAP · THE GRAVEYARD', w: 2200, h: 1600, pad: 800, cell: 40, border: 2, plots: 9, plotRows: 3, plotCols: 4, graveGap: 72, stoneR: 12,
+    deadTrees: 24, deadR: 14, pathW: 100, pathBend: 140, crypt: 0.16, cryptR: 70, mist: 46, mistR: [90, 190], mistDrift: 60, mistSpeed: 0.15,
+    sky: '#ddd3ea', fogNear: 1550, fogFar: 3100, light: 1.35, ghosts: 10, ghouls: [3, 1, 2], skeletons: [4, 1, 2], goblins: [2, 2, 3], wolves: [2, 2, 3], signOut: 0.55 },
+  // the Studio's jumps into the Graveyard (and ?at=graveyard, ?at=ghost, ?at=ghoul, ?at=skeleton, ?at=catacomb): how far from the foe the
+  // player stands; crypt how far before the catacomb's doorway (down the lane)
+  GRAVE_JUMP: { stand: 170, crypt: 80 },
   // the Studio's jumps into the Desert (and ?at=desert, ?at=scorpion, ?at=wraith, ?at=status): how far from the foe the player stands;
   // the status jump's poison (per tick, seconds) and desiccation
   DESERT_JUMP: { stand: 170, poison: 1, poisonTime: 6, dry: 8, dig: 46 }, // dig: how far south of the buried chest ?at=lakebed stands the player
@@ -247,7 +265,7 @@ const CFG = {
   // quests and the saved run: the "!" (a quest to give) and "?" (ready to hand in) over a giver's head, how high (world units) and how
   // big they are drawn, how fast they bob; the colour of the "Run saved" message
   QUEST: { markH: 96, markSize: 40, bob: 4, offer: '#ffcf4a', ready: '#7fd6a0', saved: '#8fcfa8', touchY: 80 }, // touchY: how far down (canvas units) the HUD's quest list moves on a touch screen, below the corner buttons
-  FOE: { aggro: 0.7, lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14, flap: 7, flyBob: 0.25 }, // aggro: the share of the ground from the player to the nearest screen edge within which a foe may notice the player (it caps each foe's own sight, so a foe starts hunting only once it is well on screen); flap: how fast a flier bobs; flyBob: how far (a share of its height)
+  FOE: { aggro: 0.7, lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14, flap: 7, flyBob: 0.25, fadeOut: 1.5 }, // fadeOut: how fast a ghost fades back out after its rush (of its full look, each second); aggro: the share of the ground from the player to the nearest screen edge within which a foe may notice the player (it caps each foe's own sight, so a foe starts hunting only once it is well on screen); flap: how fast a flier bobs; flyBob: how far (a share of its height)
   // the bindings: game code asks for an action, never a key. keys: keyboard codes; mouse: 0 left, 2 right; click: what a click
   // or tap does. Left click on the ground walks there (click to move); left click on a thing fires at it or uses it; right click attacks.
   CONTROLS: {

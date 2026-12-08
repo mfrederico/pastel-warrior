@@ -88,9 +88,10 @@ Object.assign(World, {
   botDig(a) { const o = a.dig, p = this.player, B = CFG.BOT; if (!o || o.open) return false; p.useOn = null;
     if (Math.hypot(o.x - p.x, o.y - p.y) > CFG.WALK.use) { p.target = { x: o.x, y: o.y }; return true; }
     p.target = null; if (this.botUse <= 0) { this.botUse = B.useEvery; this.use({ key: 'buried-chest', obj: o }); } return true; },
-  /* the next step from inside the City to the Desert's signpost: round the fountain to the west street, along it out of the gate */
-  cityWest(a, d) { const p = this.player, C = CFG.CITY, f = a.fountain, clear = C.fountain * 3, g = a.gates.find(q => q.side === 'west');
+  /* the next step from inside the City to an outer area's signpost (the Desert's beyond the west gate, the Graveyard's beyond the east):
+     round the fountain to that side of the square, along the street out of the gate (d: the area; its signpost's gate is the way out) */
+  cityOut(a, d) { const p = this.player, C = CFG.CITY, f = a.fountain, clear = C.fountain * 3, g = d.from.gate, n = g.nx;
     if (!this.insideWalls(a, p.x, p.y)) return { x: d.from.x, y: d.from.y };
-    if (p.x > f.x - clear) return Math.abs(p.y - f.y) < clear * 0.8 ? { x: p.x, y: f.y + Math.sign(p.y - f.y || 1) * clear } : { x: f.x - clear * 1.1, y: p.y }; /* east of the fountain's west side: out to clear of it, then west past it */
-    return Math.abs(p.y - g.y) > C.streetW / 4 ? { x: p.x, y: g.y } : { x: g.x - C.wall - C.mouth, y: g.y }; },
+    if ((p.x - f.x) * n < clear) return Math.abs(p.y - f.y) < clear * 0.8 ? { x: p.x, y: f.y + Math.sign(p.y - f.y || 1) * clear } : { x: f.x + n * clear * 1.1, y: p.y }; /* not yet past the fountain on the gate's side: out to clear of it, then past it */
+    return Math.abs(p.y - g.y) > C.streetW / 4 ? { x: p.x, y: g.y } : { x: g.x + n * (C.wall + C.mouth), y: g.y }; },
 });

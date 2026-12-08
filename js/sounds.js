@@ -69,6 +69,15 @@ Object.assign(SFX.FALLBACK, {
   drink: [{ w: 'sine', f0: 500, f1: 900, d: 0.08, v: 0.2 }, { w: 'sine', f0: 700, f1: 1200, d: 0.08, v: 0.18, t: 90 }], // a sip of water
   gate: [{ w: 'noise', f0: 600, f1: 200, d: 0.7, v: 0.25, lfo: 14, depth: 300 }, { w: 'square', f0: 90, f1: 60, d: 0.6, v: 0.2, crush: 1 }, { w: 'sine', f0: 55, f1: 30, d: 0.3, v: 0.5, t: 650 }], // a City gate's chains grinding as its bars sink, then a thud
   chart: [{ w: 'triangle', f0: 660, f1: 660, d: 0.12, v: 0.25 }, { w: 'triangle', f0: 880, f1: 880, d: 0.12, v: 0.25, t: 110 }, { w: 'sine', f0: 1320, f1: 1320, d: 0.3, v: 0.2, t: 220 }], // three rising notes: a far end charted
+  // ---- the Graveyard's foes ----
+  moan: [{ w: 'sine', f0: 220, f1: 330, d: 0.8, v: 0.22, lfo: 5, depth: 25 }, { w: 'sine', f0: 330, f1: 247, d: 0.6, v: 0.14, t: 250, lfo: 4, depth: 20 }, { w: 'noise', f0: 500, f1: 900, d: 0.8, v: 0.06 }], // a ghost fading in: a low, wavering oo-oo
+  chill: [{ w: 'noise', f0: 5000, f1: 1800, d: 0.3, v: 0.25 }, { w: 'sine', f0: 1600, f1: 700, d: 0.3, v: 0.18 }], // a ghost's touch: an icy hiss
+  wail: [{ w: 'sine', f0: 660, f1: 1500, d: 0.6, v: 0.2, lfo: 7, depth: 40 }, { w: 'noise', f0: 2000, f1: 4000, d: 0.5, v: 0.1 }], // a ghost laid to rest: a wail rising away
+  snarl: [{ w: 'sawtooth', f0: 140, f1: 110, d: 0.4, v: 0.28, lfo: 22, depth: 18 }, { w: 'noise', f0: 900, f1: 400, d: 0.35, v: 0.22 }], // a ghoul crouching to leap
+  rake: [{ w: 'noise', f0: 4000, f1: 1500, d: 0.07, v: 0.35 }, { w: 'noise', f0: 3600, f1: 1200, d: 0.07, v: 0.3, t: 70 }, { w: 'sine', f0: 200, f1: 90, d: 0.12, v: 0.3 }], // its claws: two quick scratches
+  groan: [{ w: 'sawtooth', f0: 120, f1: 60, d: 0.55, v: 0.28, lfo: 6, depth: 10 }, { w: 'noise', f0: 600, f1: 150, d: 0.4, v: 0.2 }], // a ghoul falling
+  creak: [{ w: 'sawtooth', f0: 300, f1: 420, d: 0.45, v: 0.14, lfo: 30, depth: 40 }, { w: 'noise', f0: 1800, f1: 2400, d: 0.3, v: 0.08 }], // a skeleton's bow drawn: the wood creaks
+  rattle: [{ w: 'noise', f0: 3500, f1: 1500, d: 0.05, v: 0.3 }, { w: 'square', f0: 900, f1: 700, d: 0.04, v: 0.15, t: 60 }, { w: 'noise', f0: 3000, f1: 1200, d: 0.05, v: 0.28, t: 120 }, { w: 'square', f0: 700, f1: 500, d: 0.05, v: 0.15, t: 190 }], // a skeleton falling apart: bones clattering
   door: [{ w: 'sawtooth', f0: 90, f1: 140, d: 0.35, v: 0.2, lfo: 12, depth: 15 }, { w: 'sine', f0: 80, f1: 40, d: 0.2, v: 0.4, t: 300 }], // a creak and a thump
   rune: [{ w: 'sine', f0: 880, f1: 880, d: 0.35, v: 0.25, lfo: 7, depth: 12 }, { w: 'sine', f0: 1320, f1: 1320, d: 0.35, v: 0.18, t: 90 }], // a stone hums
   // ---- fishing off the pier ----

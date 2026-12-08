@@ -1,6 +1,7 @@
 // The forest's enemies, as engine: the camps the generator places (harder further from town, CFG.CAMPS), each foe's movement by its
 // brain (hop: a slime's bursts; lunge: a wolf circling, crouching and lunging; archer: a goblin keeping its distance; swoop: a bat's
-// dashes; orbit: a shard circling its owner; scuttle: a crab's zigzag; any foe may crouch and lunge when its piece runs Lunge), its timer while
+// dashes; orbit: a shard circling its owner; scuttle: a crab's zigzag; haunt: a ghost drifting faintly, then fading in and rushing; any foe may
+// crouch and lunge when its piece runs Lunge (leaping, with leap), or stand and draw a bow when it runs Aim), its timer while
 // it hunts, touching the player, being hit (a flash), knock-backs, the shots foes throw (arrows) and the player's hurt. No rules here:
 // what a foe does on its timer, when touched, hit or killed is in its piece (js/pieces/slime.js, thornwolf.js, goblin.js) and the
 // enemies' group (js/pieces/group-enemy.js). A foe is { key, obj }; obj has the piece's values (speed, sight, max_hp...) and hp.
@@ -32,16 +33,19 @@ Object.assign(World, {
   updateFoes(dt) { const p = this.player; p.safeT = Math.max(0, (p.safeT || 0) - dt);
     for (let i = this.foes.length - 1; i >= 0; i--) { const f = this.foes[i]; if (!f.obj.gone) this.updateFoe(f, dt); if (f.obj.gone) { if (f.obj.unique && f.obj.hp <= 0) { this.slain.push(f.key); if (f.key === CFG.SEAL.guard) this.openBridge(); } /* a one-off foe (the ogre) stays slain in the saved run; the bridge's guard dead opens the bridge */ Stage.remove(f); this.foes.splice(i, 1); } } },
   updateFoe(f, dt) { const o = f.obj, p = this.player, F = CFG.FOE, W = CFG.WORLD; o.flashT = Math.max(0, o.flashT - dt);
-    const sight = Math.min(o.sight, this.aggroR()), dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(o.x - o.home.x, o.y - o.home.y), inTown = Math.hypot(p.x, p.y) < W.townR, busy = o.crouchT > 0 || o.lungeT > 0 || o.slamT > 0;
+    const sight = Math.min(o.sight, this.aggroR()), dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(o.x - o.home.x, o.y - o.home.y), inTown = Math.hypot(p.x, p.y) < W.townR, busy = o.crouchT > 0 || o.lungeT > 0 || o.slamT > 0 || o.aimT > 0 || o.fadeT > 0 || o.stayT > 0;
     /* who it is after: it notices the player within its sight, gives up when the player gets away, hides in town or it strays too far, then goes home */
     if (o.state === 'idle' && d < sight && !inTown) o.state = 'chase';
     else if (o.state === 'chase' && !busy && (d > sight * F.lose || far > (o.leash || CFG.CAMPS.leash) || inTown)) o.state = 'home';
     else if (o.state === 'home' && far < F.homeNear) o.state = 'idle';
     let vx = 0, vy = 0; const lunging = o.lungeT > 0; /* (a lunge that starts this step has not moved yet) */ const toward = (x, y, sp) => { const ax = x - o.x, ay = y - o.y, l = Math.hypot(ax, ay) || 1; vx = ax / l * sp; vy = ay / l * sp; };
+    if (o.brain === 'haunt') this.stepFade(o, dt); /* a ghost: faint, fading in, or seen for its rush */
     if (o.brain === 'orbit') this.orbit(o, dt); /* a crystal shard circles the golem (js/cave.js) */
     else if (o.knockT > 0) { o.knockT -= dt; vx = o.kx; vy = o.ky; }
     else if (o.slamT > 0) this.stepSlam(f, dt); /* winding up a slam (js/quests.js): it stands still, the ring shows */
     else if (o.slamAfter > 0) o.slamAfter -= dt; /* the club down after the blow: a moment to hit back */
+    else if (o.aimT > 0) { o.aimT -= dt; o.face = o.aimA; if (o.aimT <= 0) { o.loosing = true; this.emit('loose', f.key, {}, o); o.loosing = false; } } /* drawing its bow (Aim): it stands still, aimed, then looses */
+    else if (o.fadeT > 0) o.face = Math.atan2(dy, dx); /* a ghost fading in: it hangs still, facing the player (the warning) */
     else if (o.brain === 'hop') { /* bursts: a hop every hop_time, toward the player when hunting */
       o.hopT -= dt; if (o.hopT <= 0) { o.hopT = o.hop_time; o.hopLeft = o.hop_len;
         o.hopA = o.state === 'chase' ? Math.atan2(dy, dx) + U.rand(-0.3, 0.3) : o.state === 'home' ? Math.atan2(o.home.y - o.y, o.home.x - o.x) : U.rand(0, TAU); }
@@ -60,6 +64,7 @@ Object.assign(World, {
     else if (o.state === 'chase' && o.brain === 'archer') { /* keeps its distance: runs when the player closes in, comes nearer when far, sidesteps between */
       if (d < o.flee_at) toward(o.x - dx, o.y - dy, o.speed * F.flee); else if (d > o.keep_at) toward(p.x, p.y, o.speed); else { vx = -dy / d * o.spin * o.speed * F.strafe; vy = dx / d * o.spin * o.speed * F.strafe; }
       o.face = Math.atan2(dy, dx); }
+    else if (o.state === 'chase' && o.brain === 'haunt') { toward(p.x, p.y, o.stayT > 0 ? o.speed : o.speed * o.drift); o.face = Math.atan2(dy, dx); } /* a ghost: a slow drift while faint, a rush once seen */
     else if (o.state === 'chase') toward(p.x, p.y, o.speed);
     else if (o.state === 'home') toward(o.home.x, o.home.y, o.speed);
     else { /* idle: ambles round its camp, standing about between strolls */
@@ -70,25 +75,36 @@ Object.assign(World, {
     const was = { x: o.x, y: o.y }; if (vx || vy) this.move(o, vx * dt, vy * dt, o.radius);
     const td = Math.hypot(o.x, o.y), keep = W.townR + F.townPad; if (td < keep) { o.x = o.x / (td || 1) * keep; o.y = o.y / (td || 1) * keep; } /* no foe enters town */
     if (o.wades) o.z = this.wet(o.x, o.y) ? -CFG.WORLD.waterDrop : 0; /* a wader stands down in the water */
+    if (o.leap) o.z = o.lungeT > 0 ? Math.sin(Math.PI * (1 - o.lungeT / o.lungeLen)) * o.leap : 0; /* a leaper (a ghoul) arcs up through its lunge */
     if (o.fly) o.z = o.fly * (1 + Math.sin(this.t * CFG.FOE.flap + o.spin * 3) * CFG.FOE.flyBob); /* a flier (a bat) bobs in the air */
     const moved = Math.hypot(o.x - was.x, o.y - was.y); o.moving = moved > 0.01; o.walk += moved / (o.radius || 10);
     if (lunging && o.lungeT > 0 && moved < o.lungeS * dt * CFG.WALK.stuck) o.lungeT = 0; /* a lunge into a tree stops there */
     if (o.goal && moved < o.speed * F.stroll * dt * CFG.WALK.stuck) { o.goal = null; o.wait = F.rest; }
     /* its timer, while it hunts: the piece decides (the wolf crouches to lunge, the goblin shoots) */
     if (o.state === 'chase' && Game.state === 'play') { o.thinkT -= dt; if (o.thinkT <= 0) { o.thinkT = o.think; o.n++; this.emit('timer', f.key, { n: o.n, dist: Math.round(d) }, o); } }
-    /* touching the player: once each time they meet (a slime bumps, a wolf's lunge lands) */
-    const on = U.hit(p.x, p.y, p.radius, o.x, o.y, o.radius); if (on && !o.touching && !o.gone) this.emit('touch', f.key, { by: 'player' }, o); o.touching = on; },
+    /* touching the player: once each time they meet (a slime bumps, a wolf's lunge lands); a ghost touches only once it has faded in */
+    const on = U.hit(p.x, p.y, p.radius, o.x, o.y, o.radius) && !(o.brain === 'haunt' && o.fade < 1); if (on && !o.touching && !o.gone) this.emit('touch', f.key, { by: 'player' }, o); o.touching = on; },
 
   /* ---- what a foe's piece can do ---- */
   /* pushed back away from the player (a hit, a bump); a lunge or a crouch is cut short */
-  knock(o, force) { const p = this.player, a = Math.atan2(o.y - p.y, o.x - p.x); o.kx = Math.cos(a) * force; o.ky = Math.sin(a) * force; o.knockT = CFG.FOE.knock; o.lungeT = 0; o.crouchT = 0; },
+  knock(o, force) { const p = this.player, a = Math.atan2(o.y - p.y, o.x - p.x); o.kx = Math.cos(a) * force; o.ky = Math.sin(a) * force; o.knockT = CFG.FOE.knock; o.lungeT = 0; o.crouchT = 0; o.aimT = 0; }, /* a hit spoils a bow's draw too */
   /* the wolf's lunge: a crouch of `crouch` seconds aimed where the player is now, then a straight dash at `speed` for `time` seconds */
   /* the Studio's jump (and ?at=wolf): the player, with a sword, near the thornwolf nearest town, so its crouch and lunge show at once */
   toWolf() { const p = this.player, ws = this.foes.filter(f => f.key === 'thornwolf'); if (!ws.length) return; if (!p.gear.weapon) this.giveItem('twig-sword');
     const o = ws.reduce((a, b) => Math.hypot(a.obj.x, a.obj.y) < Math.hypot(b.obj.x, b.obj.y) ? a : b).obj, d = CFG.WOLF_JUMP.stand, a = Math.atan2(-o.y, -o.x);
     p.x = o.x + Math.cos(a) * d; p.y = o.y + Math.sin(a) * d; p.face = a + Math.PI; Stage.focus.x = p.x; Stage.focus.y = p.y; },
   lunge(o, crouch, speed, time) { if (o.crouchT > 0 || o.lungeT > 0 || o.knockT > 0) return false; const p = this.player; o.lungeA = Math.atan2(p.y - o.y, p.x - o.x); o.crouchT = crouch; o.lungeS = speed; o.lungeLen = time; o.face = o.lungeA; return true; },
+  /* the Aim function: the foe stands and draws its bow for time seconds, aimed where the player stands now (its line shows on the ground,
+     js/render.js), then hears `loose` (its piece shoots then); false when it is already aiming or knocked back */
+  aim(o, time) { if (o.aimT > 0 || o.knockT > 0) return false; const p = this.player; o.aimA = Math.atan2(p.y - o.y, p.x - o.x); o.aimT = time; o.aimWarn = time; o.face = o.aimA; return true; },
+  /* the FadeIn function: a ghost fades in over time seconds (hanging still: its warning), then is seen for stay seconds, rushing at the
+     player (it touches only now), then fades back out; false when it is already fading in or seen */
+  fadeIn(o, time, stay) { if (o.fadeT > 0 || o.stayT > 0) return false; o.fadeT = time; o.fadeWarn = time; o.fadeStay = stay; return true; },
+  /* each step of a ghost: o.fade is how seen it is (its faint up to 1) */
+  stepFade(o, dt) { if (o.fade === undefined) o.fade = o.faint;
+    if (o.fadeT > 0) { o.fadeT -= dt; o.fade = o.faint + (1 - o.faint) * Math.min(1, 1 - o.fadeT / o.fadeWarn); if (o.fadeT <= 0) { o.fade = 1; o.stayT = o.fadeStay; } }
+    else if (o.stayT > 0) { o.stayT -= dt; o.fade = 1; } else o.fade = Math.max(o.faint, o.fade - dt * CFG.FOE.fadeOut); },
   /* a foe throws a shot (an arrow) at the player; its speed, damage and life are the shot's piece's */
-  foeShoot(from, key) { const p = this.player, a = Math.atan2(p.y - from.y, p.x - from.x), o = { x: from.x + Math.cos(a) * from.radius, y: from.y + Math.sin(a) * from.radius, dir: a, age: 0, hitSet: [], foe: true };
+  foeShoot(from, key) { const p = this.player, a = from.loosing ? from.aimA : Math.atan2(p.y - from.y, p.x - from.x), /* a drawn bow looses where it was aimed */ o = { x: from.x + Math.cos(a) * from.radius, y: from.y + Math.sin(a) * from.radius, dir: a, age: 0, hitSet: [], foe: true };
     this.emit('spawn', key, { by: 'foe' }, o); o.vx = Math.cos(a) * o.speed; o.vy = Math.sin(a) * o.speed; from.face = a; const s = { key, obj: o }; this.shots.push(s); Stage.add(s); },
 });

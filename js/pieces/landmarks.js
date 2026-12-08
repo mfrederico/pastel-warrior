@@ -95,3 +95,11 @@ define('bones', {});
 // The Desert's old lakebed: an oval of dried clay crazed into plates, sunk a little below the sand, a white salt crust where its shore
 // was, dead reeds, fish skeletons and a rowboat stranded on it. Its size is CFG.LAKEBED. A chest lies buried in it (buried-chest.js).
 define('lakebed', {});
+
+// A headstone of the Graveyard: a grey slab, a cross or a rounded stone, a little mossy, in the rows of its plots (some lean). Solid: it
+// stands in the way. Its size is CFG.GRAVEYARD.stoneR.
+define('headstone', {});
+
+// A dead tree of the Graveyard: a bare lilac-grey trunk with crooked branches and no leaves. Solid; a swing at it shakes nothing loose.
+// Its size is CFG.GRAVEYARD.deadR.
+define('dead-tree', {});

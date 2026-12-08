@@ -34,7 +34,7 @@ Object.assign(World, {
     return [tx, ty, -this.river.side * (W.size / 2 - CFG.AREAS.way), ty]; },
 
   /* ---- the areas, generated from the seed after the forest and the cave (so they stay as they were) ---- */
-  genAreas() { this.areas = []; this.ways = []; this.guards = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.botCityDone = false; this.botCityT = 0; this.botTalks = 0; this.botCityShop = false; this.botTalkAt = 0; this.botDesertDone = false; this.botAreaKey = null; this.genSeaside(); this.genCity(); /* the City (js/city.js) */ this.genDesert(); /* the Desert, beyond its west gate (js/desert.js) */ },
+  genAreas() { this.areas = []; this.ways = []; this.guards = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.botCityDone = false; this.botCityT = 0; this.botTalks = 0; this.botCityShop = false; this.botTalkAt = 0; this.botDesertDone = false; this.botGraveDone = false; this.botAreaKey = null; this.genSeaside(); this.genCity(); /* the City (js/city.js) */ this.genDesert(); /* the Desert, beyond its west gate (js/desert.js) */ this.genGraveyard(); /* the Graveyard, beyond its east gate (js/graveyard.js) */ },
   /* a signpost: walking into it takes the player `to` there; it points `face` */
   addWay(x, y, to, face) { const o = { x, y, to, face, met: false }; this.ways.push(o); this.emit('spawn', 'signpost', {}, o); return o; },
   genSeaside() { const S = CFG.SEASIDE, A = CFG.AREAS, W = CFG.WORLD, K = this.SEA, dir = -this.river.side, cy = -(W.size / 2 + A.gap + S.h / 2);
@@ -84,8 +84,8 @@ Object.assign(World, {
     /* walking up to an area's far end charts it, once a run: the cairn hears `reach` with the area's name and how many are charted */
     for (const a of this.areas) { const q = a.far; if (q && !this.charted.includes(a.key) && Math.hypot(p.x - q.x, p.y - q.y) < CFG.AREAS.farR) {
       this.charted.push(a.key); this.emit('reach', 'cairn', { place: a.name, charted: this.charted.length }, q); this.save(); } } },
-  /* the TakeWay function: the signpost's place: into its area, or back out of the area it stands in (to the forest, or the Desert's to the City) */
-  takeWay(o) { if (o.to === 'forest' || o.leave) { /* leave: the Desert's way back, in through the City's west gate (its area's back) */ const a = this.areaAt(o.x, o.y); if (a) this.leaveArea(a); } else this.enterArea(o.to); },
+  /* the TakeWay function: the signpost's place: into its area, or back out of the area it stands in (to the forest, or the Desert's and the Graveyard's to the City) */
+  takeWay(o) { if (o.to === 'forest' || o.leave) { /* leave: the Desert's (or the Graveyard's) way back, in through the City's west (east) gate (its area's back) */ const a = this.areaAt(o.x, o.y); if (a) this.leaveArea(a); } else this.enterArea(o.to); },
   enterArea(key) { const a = this.areas.find(x => x.key === key); if (!a) return; this.placePlayer(a.arrive.x, a.arrive.y, a.inFace); },
   leaveArea(a) { this.placePlayer(a.back.x, a.back.y, a.outFace); },
   /* the autopilot's next step out of an area: the City's way out through its south gate (js/city.js), else straight to the signpost */
@@ -107,7 +107,7 @@ Object.assign(World, {
     const f = this.foes.find(f => Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < p.gear.weapon.reach + (f.obj.radius || 0) * 0.5); /* a foe that caught up with it: a swing on the way */
     if (f && p.swingT <= 0) { this.botAim = { x: f.obj.x, y: f.obj.y }; Input.tapKey('KeyL'); } return true; },
   /* in an area: a few casts off the pier, then fight the nearest crab within seaSeek for seaStay seconds (swinging in reach, slinging on the way), then a walk to its far end's cairn (when not yet charted) and back out */
-  botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); if (a.kind === 'city') { this.botInCity(dt, a); return; } /* the City has its own (js/city.js) */ if (a.kind === 'desert') this.botDesertDone = true; else this.botSeaDone = true;
+  botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); if (a.kind === 'city') { this.botInCity(dt, a); return; } /* the City has its own (js/city.js) */ if (a.kind === 'desert') this.botDesertDone = true; else if (a.kind === 'graveyard') this.botGraveDone = true; else this.botSeaDone = true;
     if (this.botAreaKey !== a.key) { this.botAreaKey = a.key; this.botSeaT = 0; } /* each area's stay counts from its own start */
     const crab = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.fishGuard); if (!crab && this.botSeaT <= CFG.BOT.seaStay && this.botFishing(a)) return; /* first a few casts off the pier (js/fishing.js), unless a crab is on it; none once its stay is up (a crab that keeps coming near would else keep it between the pier and the crab) */
     this.botSeaT += dt;

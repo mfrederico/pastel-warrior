@@ -461,7 +461,7 @@
     },
     "signpost": {
       "name": "Signpost",
-      "about": "Signpost: a post with a board pointing the way at the end of a path; in the forest one at the map's edge away from the bridge leads to the Seaside and one across the river past the bridge leads to the City; the Seaside's and the City's lead back; walking into it takes the player there; on the road out of the City's west gate one leads to the Desert (it turns the player back while the gate is shut), and the Desert's leads back in through that gate",
+      "about": "Signpost: a post with a board pointing the way at the end of a path; in the forest one at the map's edge away from the bridge leads to the Seaside and one across the river past the bridge leads to the City; the Seaside's and the City's lead back; walking into it takes the player there; on the road out of the City's west gate one leads to the Desert (it turns the player back while the gate is shut), and the Desert's leads back in through that gate; on the road out of the City's east gate one leads to the Graveyard (it turns the player back while the gate is shut), and the Graveyard's leads back in through that gate",
       "groups": [
         "prop",
         "area"
@@ -778,6 +778,52 @@
         "landmark",
         "desert"
       ]
+    },
+    "ghost": {
+      "name": "Ghost",
+      "about": "Ghost: a pale hooded wisp drifting alone over the Graveyard, so faint it is hard to see; near the player it hangs still and fades in with a moan (its warning), then rushes at them for a moment, its touch a chill; only a faded-in ghost can touch. The gravedigger wants 8 laid to rest",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "ghoul": {
+      "name": "Ghoul",
+      "about": "Ghoul: a hunched grey-green thing in rags in the Graveyard, in twos and threes; near the player it crouches low while a line shows where it will land (its warning), then leaps through the air and rakes with its claws",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "skeleton": {
+      "name": "Skeleton",
+      "about": "Skeleton: a rattling archer of old bones in the Graveyard; it keeps its distance, and before each arrow it stops and raises its bow while a dotted line on the ground shows where the arrow will fly (its warning); a hit spoils the draw",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "catacomb": {
+      "name": "Catacomb entrance",
+      "about": "Catacomb entrance: a small stone crypt at the east end of the Graveyard's gravel lane, pillars either side of a dark doorway with steps leading down, barred by an old iron grate; the Skeleton King's catacomb lies below",
+      "groups": [
+        "prop",
+        "landmark",
+        "graveyard"
+      ]
+    },
+    "headstone": {
+      "name": "Headstone",
+      "about": "Headstone: a grey slab, a cross or a rounded stone with a little moss, in the rows of the Graveyard's plots, some leaning (solid)",
+      "groups": [
+        "prop",
+        "graveyard"
+      ]
+    },
+    "dead-tree": {
+      "name": "Dead tree",
+      "about": "Dead tree: a bare lilac-grey trunk with crooked branches and no leaves, framing and dotting the Graveyard (solid; shaking it drops nothing)",
+      "groups": [
+        "prop",
+        "graveyard"
+      ]
     }
   },
   "events": {
@@ -808,7 +854,7 @@
     },
     "touch": {
       "say": "it is touched",
-      "about": "the player and it met (once each time they meet): the player walked into a bush, or a foe bumped into the player",
+      "about": "the player and it met (once each time they meet): the player walked into a bush, or a foe bumped into the player; a ghost touches only once it has faded in",
       "fields": {
         "by": {
           "about": "who touched it",
@@ -1449,6 +1495,11 @@
           "about": "seconds of poison left"
         }
       }
+    },
+    "loose": {
+      "say": "it looses its arrow",
+      "about": "the end of a skeleton's draw (Aim): its bow was raised and aimed for its draw time, and now it shoots along that line",
+      "fields": {}
     }
   },
   "actions": {
@@ -1950,6 +2001,28 @@
     "Unearth": {
       "about": "the buried chest is dug out and open (its lid up; it stays so in the saved run)",
       "params": {}
+    },
+    "Aim": {
+      "about": "it stops and raises its bow, aimed where the player stands now, for time seconds (a dotted line on the ground shows where the arrow will fly), then hears loose; a hit spoils the draw",
+      "params": {
+        "time": {
+          "kind": "number",
+          "default": 0.8
+        }
+      }
+    },
+    "FadeIn": {
+      "about": "a ghost fades in over time seconds, hanging still (its warning), then stays seen for stay seconds, rushing at the player (it can touch only now), then fades back out",
+      "params": {
+        "time": {
+          "kind": "number",
+          "default": 0.8
+        },
+        "stay": {
+          "kind": "number",
+          "default": 1.6
+        }
+      }
     }
   },
   "state": {
@@ -2070,6 +2143,21 @@
     "self.ask": {
       "about": "yes while the player carries the thing this one has something to say about (its ask_item: the armourer's, the odd scabbard)",
       "kind": "yesno"
+    },
+    "self.gate": {
+      "about": "the City gate a signpost lies beyond (the Desert's: west, the Graveyard's: east), none for the others",
+      "values": [
+        "west",
+        "east",
+        "none"
+      ]
+    },
+    "self.seen": {
+      "about": "a ghost: yes while it is fading in or seen and rushing (FadeIn), no while it drifts faint",
+      "values": [
+        "yes",
+        "no"
+      ]
     }
   },
   "targets": {

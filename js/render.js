@@ -10,11 +10,13 @@ const Render = {
     /* the sword's swing: a pale trail along its arc, fading as the swing ends */
     if (p && p.gear && p.gear.weapon && p.swingT > 0) { const w = p.gear.weapon, k = p.swingT / (p.swingDur || w.swing_time), half = p.swingHalf, r = World.reachNow(w); c.save(); c.globalAlpha = k; c.strokeStyle = CFG.PAL.swoosh; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath();
       for (let i = 0; i <= 12; i++) { const a = p.swingFace - half + half * 2 * i / 12, s = Stage.project(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 22); if (i) c.lineTo(s.x, s.y); else c.moveTo(s.x, s.y); } c.stroke(); c.restore(); }
-    /* each foe's warning and health: a crouching wolf's lunge line on the ground (where it is about to go), a bar over a hurt foe */
+    /* each foe's warning and health: a crouching wolf's (or ghoul's) lunge line on the ground (where it is about to go), a skeleton's arrow line, a bar over a hurt foe */
     for (const f of World.foes) { const o = f.obj;
       if (o.crouchT > 0) { const L = o.lungeS * o.lungeLen, a = Stage.project(o.x, o.y), b = Stage.project(o.x + Math.cos(o.lungeA) * L, o.y + Math.sin(o.lungeA) * L);
         c.save(); c.globalAlpha = 0.5 + 0.3 * Math.sin(Game.time * 30); c.strokeStyle = '#ff7fa8'; c.lineWidth = 9; c.lineCap = 'round'; c.setLineDash([14, 12]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore(); }
       if (o.slamT > 0) this.ring(c, o.slamX, o.slamY, o.slamR, 1 - o.slamT / o.slamWarn); /* the slam's ring: where the club will land */
+      if (o.aimT > 0) { const k = 1 - o.aimT / o.aimWarn, L = o.range || 400, a = Stage.project(o.x, o.y), b = Stage.project(o.x + Math.cos(o.aimA) * L, o.y + Math.sin(o.aimA) * L); /* a skeleton's drawn bow: a dotted line where the arrow will fly, brighter as it looses */
+        c.save(); c.globalAlpha = 0.3 + 0.5 * k; c.strokeStyle = '#ff7fa8'; c.lineWidth = 5; c.lineCap = 'round'; c.setLineDash([3, 11]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore(); }
       if (o.hp > 0 && o.hp < o.max_hp) { const s = Stage.project(o.x, o.y, (o.radius || 16) * 2.4 + 12), w = 36;
         Draw.roundRect(s.x - w / 2, s.y - 4, w, 7, 3, 'rgba(74,58,102,0.6)'); Draw.roundRect(s.x - w / 2 + 1, s.y - 3, (w - 2) * o.hp / o.max_hp, 5, 2, '#ff8fb1'); } }
     /* a spear guard's thrust winding up (js/city.js): the spear's line on the ground, solid and brighter as the jab comes */

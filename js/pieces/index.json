@@ -81,5 +81,9 @@
  "marsh-lily.js",
  "stolen-ledger.js",
  "buried-chest.js",
- "odd-scabbard.js"
+ "odd-scabbard.js",
+ "ghost.js",
+ "ghoul.js",
+ "skeleton.js",
+ "catacomb.js"
 ]
