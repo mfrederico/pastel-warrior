@@ -14,6 +14,7 @@ const Scenes = {
       if (at === 'bakery') { Game.go('play'); World.toBakery(); Game.go('shop', { seller: 'baker' }); return; } /* ?at=bakery: the bakery open, its quest done, gold in hand */
       if (at === 'tree') { Game.go('play'); World.toTree(); return; } /* ?at=tree: a sword in hand beside a tree just shaken, berries falling */
       if (at === 'well') { Game.go('play'); World.toWell(); return; } /* ?at=well: hurt beside the well, gold in hand, fame below zero */
+      if (at === 'quests') { Game.go('play'); World.toQuests(); Game.go('quests'); return; } /* ?at=quests: the quest log with quests under way, one ready, one done */
       if (at === 'food') { Game.go('play'); World.toFood(); Game.go('bag'); return; } /* ?at=food: the bag open on food, the player hurt */
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
       if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
@@ -40,7 +41,8 @@ const Scenes = {
     /* a new run (its old save is gone), or the saved run continued: the same world from its seed, with its gold, bag, gear and quests */
     enter(a) { Game.score = 0; Game.msgs = []; playButtons(true); if (a && a.save) World.restore(a.save); else { Save.clear(); World.reset(); }
       const at = new URLSearchParams(location.search).get('at'); if (at === 'ogre') World.toLair(); if (at === 'wolf') World.toWolf(); }, /* ?at=ogre: straight to the Bridge Ogre, ?at=wolf: beside a thornwolf (screenshots) */
-    update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } if (Controls.once('bag') || Input.tapped(Render.bagRect())) { Game.go('bag'); return; } World.update(dt); },
+    update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } if (Controls.once('bag') || Input.tapped(Render.bagRect())) { Game.go('bag'); return; }
+      if (Controls.once('quests') || Input.tapped(Render.questsRect())) { Game.go('quests'); return; } World.update(dt); },
     draw(c) { Render.world(c); Render.hud(c); },
     bot(dt) { World.bot(dt); },
   },
@@ -162,6 +164,56 @@ const Scenes = {
       if (f >= 0 && this.t > this.eatT) { this.eatT = this.t + CFG.BOT.eatGap; this.sel = f + S.length; Input.tapKey('KeyE'); return; }
       if (!this.did && i >= 0) { this.did = true; this.sel = i + S.length; Input.tapKey('KeyE'); } else if (this.t > 1.2 && f < 0) Input.tapKey('KeyI'); },
   },
+  // the quest log, in the bag's style over the paused world: the quests under way on the left (who gave each, what it wants, a bar of
+  // how many the bag holds, what it pays; green once it can be handed in) and the quests done on the right. Up / down (or a tap on the
+  // arrows) scroll when there are more than fit; Q, Esc or CLOSE goes back to play. The quests themselves live in the saved run
+  quests: {
+    t: 0, top: 0, ay: 0,
+    enter() { this.t = 0; this.top = 0; this.ay = 0; playButtons(false); },
+    panel() { return { x: Game.W / 2 - 440, y: CFG.H / 2 - 250, w: 880, h: 500 }; },
+    closeRect() { const P = this.panel(); return { x: P.x + P.w - 140, y: P.y + 20, w: 116, h: 44 }; },
+    /* a row of the left list (a quest under way) and of the right list (a quest done), the i-th shown */
+    row(i) { const P = this.panel(); return { x: P.x + 36, y: P.y + 104 + i * 92, w: 468, h: 86 }; },
+    doneRow(i) { const P = this.panel(); return { x: P.x + 532, y: P.y + 104 + i * 56, w: 312, h: 48 }; },
+    fits() { return 4; }, doneFits() { return 6; },
+    /* the first row of a list shown, scrolled by top but never past its last screenful */
+    from(list, n) { return Math.min(this.top, Math.max(0, list.length - n)); },
+    upRect() { const P = this.panel(); return { x: P.x + 36, y: P.y + P.h - 22 - 20, w: 44, h: 32 }; },
+    downRect() { const P = this.panel(); return { x: P.x + 88, y: P.y + P.h - 22 - 20, w: 44, h: 32 }; },
+    /* how far the lists can scroll: the longer list's rows past what fits */
+    most() { const L = World.questLog(); return Math.max(0, L.active.length - this.fits(), L.done.length - this.doneFits()); },
+    update(dt) { this.t += dt; World.fadeSays(dt);
+      if (Controls.once('quests') || Controls.once('pause') || Input.tapped(this.closeRect())) { Game.go('play_resume'); return; }
+      const a = Controls.axis(), ay = Math.abs(a.y) > 0.5 ? Math.sign(a.y) : 0, most = this.most();
+      if (ay && ay !== this.ay) this.top += ay; this.ay = ay;
+      if (Input.tapped(this.upRect())) this.top--; if (Input.tapped(this.downRect())) this.top++;
+      this.top = U.clamp(this.top, 0, most); },
+    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.5)'; c.fillRect(0, 0, Game.W, CFG.H);
+      const P = this.panel(), L = World.questLog(), top = this.top;
+      Draw.roundRect(P.x, P.y, P.w, P.h, 24, 'rgba(255,248,252,0.97)', 'rgba(107,90,134,0.5)', 3);
+      Draw.text('QUEST LOG', P.x + 36, P.y + 52, 30, '#ff9fc4');
+      Draw.text('UNDER WAY · ' + L.active.length, P.x + 36, P.y + 90, 18, '#a497b8'); Draw.text('DONE · ' + L.done.length, P.x + 532, P.y + 90, 18, '#a497b8');
+      /* the quests under way: title, giver and want, the bar of how many the bag holds, the reward */
+      L.active.slice(this.from(L.active, this.fits()), this.from(L.active, this.fits()) + this.fits()).forEach((q, i) => { const r = this.row(i), col = q.ready ? CFG.QUEST.ready : '#c9b6ff';
+        Draw.roundRect(r.x, r.y, r.w, r.h, 12, '#ffffff', q.ready ? CFG.QUEST.ready : 'rgba(107,90,134,0.25)', q.ready ? 4 : 2);
+        Draw.text(q.title, r.x + 16, r.y + 28, 20, '#6b5a86');
+        Draw.text('for the ' + q.giver + ' · bring ' + q.need + ' ' + String(q.want).toLowerCase(), r.x + 16, r.y + 52, 15, '#7d6b99');
+        const bx = r.x + 16, by = r.y + 64, bw = r.w - 150; Draw.roundRect(bx, by, bw, 10, 5, '#efe8f8'); if (q.have > 0) Draw.roundRect(bx, by, Math.max(10, bw * q.have / q.need), 10, 5, col);
+        Draw.text(q.have + ' / ' + q.need, bx + bw + 12, by + 10, 15, q.ready ? '#4f9a6c' : '#7d6b99');
+        Draw.text((q.gold ? q.gold + ' gold · ' : '') + '★ ' + q.fame, r.x + r.w - 16, r.y + 28, 16, '#c99a2e', 'right');
+        if (q.ready) Draw.text('Hand it in!', r.x + r.w - 16, r.y + 52, 15, '#4f9a6c', 'right'); });
+      if (!L.active.length) { Draw.text('No quest under way.', P.x + 36, P.y + 134, 20, '#c2b6d6'); Draw.text('Townsfolk with a ! over their head have one for you.', P.x + 36, P.y + 162, 16, '#a497b8'); }
+      /* the quests done: a tick, the title, the fame it brought */
+      L.done.slice(this.from(L.done, this.doneFits()), this.from(L.done, this.doneFits()) + this.doneFits()).forEach((q, i) => { const r = this.doneRow(i);
+        Draw.roundRect(r.x, r.y, r.w, r.h, 12, '#f4eefc', 'rgba(107,90,134,0.2)', 2);
+        Draw.text('✓ ' + q.title, r.x + 14, r.y + 31, 17, '#6b5a86'); Draw.text('★ ' + q.fame, r.x + r.w - 14, r.y + 31, 15, '#a48ad6', 'right'); });
+      if (!L.done.length) Draw.text('None yet.', P.x + 532, P.y + 134, 20, '#c2b6d6');
+      if (this.most() > 0) { const u = this.upRect(), d = this.downRect(); Draw.button(u.x + u.w / 2, u.y + u.h / 2, u.w, u.h, '▲', 'rgba(255,255,255,0.9)', '#6b5a86', 15); Draw.button(d.x + d.w / 2, d.y + d.h / 2, d.w, d.h, '▼', 'rgba(255,255,255,0.9)', '#6b5a86', 15); }
+      const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#6b5a86', 17);
+      if (!Input.touch) Draw.text('up / down scroll · Q close', P.x + P.w - 36, P.y + P.h - 26, 14, '#a497b8', 'right'); },
+    /* the autopilot reads the log a moment (CFG.BOT.questLook), then closes it */
+    bot(dt) { if (this.t > CFG.BOT.questLook) Input.tapKey('KeyQ'); },
+  },
   // resuming must not call play.enter (which resets the run): a scene that is play without the reset
   play_resume: { enter() { playButtons(true); Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
   gameover: {
@@ -199,7 +251,7 @@ Scenes.win = {
 };
 
 /* the Studio's inspect: what is under a point of the canvas, nearest first (each ring at least 22 px as the Studio shows it).
-   On a screen (the shop, the bag, the title, the victory) it is the part of the screen under the point: an item's card or slot is that item, a button
+   On a screen (the shop, the bag, the quest log, the title, the victory) it is the part of the screen under the point: an item's card or slot is that item, a button
    or the panel is the screen itself. In play it is the things of the world, and the town's landmarks: a house, the well, the bridge. */
 window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
   const part = (key, r, title, kind, about) => ({ key, title, kind, about: about || '', rect: { x: r.x, y: r.y, w: r.w, h: r.h }, x: r.x + r.w / 2, y: r.y + r.h / 2, r: Math.max(r.w, r.h) / 2, rank: 0 });
@@ -214,6 +266,9 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
     for (let i = 0; i < sc.count(); i++) { const r = sc.cell(i), o = World.itemAt(i); if (inside(r) && o) out.push(part(o.key, r, name(o.key), i < World.SLOTS.length ? 'worn: ' + World.SLOTS[i] : 'in the bag')); }
     if (inside(sc.closeRect())) out.push(part('screen:bag', sc.closeRect(), 'The close button', 'a button'));
     if (inside(sc.panel())) out.push(part('screen:bag', sc.panel(), 'The bag', 'a screen')); return out; }
+  if (sc === Scenes.quests) { const out = [];
+    if (inside(sc.closeRect())) out.push(part('screen:quests', sc.closeRect(), 'The close button', 'a button'));
+    if (inside(sc.panel())) out.push(part('screen:quests', sc.panel(), 'The quest log', 'a screen')); return out; }
   if (sc === Scenes.title) return [part('screen:title', { x: 0, y: 0, w: Game.W, h: CFG.H }, 'The title screen', 'a screen')];
   if (sc === Scenes.win) return [part('screen:win', { x: 0, y: 0, w: Game.W, h: CFG.H }, 'The victory screen', 'a screen')];
   let shown = Game.canvas.getBoundingClientRect().width / Game.canvas.width; try { if (window.frameElement) shown *= window.frameElement.getBoundingClientRect().width / innerWidth; } catch (e) {}
@@ -241,7 +296,7 @@ Stage.ready(async () => {
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
-    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
+    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */
   window.forgePlay = () => { if (Game.state !== 'title') return null; if (Save.load()) { Game.go('play', { save: Save.data }); return 'Continued the saved run.'; } Game.go('play'); return 'Started a new run.'; };
 });

@@ -46,6 +46,8 @@ const Render = {
   /* the HUD's scale: bigger on a touch screen, where the canvas is shown small (an upright phone) */
   hudK() { return Game.uiScale * (Input.touch ? CFG.HUD.touch : 1); },
   bagRect() { const k = this.hudK(); return { x: 20 * k, y: 118 * k, w: 120 * k, h: 40 * k }; },
+  /* the QUESTS button, under the BAG button: opens the quest log by mouse or touch (Q on the keyboard) */
+  questsRect() { const k = this.hudK(); return { x: 20 * k, y: 164 * k, w: 120 * k, h: 40 * k }; },
   hud(c) { const k = this.hudK(), p = World.player;
     if (p) { for (let i = 0; i < p.max_hp; i++) { const f = p.hp - i; Draw.text(f > 0.25 ? '♥' : '♡', (24 + i * 24) * k, 34 * k, 24 * k, f > 0.75 || f <= 0.25 ? '#ff8fb1' : '#ffc6d6'); } /* a pale heart is half gone (armour makes hits smaller) */
       /* gold, and what is in hand: the sling always, the sword once bought */
@@ -53,7 +55,8 @@ const Render = {
       Draw.text('★ ' + (p.fame || 0), 112 * k, 74 * k, 22 * k, (p.fame || 0) < 0 ? CFG.PAL.fameLow : '#a48ad6'); /* fame: the score */
       Draw.text(p.gear.weapon ? 'Sling · ' + (p.gear.weapon.title || p.gear.weapon.key) : 'Sling · no sword', 24 * k, 104 * k, 15 * k, '#7d6b99');
       /* the BAG button: opens the inventory by mouse or touch (I on the keyboard); a click on it does not walk */
-      const b = this.bagRect(), n = p.bag.filter(Boolean).length; Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'BAG ' + n + '/' + p.bag.length, n >= p.bag.length ? '#ffc6d6' : 'rgba(255,255,255,0.85)', '#6b5a86', Math.round(16 * k)); Controls.hud = [b];
+      const b = this.bagRect(), n = p.bag.filter(Boolean).length; Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'BAG ' + n + '/' + p.bag.length, n >= p.bag.length ? '#ffc6d6' : 'rgba(255,255,255,0.85)', '#6b5a86', Math.round(16 * k)); const qr = this.questsRect(), ready = World.questList().some(q => q.have >= q.need);
+      Draw.button(qr.x + qr.w / 2, qr.y + qr.h / 2, qr.w, qr.h, 'QUESTS', ready ? '#d4f3df' : 'rgba(255,255,255,0.85)', '#6b5a86', Math.round(16 * k)); Controls.hud = [b, qr]; /* green while a quest can be handed in */
       Minimap.draw(c, k); /* the round map beside the HUD (js/minimap.js) */
       /* the quests under way, top right: what each wants and how many the bag holds */
       World.questList().forEach((q, i) => { const y = (Input.touch ? CFG.QUEST.touchY : 0) + (34 + i * 24) * k; /* on a phone, below the kit's fullscreen and pause buttons */ Draw.text(q.title + '  ' + q.have + '/' + q.need, Game.W - 20 * k, y, 16 * k, q.have >= q.need ? CFG.QUEST.ready : '#7d6b99', 'right'); }); }

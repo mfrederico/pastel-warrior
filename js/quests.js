@@ -23,6 +23,13 @@ Object.assign(World, {
   startQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k]) return; this.quests[k] = 'active'; this.save(); },
   finishQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k] === 'done') return; this.quests[k] = 'done'; this.emit('quest-done', k, { quest: k }, o); this.save(); },
   /* the quests under way, for the HUD: its title, how many of its things the bag holds and how many it wants */
+  /* the quest log's lists: every quest under way (who gave it, what it wants, how many the bag holds, what it pays, ready when it can be
+     handed in) and every quest done, in the order of the townsfolk */
+  questLog() { const active = [], done = [], name = k => (Events.values(k) || {}).title || k;
+    for (const t of this.town) { const o = t.obj, q = this.quests[t.key]; if (!o.quest_item || !q) continue;
+      const e = { key: t.key, title: o.quest_title || t.key, giver: t.key, want: name(o.quest_item), need: o.quest_count, have: Math.min(o.quest_count, this.countItem(o.quest_item)), gold: o.reward_gold || 0, fame: o.reward_fame || 0 };
+      e.ready = e.have >= e.need; (q === 'done' ? done : active).push(e); }
+    return { active, done }; },
   questList() { const out = []; for (const t of this.town) if (this.quests[t.key] === 'active') { const o = t.obj; out.push({ title: o.quest_title || t.key, have: Math.min(o.quest_count, this.countItem(o.quest_item)), need: o.quest_count }); } return out; },
 
   /* ---- the Bridge Ogre: wades in the river just below the bridge, on the town's half of the water ---- */
@@ -56,6 +63,8 @@ Object.assign(World, {
   /* the Studio's jump (and ?at=bakery): the baker's quest done (the bakery open), gold in hand, the player in front of the baker */
   toBakery() { const t = this.town.find(t => t.key === 'baker'), p = this.player, J = CFG.BAKERY_JUMP; if (!t) return; this.quests.baker = 'done'; p.gold = J.gold;
     p.x = t.obj.x + Math.cos(t.obj.face) * J.stand; p.y = t.obj.y + Math.sin(t.obj.face) * J.stand; p.face = t.obj.face + Math.PI; Stage.focus.x = p.x; Stage.focus.y = p.y; },
+  /* the Studio's jump (and ?at=quests): the baker's quest done, the miller's ready to hand in (the tusk in the bag), the elder's under way */
+  toQuests() { if (!this.player.gear.weapon) this.giveItem('twig-sword'); Object.assign(this.quests, { baker: 'done', miller: 'active', elder: 'active' }); if (!this.countItem('ogre-tusk')) this.giveItem('ogre-tusk'); },
   /* Continue: the same world from the saved seed, with the saved quests, the bosses slain and the lost gear already found */
   restore(d) { this.reset(d.seed, d); },
 });

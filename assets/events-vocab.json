@@ -154,6 +154,13 @@
         "ui"
       ]
     },
+    "screen:quests": {
+      "name": "The quest log",
+      "about": "The quest log: the quests under way (who gave each, what it wants, how many the bag holds, what it pays) and the quests done; Q or the QUESTS button",
+      "groups": [
+        "ui"
+      ]
+    },
     "slime": {
       "name": "Slime",
       "about": "Slime: a mint, wobbling cube near town that hops at the player in bursts and hurts on touch; drops gel",

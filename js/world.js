@@ -6,14 +6,14 @@
 // World.reset(seed) starts a run; World.update(dt) steps it; World.bot(dt) plays it for soak tests.
 const World = {
   t: 0, seed: 0, player: null, folk: [], town: [], items: [], shots: [], bushes: [], trees: [], shaken: [], houses: [], solids: [], buckets: new Map(), says: [],
-  river: null, bridge: null, cave: null, well: null, paths: [], cells: null, n: 0, botT: 0, botUse: 0, botBeg: new Map(), botAim: null, botBag: 0,
+  river: null, bridge: null, cave: null, well: null, paths: [], cells: null, n: 0, botT: 0, botUse: 0, botBeg: new Map(), botAim: null, botBag: 0, botQuest: 0,
   TOWNSFOLK: ['smith', 'baker', 'miller', 'elder'], // who stands at the door of each of the first houses round the square
   KIND: Object.fromEntries(['grass', 'path', 'plaza', 'water'].map((k, i) => [k, i])), // what each ground cell is (cells holds one number per cell)
 
   /* ---- a run: a new seed builds a new world around the same central town ---- */
   reset(seed, keep) { /* keep: a saved run being continued (js/quests.js): its quests, bosses slain, lost gear found and player */
     const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
-    this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.bushes = []; this.trees = []; this.shaken = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
+    this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.botQuest = CFG.BOT.questFirst; this.bushes = []; this.trees = []; this.shaken = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
     this.player = { x: 0, y: W.plazaR * 0.5, face: Math.PI / 2, walk: 0, moving: false, target: null, useOn: null, touching: null, reload: 0, dashT: 0, swingT: 0, swingFace: 0, swingHalf: 0 };
@@ -205,10 +205,14 @@ const World = {
      enough gold, walks to the smith and buys the Twig Sword (the shop's own bot buys). With a sword it walks out to the bushes,
      goes for the nearest foe (stepping out of a crouching wolf's line), swings at it and slings pebbles; with no foe near, the bushes. It walks by setting a walk target and uses things on arrival, as a click would ---- */
   bot(dt) { this.botThink(dt); const t = this.player.target; this.botWanted = t ? { x: t.x, y: t.y } : null; }, /* botWanted: where it meant to walk (the stuck check reads it next step) */
-  botThink(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botAim = null;
+  botThink(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botQuest -= dt; this.botAim = null;
     /* wedged between trees on any walk (outside the cave, whose passages it follows): a short detour to one side */
     if (!this.inCave()) { if (this.botDetouring(dt)) return; this.botStuck(dt); }
     /* a look in the bag now and then (the bag screen's own bot wears what it finds there, then closes it) */
+    /* a look at the quest log now and then (the quest log's own bot reads it, then closes it); not in a soak's last stand, whose
+       seconds go to reaching game over */
+    const lastStand = typeof Test !== 'undefined' && Test.soak && Test.t >= Test.soak * B.lastStand;
+    if (this.botQuest <= 0 && !lastStand) { this.botQuest = B.questEvery; Input.tapKey('KeyQ'); return; }
     if (this.botBag <= 0 || this.botFood() >= 0) { this.botBag = B.bagEvery; Input.tapKey('KeyI'); return; } /* hurt and carrying food: open the bag to eat */
     /* a soak's last stand: armed and past its share of the soak, the bot stops dodging and charges the hardest foe, so a short soak
        still plays the run's end (game over) and the new run after it */
