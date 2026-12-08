@@ -87,6 +87,11 @@ Object.assign(World, {
   /* the LetPass function: the guard's gate is open to the player for the rest of the run (saved) */
   letPass(o) { const s = o && o.gate && o.gate.side; if (!s || this.passed.includes(s)) return; this.passed.push(s); this.save(); },
 
+  /* the OpenGate function: the City's west, east or north gate opens for the rest of the run (saved): its doors and bars sink away
+     (js/stage.js) and its piece hears `open`; a City giver runs it when its quest, which leads out through that gate, is taken */
+  openGate(side) { const a = this.areas.find(x => x.kind === 'city'), g = a && a.gates.find(q => q.side === side); if (!g || g.open) return;
+    g.open = true; if (!this.gatesOpen.includes(side)) this.gatesOpen.push(side); this.emit('open', 'city-gate', { side }, g); this.save(); },
+
   /* ---- the spear guards ---- */
   /* each step: a guard winding up a thrust stands still with the spear drawn back, then jabs; otherwise it turns to face the player
      when near; while the player is within its watch, every think seconds it hears `timer` with how far the player is, whether its gate
@@ -115,6 +120,9 @@ Object.assign(World, {
   /* ?at=armoury, ?at=citybakery: in the square with the key, gold in hand (CFG.CITY_SHOP_JUMP), in front of that seller (its shop then opens) */
   toCityShop(key) { this.toHighcrest(); const t = this.town.find(x => x.key === key), J = CFG.CITY_SHOP_JUMP; if (!t) return; this.player.gold = J.gold;
     this.placePlayer(t.obj.x + Math.cos(t.obj.face) * J.stand, t.obj.y + Math.sin(t.obj.face) * J.stand, t.obj.face + Math.PI); },
+  /* ?at=citygates: in the square with the key, the gravedigger's and the cartographer's quests taken (so the east and north gates open), facing the east gate */
+  toCityGates() { this.toHighcrest(); for (const k of ['gravedigger', 'cartographer']) { const t = this.town.find(x => x.key === k); if (t && !this.quests[k]) this.startQuest(t.obj); }
+    const a = this.areas.find(x => x.kind === 'city'); this.placePlayer(a.cx + a.half - CFG.CITY.square, a.cy + CFG.CITY.streetW * 0.25, 0); }, /* on the east street, a street's square-width in from the east gate */
   toHighcrest() { this.toCity(); const a = this.areas.find(x => x.kind === 'city'); if (!this.player.keys.includes('city-key')) this.player.keys.push('city-key'); this.placePlayer(a.cx, a.cy + CFG.CITY.fountain * 3, -Math.PI / 2); },
 
   /* ---- the autopilot and the City ---- */

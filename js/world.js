@@ -12,7 +12,7 @@ const World = {
 
   /* ---- a run: a new seed builds a new world around the same central town ---- */
   reset(seed, keep) { /* keep: a saved run being continued (js/quests.js): its quests, bosses slain, lost gear found and player */
-    const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.passed = (keep && keep.passed || []).slice(); this.gatesOpen = (keep && keep.gates || []).slice(); /* the City's gates the guards let the player through, and the outer gates opened (js/city.js) */ this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
+    const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.passed = (keep && keep.passed || []).slice(); this.gatesOpen = (keep && keep.gates || []).slice(); this.questBase = Object.assign({}, keep && keep.base); this.charted = (keep && keep.charted || []).slice(); /* the foe quests' kill counts when taken, the far ends reached (js/quests.js) */ /* the City's gates the guards let the player through, and the outer gates opened (js/city.js) */ this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
     this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.botQuest = CFG.BOT.questFirst; this.botMap = CFG.BOT.mapFirst; this.bushes = []; this.trees = []; this.shaken = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
@@ -380,6 +380,7 @@ const World = {
     Events.action('Thrust', (ctx, a) => this.thrust(ctx.target, +a.reach || 0, +a.width || 0, +a.warn || 0));
     Events.action('Shove', (ctx, a) => this.shove(ctx.target, +a.speed || 0, +a.time || 0));
     Events.action('LetPass', (ctx) => this.letPass(ctx.target));
+    Events.action('OpenGate', (ctx, a) => this.openGate(String(a.side)));
     Events.state('self.pass', (t) => this.passStage(t));
     Events.state('self.quest', (t) => this.questStage(t));
     Events.state('self.gift', (t) => this.giftStage(t));

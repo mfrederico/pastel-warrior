@@ -60,6 +60,8 @@ Object.assign(SFX.FALLBACK, {
   clank: [{ w: 'noise', f0: 2600, f1: 800, d: 0.12, v: 0.35 }, { w: 'square', f0: 140, f1: 110, d: 0.18, v: 0.25, crush: 1 }, { w: 'triangle', f0: 880, f1: 830, d: 0.25, v: 0.12, t: 30 }], // a shut gate's bars rattling
   growl: [{ w: 'sawtooth', f0: 95, f1: 70, d: 0.45, v: 0.35, lfo: 9, depth: 10 }, { w: 'noise', f0: 500, f1: 200, d: 0.4, v: 0.3 }], // the ogre warns you off its bridge
   unseal: [{ w: 'sawtooth', f0: 80, f1: 150, d: 0.5, v: 0.22, lfo: 10, depth: 18 }, { w: 'sine', f0: 70, f1: 35, d: 0.25, v: 0.45, t: 450 }, { w: 'triangle', f0: 523, f1: 1047, d: 0.4, v: 0.25, t: 550 }], // the bridge's way creaks open, then a bright note
+  gate: [{ w: 'noise', f0: 600, f1: 200, d: 0.7, v: 0.25, lfo: 14, depth: 300 }, { w: 'square', f0: 90, f1: 60, d: 0.6, v: 0.2, crush: 1 }, { w: 'sine', f0: 55, f1: 30, d: 0.3, v: 0.5, t: 650 }], // a City gate's chains grinding as its bars sink, then a thud
+  chart: [{ w: 'triangle', f0: 660, f1: 660, d: 0.12, v: 0.25 }, { w: 'triangle', f0: 880, f1: 880, d: 0.12, v: 0.25, t: 110 }, { w: 'sine', f0: 1320, f1: 1320, d: 0.3, v: 0.2, t: 220 }], // three rising notes: a far end charted
   door: [{ w: 'sawtooth', f0: 90, f1: 140, d: 0.35, v: 0.2, lfo: 12, depth: 15 }, { w: 'sine', f0: 80, f1: 40, d: 0.2, v: 0.4, t: 300 }], // a creak and a thump
   rune: [{ w: 'sine', f0: 880, f1: 880, d: 0.35, v: 0.25, lfo: 7, depth: 12 }, { w: 'sine', f0: 1320, f1: 1320, d: 0.35, v: 0.18, t: 90 }], // a stone hums
   // ---- fishing off the pier ----

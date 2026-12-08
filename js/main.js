@@ -25,6 +25,8 @@ const Scenes = {
       if (at === 'highcrest') { Game.go('play'); World.toHighcrest(); return; } /* ?at=highcrest: in the City's square with the key to the city */
       if (at === 'armoury' || at === 'citybakery') { const k = at === 'armoury' ? 'armourer' : 'city-baker'; Game.go('play'); World.toCityShop(k); Game.go('shop', { seller: k }); return; } /* ?at=armoury, ?at=citybakery: a City stall's shop open, gold in hand */
       if (at === 'citymap') { Game.go('play'); World.toHighcrest(); World.fogStep(); Game.go('map'); return; } /* ?at=citymap: the big map in the City */
+      if (at === 'citygates') { Game.go('play'); World.toCityGates(); return; } /* ?at=citygates: the City's east and north gates opened by the gravedigger's and the cartographer's quests */
+      if (at === 'cairn') { Game.go('play'); World.toCairn(); return; } /* ?at=cairn: by the Seaside's far-end cairn, about to chart it */
       if (at === 'pier') { Game.go('play'); World.toPier(); return; } /* ?at=pier: at the end of the Seaside's pier */
       if (at === 'fishing') { Game.go('play'); World.toFishing(); return; } /* ?at=fishing: at the pier's end, a sea bream on the line, reeling */
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
@@ -377,6 +379,7 @@ Stage.ready(async () => {
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'seaside', label: 'The Seaside', go: () => { Game.go('play'); World.toSeaside(); } }, { id: 'pier', label: 'The pier', go: () => { Game.go('play'); World.toPier(); } }, { id: 'fishing', label: 'Fishing', go: () => { Game.go('play'); World.toFishing(); } },
     { id: 'city', label: 'The City gate', go: () => { Game.go('play'); World.toCity(); } }, { id: 'highcrest', label: 'Highcrest square', go: () => { Game.go('play'); World.toHighcrest(); } },
+    { id: 'citygates', label: 'The opened gates', go: () => { Game.go('play'); World.toCityGates(); } }, { id: 'cairn', label: 'The Seaside cairn', go: () => { Game.go('play'); World.toCairn(); } },
     { id: 'armoury', label: 'The armoury', go: () => { Game.go('play'); World.toCityShop('armourer'); Game.go('shop', { seller: 'armourer' }); } },
     { id: 'citybakery', label: 'The Highcrest oven', go: () => { Game.go('play'); World.toCityShop('city-baker'); Game.go('shop', { seller: 'city-baker' }); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },

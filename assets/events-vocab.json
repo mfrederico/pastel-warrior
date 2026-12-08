@@ -555,7 +555,7 @@
     },
     "city-gate": {
       "name": "City gate",
-      "about": "City gate: a gap in Highcrest's wall under a stone arch, one in the middle of each side; the south gate is open (its guards keep it), the west, east and north gates are shut with doors and a portcullis until their quests open them",
+      "about": "City gate: a gap in Highcrest's wall under a stone arch, one in the middle of each side; the south gate is open (its guards keep it), the west, east and north gates are shut with doors and a portcullis until a City quest that leads through them is taken (the guard captain's west, the gravedigger's east, the cartographer's north)",
       "groups": [
         "prop",
         "landmark",
@@ -695,6 +695,32 @@
         "item",
         "quest-item",
         "pickup"
+      ]
+    },
+    "gravedigger": {
+      "name": "The gravedigger",
+      "about": "The gravedigger: a stooped old digger in a mud-brown coat and flat cap on the City square's east street; quest: lay 8 ghosts to rest in the Graveyard (45 gold, 30 fame); taking it opens the east gate",
+      "groups": [
+        "quest",
+        "person",
+        "city"
+      ]
+    },
+    "cartographer": {
+      "name": "The cartographer",
+      "about": "The cartographer: Highcrest's mapmaker in a sky-blue coat and tall hat on the City square's west street; quest: walk to the far end (the cairn) of every outer area (50 gold, 35 fame); taking it opens the north gate",
+      "groups": [
+        "quest",
+        "person",
+        "city"
+      ]
+    },
+    "cairn": {
+      "name": "Cairn",
+      "about": "Cairn: a heap of pale stones with a pole and a pink flag at the far end of an outer area (the Seaside's at the end of its beach); walking up to it charts that area for the cartographer",
+      "groups": [
+        "prop",
+        "landmark"
       ]
     }
   },
@@ -1044,7 +1070,12 @@
           "values": [
             "baker",
             "miller",
-            "elder"
+            "elder",
+            "guard-captain",
+            "merchant",
+            "herbalist",
+            "gravedigger",
+            "cartographer"
           ]
         }
       }
@@ -1120,12 +1151,20 @@
     },
     "open": {
       "say": "it opens",
-      "about": "the boss door: the three rune stones were pressed in the right order",
+      "about": "it opens: the boss door (the three rune stones pressed in order), or a City gate (a quest leading through it taken)",
       "fields": {
         "by": {
           "about": "what opened it",
           "values": [
             "runes"
+          ]
+        },
+        "side": {
+          "about": "which City gate",
+          "values": [
+            "west",
+            "east",
+            "north"
           ]
         }
       }
@@ -1306,6 +1345,40 @@
             "north",
             "south"
           ]
+        }
+      }
+    },
+    "quest-start": {
+      "say": "its quest is taken",
+      "about": "the player took a giver's quest (a City giver whose quest leads through a shut gate opens it)",
+      "fields": {
+        "quest": {
+          "about": "whose quest",
+          "values": [
+            "guard-captain",
+            "gravedigger",
+            "cartographer",
+            "merchant",
+            "herbalist",
+            "baker",
+            "miller",
+            "elder"
+          ]
+        }
+      }
+    },
+    "reach": {
+      "say": "the player reaches it",
+      "about": "the player walked up to an area's far-end cairn and charted that area (once a run)",
+      "fields": {
+        "place": {
+          "about": "the area's name",
+          "values": [
+            "The Seaside"
+          ]
+        },
+        "charted": {
+          "about": "how many far ends are charted now"
         }
       }
     }
@@ -1749,6 +1822,19 @@
             "stolen-ledger",
             "scorpion-stinger",
             "marsh-lily"
+          ]
+        }
+      }
+    },
+    "OpenGate": {
+      "about": "one of the City's shut gates opens for the rest of the run: its doors and bars sink away",
+      "params": {
+        "side": {
+          "default": "east",
+          "values": [
+            "west",
+            "east",
+            "north"
           ]
         }
       }

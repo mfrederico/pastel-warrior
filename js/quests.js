@@ -4,15 +4,24 @@
 // the run saved each time the player walks into town (and on pause), and restored by Continue on the title. What a giver says and pays
 // and what the ogre does are in their pieces (js/pieces/group-quest.js, baker.js, miller.js, ogre.js).
 Object.assign(World, {
-  quests: {}, slain: [], taken: [], wasInTown: true,
+  quests: {}, slain: [], taken: [], wasInTown: true, questBase: {}, charted: [], // questBase: a foe quest's kill count when it was taken; charted: the areas whose far end the player reached
 
   /* ---- quests ---- */
   /* where a giver's quest stands: none (no quest), locked (not yet: the miller wants the player armed, the elder the miller's quest
      done first: needs_quest), offer (a "!" over them),
      active, ready (its things are in the bag: a "?"), done */
-  questStage(o) { if (!o || !o.quest_item || !this.player) return 'none'; const q = this.quests[this.giverKey(o)];
-    if (q === 'done') return 'done'; if (q === 'active') return this.countItem(o.quest_item) >= o.quest_count ? 'ready' : 'active';
+  questStage(o) { if (!this.hasQuest(o) || !this.player) return 'none'; const k = this.giverKey(o), q = this.quests[k];
+    if (q === 'done') return 'done'; if (q === 'active') return this.questHave(o, k) >= o.quest_count ? 'ready' : 'active';
     if (o.needs_quest && this.quests[o.needs_quest] !== 'done') return 'locked'; return o.needs_sword && !this.player.gear.weapon ? 'locked' : 'offer'; },
+  /* a giver's quest is one of three kinds, by its piece's values: things to bring (quest_item), foes to kill once it is taken (quest_foe:
+     the gravedigger's ghosts), or places to reach (quest_places, area keys: the cartographer's far ends, charted in World.charted) */
+  hasQuest(o) { return !!(o && (o.quest_item || o.quest_foe || o.quest_places)); },
+  /* how far a quest has come: the things in the bag, the kills of its foe since it was taken (World.questBase keeps the count then), or
+     how many of its places have been charted */
+  questHave(o, k) { if (o.quest_foe) return Math.max(0, (this.player.kills[o.quest_foe] || 0) - (this.questBase[k] || 0));
+    if (o.quest_places) return String(o.quest_places).split(' ').filter(a => this.charted.includes(a)).length; return this.countItem(o.quest_item); },
+  /* what a quest wants, for the quest log: its piece's quest_want words, else the name of its item */
+  questWant(o) { return o.quest_want || (Events.values(o.quest_item) || {}).title || o.quest_item; },
   giverKey(o) { const t = this.town.find(t => t.obj === o); return t ? t.key : null; },
   /* how many of an item the bag holds, stacks counted */
   countItem(key) { let n = 0; for (const x of this.player.bag) if (x && x.key === key) n += x.count || 1; return n; },
@@ -20,7 +29,8 @@ Object.assign(World, {
   takeItems(key, n) { const bag = this.player.bag; for (let i = 0; i < bag.length && n > 0; i++) { const x = bag[i]; if (!x || x.key !== key) continue;
       const k = Math.min(n, x.count || 1); x.count = (x.count || 1) - k; n -= k; if (x.count <= 0) bag[i] = null; } },
   /* the StartQuest and FinishQuest functions: the giver's quest is under way / done (done sends `quest-done` to the giver for its reward) */
-  startQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k]) return; this.quests[k] = 'active'; this.save(); },
+  startQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k]) return; this.quests[k] = 'active'; if (o.quest_foe) this.questBase[k] = this.player.kills[o.quest_foe] || 0;
+    this.emit('quest-start', k, { quest: k }, o); this.save(); }, /* the giver hears `quest-start` (a City giver opens the gate its quest leads through) */
   finishQuest(o) { const k = this.giverKey(o); if (!k || this.quests[k] === 'done') return; this.quests[k] = 'done'; this.emit('quest-done', k, { quest: k }, o); this.save(); },
   /* the DropForQuest function: one of the item drops from the thing, but only while a quest under way wants more of it than the bag and
      the ground already hold (the merchant's ledger from a goblin; later the captain's stingers) */
@@ -31,11 +41,11 @@ Object.assign(World, {
   /* the quest log's lists: every quest under way (who gave it, what it wants, how many the bag holds, what it pays, ready when it can be
      handed in) and every quest done, in the order of the townsfolk */
   questLog() { const active = [], done = [], name = k => (Events.values(k) || {}).title || k;
-    for (const t of this.town) { const o = t.obj, q = this.quests[t.key]; if (!o.quest_item || !q) continue;
-      const e = { key: t.key, title: o.quest_title || t.key, giver: t.key, want: name(o.quest_item), need: o.quest_count, have: Math.min(o.quest_count, this.countItem(o.quest_item)), gold: o.reward_gold || 0, fame: o.reward_fame || 0 };
+    for (const t of this.town) { const o = t.obj, q = this.quests[t.key]; if (!this.hasQuest(o) || !q) continue;
+      const e = { key: t.key, title: o.quest_title || t.key, giver: t.key, want: this.questWant(o), need: o.quest_count, have: Math.min(o.quest_count, this.questHave(o, t.key)), gold: o.reward_gold || 0, fame: o.reward_fame || 0 };
       e.ready = e.have >= e.need; (q === 'done' ? done : active).push(e); }
     return { active, done, keys: this.player.keys.map(name) }; }, /* keys: the names of the key items carried (the key to the city) */
-  questList() { const out = []; for (const t of this.town) if (this.quests[t.key] === 'active') { const o = t.obj; out.push({ title: o.quest_title || t.key, have: Math.min(o.quest_count, this.countItem(o.quest_item)), need: o.quest_count }); } return out; },
+  questList() { const out = []; for (const t of this.town) if (this.quests[t.key] === 'active') { const o = t.obj; out.push({ title: o.quest_title || t.key, have: Math.min(o.quest_count, this.questHave(o, t.key)), need: o.quest_count }); } return out; },
 
   /* ---- gifts: a giver's piece may hand the player a key item (its gift_item) once a foe is slain (its gift_after): the baker's key to the
      city once the ogre is dead. A key item (its piece's slot 'key') takes no bag slot: it is kept in player.keys, listed in the quest log
@@ -75,7 +85,7 @@ Object.assign(World, {
   watchTown() { const inT = this.inTown(); if (inT && !this.wasInTown && this.save()) Game.msg('Run saved', CFG.QUEST.saved); this.wasInTown = inT; },
   save() { const p = this.player; if (!p || p.hp <= 0 || typeof Save === 'undefined') return false; const it = o => o ? { key: o.key, count: o.count || 1 } : null;
     return Save.write({ seed: this.seed, gold: p.gold || 0, fame: p.fame || 0, hp: p.hp, max_hp: p.max_hp, xp: p.xp || 0, level: p.level || 1, kills: Object.assign({}, p.kills), points: p.points || 0, attrs: Object.fromEntries(this.ATTRS.map(k => [k, this.attr(k)])), gear: Object.fromEntries(this.SLOTS.map(s => [s, it(p.gear[s])])), bag: p.bag.map(it),
-      keys: p.keys.slice(), passed: this.passed.slice(), gates: this.gatesOpen.slice(), quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen, fog: this.fogSave() }); }, /* opened: the cave's chests opened; door: the boss door open; passed, gates: the City's gates the guards let the player through, and the outer gates opened; fog: what has been seen (js/fog.js) */
+      keys: p.keys.slice(), passed: this.passed.slice(), gates: this.gatesOpen.slice(), quests: Object.assign({}, this.quests), base: Object.assign({}, this.questBase), charted: this.charted.slice(), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen, fog: this.fogSave() }); }, /* base, charted: the foe quests' kill counts when taken and the far ends reached; opened: the cave's chests opened; door: the boss door open; passed, gates: the City's gates the guards let the player through, and the outer gates opened; fog: what has been seen (js/fog.js) */
   /* the saved run's player: gold, fame, experience, level and kills of each kind, attributes and unspent points, hit points (and the most it had), the bag and the worn gear (each item a fresh copy of its piece) */
   applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
     p.gold = d.gold || 0; p.fame = d.fame || 0; p.xp = d.xp || 0; p.level = d.level || 1; p.kills = Object.assign({}, d.kills); p.points = d.points || 0; p.keys = (d.keys || []).slice(); /* the key items carried */ for (const k of this.ATTRS) p[k] = (d.attrs && d.attrs[k]) || 1; if (d.max_hp) p.max_hp = d.max_hp; /* levels raised it */ p.hp = d.max_hp ? U.clamp(Math.round(d.hp) || p.max_hp, 1, p.max_hp) : p.max_hp; /* a save from before hit points (hearts, no max_hp) comes back at full health */ Game.score = p.fame;

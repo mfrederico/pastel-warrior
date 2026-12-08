@@ -52,6 +52,8 @@ Object.assign(World, {
     const sp = this.seaPath(), toward = dir > 0 ? 0 : Math.PI;
     a.from = this.addWay(sp[2], sp[3], 'seaside', toward); a.back = { x: sp[2] - dir * A.arrive, y: sp[3] };
     a.way = this.addWay(this.xAt(a, A.way), cy, 'forest', toward + Math.PI); a.arrive = { x: this.xAt(a, A.way + A.arrive), y: cy }; a.inFace = toward; a.outFace = toward + Math.PI; /* facing in on arriving, and back out to the forest */
+    /* its far end: a cairn on the sand at the end of the beach away from the pier, before the shore (the cartographer's quest charts it) */
+    const fe = S.border * W.treeGap + W.cell, fv = (pv > 0 ? -1 : 1) * (S.h / 2 - fe - W.cell * 2); this.addFar(a, this.xAt(a, this.shoreU(a, fv) - S.wet - W.cell * 3), cy + fv);
     /* rows of trees frame its land: along the land edge (but for the way in) and down both long edges as far as the wet sand */
     for (let row = 0; row < S.border; row++) { const e = row * W.treeGap + W.cell * 0.5;
       for (let v = -S.h / 2; v <= S.h / 2; v += W.treeGap) if (Math.abs(v) > W.pathW) this.seaTree(a, e + Rng.rand(-W.cell, W.cell) * 0.4, v);
@@ -65,6 +67,8 @@ Object.assign(World, {
       const camp = { x: this.xAt(a, p.u), y: cy + p.v, area: a.key }, nn = Rng.randi(lo, hi); for (let i = 0; i < nn; i++) { const g = Rng.rand(0, TAU), r = Rng.rand(0, CFG.CAMPS.spread);
         this.spawnFoe('crab', camp.x + Math.cos(g) * r * 0.5, camp.y + Math.sin(g) * r * 0.5, camp); }
       a.camps = (a.camps || []).concat([camp]); break; } },
+  /* an area's far end: a cairn (solid) the player reaches to chart the area (World.charted, saved; its piece hears `reach`) */
+  addFar(a, x, y) { const o = a.far = { x, y, area: a.key }; this.solid(x, y, CFG.AREAS.cairnR, 'cairn'); this.emit('spawn', 'cairn', {}, o); },
   /* a tree of the Seaside at (u, v), unless the spot is too near another solid */
   seaTree(a, u, v) { const x = this.xAt(a, u), y = a.cy + v; if (this.seaAt(a, x, y) || this.near(x, y, CFG.WORLD.treeGap * 0.5)) return; this.addTree(x, y); },
   /* a free spot (u, v) on the Seaside's land, away from the way in, the pier and the frame of trees; sand: on the sand, for a crab camp (further from the way in) */
@@ -76,7 +80,10 @@ Object.assign(World, {
 
   /* ---- in and out ---- */
   /* each step: walking into a signpost (heard once each time it is met) */
-  watchAreas() { const p = this.player; for (const o of this.ways) { const on = U.hit(p.x, p.y, p.radius, o.x, o.y, o.radius || CFG.AREAS.way); if (on && !o.met) this.emit('touch', 'signpost', { by: 'player' }, o); o.met = on; } },
+  watchAreas() { const p = this.player; for (const o of this.ways) { const on = U.hit(p.x, p.y, p.radius, o.x, o.y, o.radius || CFG.AREAS.way); if (on && !o.met) this.emit('touch', 'signpost', { by: 'player' }, o); o.met = on; }
+    /* walking up to an area's far end charts it, once a run: the cairn hears `reach` with the area's name and how many are charted */
+    for (const a of this.areas) { const q = a.far; if (q && !this.charted.includes(a.key) && Math.hypot(p.x - q.x, p.y - q.y) < CFG.AREAS.farR) {
+      this.charted.push(a.key); this.emit('reach', 'cairn', { place: a.name, charted: this.charted.length }, q); this.save(); } } },
   /* the TakeWay function: the signpost's place: into its area, or back to the forest from the area it stands in */
   takeWay(o) { if (o.to === 'forest') { const a = this.areaAt(o.x, o.y); if (a) this.leaveArea(a); } else this.enterArea(o.to); },
   enterArea(key) { const a = this.areas.find(x => x.key === key); if (!a) return; this.placePlayer(a.arrive.x, a.arrive.y, a.inFace); },
@@ -89,6 +96,8 @@ Object.assign(World, {
   /* the Studio's jump (and ?at=seaside): a Twig Sword in hand (if none), on the Seaside's sand just in from its signpost */
   toSeaside() { const p = this.player; if (!p.gear.weapon) p.gear.weapon = this.makeItem('twig-sword'); this.enterArea('seaside'); },
   /* the Studio's jump (and ?at=pier): at the far end of the Seaside's pier, facing the sea (where the fishing will be) */
+  /* the Studio's jump (and ?at=cairn): on the Seaside's sand just short of its far end's cairn, facing it */
+  toCairn() { this.toSeaside(); const a = this.areas.find(x => x.key === 'seaside'), q = a.far, d = CFG.AREAS.farR + CFG.AREAS.cairnR; this.placePlayer(q.x - a.dir * d, q.y, a.dir > 0 ? 0 : Math.PI); },
   toPier() { this.toSeaside(); const a = this.areas.find(x => x.key === 'seaside'), q = a.pier; this.placePlayer(this.xAt(a, q.u1 - CFG.PIER_JUMP.back), q.y, a.dir > 0 ? 0 : Math.PI); },
 
   /* ---- the autopilot and the areas ---- */
@@ -97,12 +106,13 @@ Object.assign(World, {
     p.useOn = null; if (!this.botCross(a.from)) p.target = { x: a.from.x, y: a.from.y };
     const f = this.foes.find(f => Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < p.gear.weapon.reach + (f.obj.radius || 0) * 0.5); /* a foe that caught up with it: a swing on the way */
     if (f && p.swingT <= 0) { this.botAim = { x: f.obj.x, y: f.obj.y }; Input.tapKey('KeyL'); } return true; },
-  /* in an area: a few casts off the pier, then fight the nearest crab within seaSeek for seaStay seconds (swinging in reach, slinging on the way), then walk back out */
+  /* in an area: a few casts off the pier, then fight the nearest crab within seaSeek for seaStay seconds (swinging in reach, slinging on the way), then a walk to its far end's cairn (when not yet charted) and back out */
   botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); if (a.kind === 'city') { this.botInCity(dt, a); return; } /* the City has its own (js/city.js) */ this.botSeaDone = true;
-    const crab = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.fishGuard); if (!crab && this.botFishing(a)) return; /* first a few casts off the pier (js/fishing.js), unless a crab is on it */
+    const crab = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.fishGuard); if (!crab && this.botSeaT <= CFG.BOT.seaStay && this.botFishing(a)) return; /* first a few casts off the pier (js/fishing.js), unless a crab is on it; none once its stay is up (a crab that keeps coming near would else keep it between the pier and the crab) */
     this.botSeaT += dt;
     const foe = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.seaSeek);
-    if (!foe || !p.gear.weapon || this.botSeaT > B.seaStay) { p.useOn = null; p.target = { x: a.way.x, y: a.way.y }; return; }
+    if (!foe || !p.gear.weapon || this.botSeaT > B.seaStay) { const chart = a.far && !this.charted.includes(a.key) && this.botSeaT < B.seaStay + B.chartStay; /* first to its far end's cairn to chart it (the cartographer's quest), for chartStay seconds at most */
+      p.useOn = null; p.target = chart ? { x: a.far.x, y: a.far.y } : { x: a.way.x, y: a.way.y }; return; }
     const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); this.botGoal = o; this.botAim = { x: o.x, y: o.y }; p.useOn = null;
     if (d < p.gear.weapon.reach + (o.radius || 0) * 0.5) { p.target = null; if (p.swingT <= 0) Input.tapKey('KeyL'); return; }
     p.target = { x: o.x, y: o.y }; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } },

@@ -56,7 +56,7 @@ const Minimap = {
     const pin = (x, y, fill, mark) => { const q = pt(x, y), top = q.y - B.stem; Draw.ctx.strokeStyle = '#ffffff'; Draw.ctx.lineWidth = 2; Draw.ctx.beginPath(); Draw.ctx.moveTo(q.x, q.y); Draw.ctx.lineTo(q.x, top); Draw.ctx.stroke();
       Draw.circle(q.x, top, B.pin, fill, '#ffffff', 2); if (mark) Draw.text(mark, q.x, top + B.pin * 0.45, B.pin * 1.3, '#ffffff', 'center'); };
     if (cave) { const e = World.exit, r = World.rooms[World.rooms.length - 1]; if (e) label('Way out', e.x, e.y, B.caveLabel, B.pin * 1.5); if (r) label('The boss', r.x, r.y, M.boss); return; }
-    const ar = World.area(); if (ar) { label('To the forest', ar.way.x, ar.way.y, B.place, B.pin * 1.5); if (ar.pier) label('Pier', ar.pier.x, ar.pier.y, B.town, B.pin * 1.5); /* an area: its way back and its pier */
+    const ar = World.area(); if (ar) { label('To the forest', ar.way.x, ar.way.y, B.place, B.pin * 1.5); if (ar.pier) label('Pier', ar.pier.x, ar.pier.y, B.town, B.pin * 1.5); if (ar.far) label(World.charted.includes(ar.key) ? 'Far end (charted)' : 'Far end', ar.far.x, ar.far.y, B.place, B.pin * 1.5); /* an area: its way back, its pier and its far end's cairn */
       if (ar.kind === 'city') { label(ar.name, ar.cx, ar.cy, B.town, CFG.CITY.fountain * s + B.pin); for (const g of ar.gates) label(g.side[0].toUpperCase() + g.side.slice(1) + ' gate' + (g.open ? '' : ' (shut)'), g.x, g.y, B.place, B.pin * 1.5); } /* the City: its name on the square, its gates */
       return; }
     for (const a of World.areas) if (a.from) label(a.name, a.from.x, a.from.y, B.place, B.pin * 1.5); /* the signposts to the areas, at the map's edge */

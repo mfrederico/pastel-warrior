@@ -78,7 +78,7 @@ const Stage = {
     const cv = new this.T.Group(); cv.position.set(Wd.cave.x, 0, Wd.cave.y); cv.rotation.y = -Wd.cave.face; g.add(cv); const R = W.caveR;
     this.box(cv, R * 1.6, R * 0.9, R * 2, P.stone[0], -R * 0.3, 0, 0); this.box(cv, R * 1.1, R * 0.6, R * 1.4, P.stone[1], -R * 0.4, R * 0.9, 0); this.box(cv, R * 0.6, R * 0.4, R * 0.8, P.stone[0], -R * 0.5, R * 1.5, 0);
     this.box(cv, 6, R * 0.65, R * 0.8, P.cave, R * 0.5, 0, 0); this.box(cv, R * 0.5, R * 0.5, R * 0.6, P.stone[1], R * 0.1, 0, R * 1.1); this.box(cv, R * 0.4, R * 0.4, R * 0.5, P.stone[1], R * 0.2, 0, -R * 1.1);
-    this.buildCave(g, Wd); this.wave = null; for (const a of Wd.areas || []) this.buildArea(g, Wd, a); /* the Seaside (js/areas.js) */
+    this.buildCave(g, Wd); this.wave = null; for (const a of Wd.areas || []) { this.buildArea(g, Wd, a); if (a.far) this.cairn(g, a.far); } /* the Seaside and the City (js/areas.js), and each area's far-end cairn */
     for (const w of Wd.ways || []) w.mesh = this.signpost(g, w);
     for (const t of Wd.guards || []) t.obj.mesh = this.guard(g, t.obj); /* the City's spear guards (js/city.js) */
     /* the living things: each keeps its own group, moved by sync() */
@@ -149,6 +149,10 @@ const Stage = {
     const V = CFG.WAVES, v0 = a.gy0 - a.cy, n = Math.ceil((a.gy1 - a.gy0) / V.foam), foam = [], swell = [];
     for (let i = 0; i < n; i++) { foam.push([0, 0, 0, 1, 1, 1, P.foam]); for (let r = 0; r < V.rows; r++) swell.push([0, 0, 0, 1, 1, 1, P.swell]); }
     this.wave = { a, v0, n, foam: this.many(g, foam), swell: this.many(g, swell) }; this.waves(0); },
+  /* an area's far-end cairn (js/areas.js addFar): a heap of pale stones, smaller up to the top, a pole out of it and a little flag in its piece's colour */
+  cairn(g, o) { const P = CFG.PAL, r = CFG.AREAS.cairnR, st = [];
+    for (let k = 0; k < 4; k++) { const w = r * 2 * (1 - k * 0.2); st.push([o.x + (k % 2 ? 2 : -2), k * r * 0.5, o.y + (k % 2 ? -1 : 1), w, r * 0.55, w * 0.9, this.pick(P.rockSea, k * 5 + 1)]); }
+    st.push([o.x, r * 2, o.y, 3, r * 2.6, 3, P.rail], [o.x + 8, r * 4, o.y, 14, 9, 2, o.flag || P.rail]); this.many(g, st); },
   /* the City (js/city.js): its ground blocks (meadow, dirt roads, cobbled streets, the square, gardens), the walls with battlements, a
      tower at each corner and either side of each gate under a lilac roof, the gates (an arch over an open one; a shut one's doors and
      portcullis, which sink away when it opens), the houses and the fountain in the square */
