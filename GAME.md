@@ -247,6 +247,12 @@ _Checkable claims the reviewer tests the build against. One per line, each true 
 - [x] The Desert (scorpions that poison, dust wraiths that desiccate, the lakebed and its scabbard), the Graveyard (ghosts, ghouls, skeletons, goblins, wolves) with the catacomb and the Skeleton King (a magic ring and the sealed scroll), the Sunken Marsh (the Oldguard Blade the scabbard fits) and the Frostpine Pass (the Frost Troll and the War Banner) are each reached through the city, each foe shows its threat before it strikes. (check: shot and soak)
 - [x] The city scholar reads the scroll (fame and the family ring); the scroll, the sheathed Oldguard Blade and the War Banner open the Palace, where the Emperor sets the defence against the Army of the North; beating its waves and Warlord shows the victory screen. (check: shot and read)
 
+- [ ] Reaching the City or the Palace saves the run as entering town does. (check: read and soak)
+- [ ] Ground items are picked up only by pointing at them and clicking (or E / a touch button on the nearest), and hovering shows the item's name above it. (check: read, shot and soak)
+- [ ] Selling works anywhere in a town (the starting town or the City) or near a smith or armourer; elsewhere it says to go to town. (check: read and shot)
+- [ ] Every name and text on the bag screen stays inside its slot and panel. (check: shot and shot phone)
+- [ ] The level-up, bag, quest and shop screens are high-contrast text with no black outline. (check: shot)
+- [ ] Worn boots never pass through the floor, from any facing, and the floor shows no shimmer as the camera moves. (check: shot)
 - [ ] Producer: design the sounds `beg`, `shoo`, `coin`, `swing`, `shoot`, `bolt`, `hit`, `kill`, `hurt`, `die`, `pickup`, `full`, `equip`, `buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab`, `talk`, `rustle`, `eat`, `well`, `levelup`, `train`, `crit`, `mend`, `drop`, `whiff`, `thud`, `zap`, `crash`, `splat`, `squeak`, `yelp`, `squawk`, `shatter`, `growl`, `unseal`, `travel`, `snip`, `crunch`, `cast`, `splash`, `bite`, `hook`, `snap`, `catch`, `rare`, `junk`, `plop`, `thrust`, `halt`, `clank` in the SFX editor (each plays its layered stand-in from js/sounds.js until then)
 - [ ] Producer: write the songs `title`, `town`, `forest`, `cave`, `boss`, `win`, `sea`, `city` in the tracker
 
@@ -292,6 +298,13 @@ _The build plan: ordered tasks, each small enough for one agent turn, each with 
 - [x] T35: The Frostpine Pass: an area through the city's north gate (snow, pines, ice that slides) with ice wolf (crouch-lunge) and the Frost Troll boss (ice ring slam, a thrown block) holding the War Banner of the northern watch. (check: shot and soak)
 - [x] T36: The Palace: a palace in the city whose guards admit the player only with the scholar's reading done, the sheathed Oldguard Blade and the War Banner; inside, the Emperor (a piece) gives the final challenge in a few lines. (check: shot and read)
 - [x] T37: The Army of the North: the final battle outside the north gate: waves of northern soldiers (shield raise telegraph), archers and a Warlord boss, a wave counter in the HUD; beating the Warlord shows the victory screen (moved here from the golem heart, which stays an elder quest for fame); the bot can reach it in a long soak or a ?at=army jump. (check: shot and soak)
+- [ ] T38: Save on reaching the City and the Palace too: walking in through any of Highcrest's gates and entering the Palace's throne hall save the run, as entering town does (a "Saved" line shows), so Continue restores there. (producer note 106) (check: read and soak)
+- [ ] T39: Pick up by click: items on the ground are no longer picked up by walking over them; the player points at one (mouse hover, or the nearest in reach with E on keyboard and a touch button) and clicks/presses to pick it up (still `full` with no room). Hovering an item shows a tooltip above it with its name. The autopilot picks up what it needs. (producer note 105) (check: read, shot and soak)
+- [ ] T40: Sell anywhere in town: from the bag screen, selling (V or the Sell button) works while in the starting town or the City, or near any smith/armourer, at the smith's prices; anywhere else, pressing it shows a message "Go to a town to sell". (producer notes 104, 100) (check: read and shot)
+- [ ] T41: The bag screen keeps its contents inside its panel: item names such as "Odd Scabbard" and "Ring of the Dead King" wrap or shrink to fit their slot, and the details text stays inside the panel, on desktop and phone. (producer note 103) (check: shot and shot phone)
+- [ ] T42: Readable screens: the level-up, bag, quest and shop screens drop the black text outline for high-contrast text (dark text on the light panels, or a solid darker panel behind light text). (producer note 101) (check: shot and shot phone)
+- [ ] T43: Boots stay above the floor: worn boots (and feet) never sink into or flicker through the ground, from any facing, especially walking away from the camera (north). (producer note 102) (check: shot)
+- [ ] T44: No floor shimmer: the ground no longer flickers as the camera moves (z-fighting between floor layers such as cells, paths, patches and water at the same height: lift them apart or use polygonOffset). (producer note 99) (check: shot)
 
 ## Log
 
