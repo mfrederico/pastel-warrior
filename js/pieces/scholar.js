@@ -1,9 +1,8 @@
 // The scholar: a thin old reader of Highcrest in an ink-blue gown and a tall scholar's cap, spectacles on her nose, on the City
 // square's south side, by the street in from the south gate. She reads the ancient tongues. Her quest: bring her writing older than
 // the City (talking with a "!" over her gives it; group-quest.js); the sealed scroll from the Skeleton King's bones is such a
-// writing. Handing it in, she reads it aloud,
-// the City hears of it (big fame), and she gives the player her family ring. She keeps the scroll to study; her quest done is the
-// reading done.
+// writing. Handing it in, she reads it aloud, the City hears of it (big fame), and she gives the player her family ring. She keeps
+// the scroll to study; her quest done is the reading done.
 
 // radius is how wide they are; tunic, legs, hat, hat_height and apron dress them; prompt is the tag over them.
 // quest_item and quest_count are what the quest wants brought; reward_fame is the fame the reading brings; reward_item is the ring she
