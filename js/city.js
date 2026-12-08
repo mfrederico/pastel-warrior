@@ -34,6 +34,7 @@ Object.assign(World, {
     for (const t of a.towers) this.solid(t.x, t.y, C.tower / 2, 'tower');
     /* the fountain in the middle of the square */
     a.fountain = { x: cx, y: cy }; this.solid(cx, cy, C.fountain, 'fountain'); this.emit('spawn', 'fountain', {}, a.fountain);
+    this.genCitySellers(a);
     /* houses between the streets, clear of the square, the walls and each other; each door faces the nearer street */
     const hr = Math.max(W.houseW, W.houseD) * 0.5, lim = half - C.wall - hr;
     for (let k = 0; k < C.houses; k++) for (let t = 0; t < W.tries; t++) { const dx = Rng.rand(-lim, lim), dy = Rng.rand(-lim, lim), x = cx + dx, y = cy + dy;
@@ -52,6 +53,12 @@ Object.assign(World, {
       for (let d = -e; d <= e; d += W.treeGap) for (const [x, y] of [[d, -e], [d, e], [-e, d], [e, d]]) this.cityTree(a, x + Rng.rand(-W.cell, W.cell) * 0.4, y + Rng.rand(-W.cell, W.cell) * 0.4); }
     for (let k = 0; k < C.trees; k++) for (let t = 0; t < W.tries; t++) { const x = Rng.rand(-span, span), y = Rng.rand(-span, span), r = Math.max(Math.abs(x), Math.abs(y));
       if (r > half + C.tower && this.cityTree(a, x, y)) break; } },
+  /* the City's sellers (CFG.CITY_FOLK.sellers: the armourer, the city baker) on the square, either side of the fountain and toward its north
+     side, facing south, each before a stall (solid); they join World.town, so E talks to them and they turn to face the player, but they
+     are marked city: not begged from. What each sells and says is in its piece */
+  genCitySellers(a) { const F = CFG.CITY_FOLK;
+    F.sellers.forEach((key, i) => { const sd = i % 2 ? 1 : -1, face = Math.PI / 2, o = { x: a.cx + sd * F.spread, y: a.cy - F.back, face, home: face, walk: 0, moving: false, city: true };
+      this.solid(o.x, o.y - F.stallBack, F.stallR, 'stall'); this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); }); },
   /* a tree of the City's meadow at (dx, dy) from its middle: not on a road, by a wall or near another solid */
   cityTree(a, dx, dy) { const C = CFG.CITY, W = CFG.WORLD; if (Math.abs(dx) < C.streetW || Math.abs(dy) < C.streetW || Math.max(Math.abs(dx), Math.abs(dy)) < a.half + C.tower) return false;
     const x = a.cx + dx, y = a.cy + dy; if (Math.hypot(x - a.way.x, y - a.way.y) < CFG.AREAS.arrive || this.near(x, y, W.treeGap * 0.5)) return false; this.addTree(x, y); return true; },
@@ -102,6 +109,9 @@ Object.assign(World, {
   /* ?at=city: a sword in hand, on the road just arrived, the south gate and its guards ahead (no key: they bar it) */
   toCity() { const p = this.player; if (!p.gear.weapon) p.gear.weapon = this.makeItem('twig-sword'); this.enterArea('city'); },
   /* ?at=highcrest: with the key to the city, in the square beside the fountain */
+  /* ?at=armoury, ?at=citybakery: in the square with the key, gold in hand (CFG.CITY_SHOP_JUMP), in front of that seller (its shop then opens) */
+  toCityShop(key) { this.toHighcrest(); const t = this.town.find(x => x.key === key), J = CFG.CITY_SHOP_JUMP; if (!t) return; this.player.gold = J.gold;
+    this.placePlayer(t.obj.x + Math.cos(t.obj.face) * J.stand, t.obj.y + Math.sin(t.obj.face) * J.stand, t.obj.face + Math.PI); },
   toHighcrest() { this.toCity(); const a = this.areas.find(x => x.kind === 'city'); if (!this.player.keys.includes('city-key')) this.player.keys.push('city-key'); this.placePlayer(a.cx, a.cy + CFG.CITY.fountain * 3, -Math.PI / 2); },
 
   /* ---- the autopilot and the City ---- */
@@ -121,6 +131,9 @@ Object.assign(World, {
     if (!pass) { if (p.useOn) return; const gd = this.nearest(this.guards, p, Infinity); if (!gd) return;
       if (this.t < this.botTalkAt) { p.target = { x: gd.obj.x, y: gd.obj.y + C.mouth }; return; } /* its patience: wait a little down the road */
       this.botTalks++; this.botTalkAt = this.t + gd.obj.talk_wait + B.begPad; p.target = { x: gd.obj.x, y: gd.obj.y }; p.useOn = gd; return; }
+    if (p.useOn && p.useOn.obj.city) return; /* on the way to a stall: let the walk finish and the shop open */
     p.useOn = null; if (!this.insideWalls(a, p.x, p.y)) { p.target = Math.abs(p.x - g.x) > C.gateW / 4 && p.y > g.y ? { x: g.x, y: g.y + C.mouth } : { x: g.x, y: a.cy + C.square * 0.6 }; return; }
+    const stall = !this.botCityShop && this.town.find(t => t.obj.city && CFG[t.obj.stock].stock.some(k => !(this.owns(k) && !this.isFood(Events.values(k))) && p.gold >= (Events.values(k).price || 0)));
+    if (stall) { this.botCityShop = true; p.target = { x: stall.obj.x, y: stall.obj.y }; p.useOn = stall; return; } /* once a visit: to a stall with something it can afford (the shop's own bot buys) */
     if (!p.target) { const r = C.square * 0.8; p.target = { x: a.cx + U.rand(-r, r), y: a.cy + U.rand(-r, r) }; } },
 });

@@ -34,7 +34,7 @@ Object.assign(World, {
     return [tx, ty, -this.river.side * (W.size / 2 - CFG.AREAS.way), ty]; },
 
   /* ---- the areas, generated from the seed after the forest and the cave (so they stay as they were) ---- */
-  genAreas() { this.areas = []; this.ways = []; this.guards = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.botCityDone = false; this.botCityT = 0; this.botTalks = 0; this.botTalkAt = 0; this.genSeaside(); this.genCity(); /* the City (js/city.js) */ },
+  genAreas() { this.areas = []; this.ways = []; this.guards = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.botCityDone = false; this.botCityT = 0; this.botTalks = 0; this.botCityShop = false; this.botTalkAt = 0; this.genSeaside(); this.genCity(); /* the City (js/city.js) */ },
   /* a signpost: walking into it takes the player `to` there; it points `face` */
   addWay(x, y, to, face) { const o = { x, y, to, face, met: false }; this.ways.push(o); this.emit('spawn', 'signpost', {}, o); return o; },
   genSeaside() { const S = CFG.SEASIDE, A = CFG.AREAS, W = CFG.WORLD, K = this.SEA, dir = -this.river.side, cy = -(W.size / 2 + A.gap + S.h / 2);

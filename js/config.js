@@ -26,7 +26,7 @@ const CFG = {
     stone: ['#e3dcef', '#d6cde6'], cave: '#6d5b8f', // the well, the cave mouth's rocks and its dark doorway
     plank: ['#ecc9a0', '#e2bb8f'], rail: '#d6a87c', // the bridge
     skin: '#ffe0cc', hair: '#9b6f5c', beard: '#f4f0fa', // people
-    coin: '#ffe58a', coinEdge: '#f2c95c', pebble: '#b9adc9', anvil: '#8f86a6', hilt: '#a77b5c', swoosh: 'rgba(255,255,255,0.75)', item: '#e9d3a8', // coins, pebbles, the smith's anvil, a sword's grip, the swing's trail
+    coin: '#ffe58a', coinEdge: '#f2c95c', pebble: '#b9adc9', anvil: '#8f86a6', stallWood: '#c9a27c', stallTop: '#e8cfa8', hilt: '#a77b5c', swoosh: 'rgba(255,255,255,0.75)', item: '#e9d3a8', // coins, pebbles, the smith's anvil, the City's stalls (wood and counter top), a sword's grip, the swing's trail
     tunic: '#d8c6ae', patch: '#f6b6c9', legs: '#b7a3c9', // the player's patched beggar's clothes
     cavefloor: ['#d9cfe8', '#d1c6e3', '#ddd5ea'], rock: ['#a99cc2', '#9d90b8', '#b3a7ca'], crystal: ['#ffd1e0', '#bfe3ff', '#dccbf5', '#c8f2dc'], caveSky: '#3e3352', // the cave: its floor, its rock walls, the crystals in them, the dark beyond
     sand: ['#fbeccc', '#f8e5bf', '#fdf1d8'], wetSand: ['#ecd7b4', '#e8d1ab'], sea: ['#9cd4f2', '#a7daf5', '#b2e0f7'], foam: '#ffffff', swell: '#d9f2ff', // the Seaside: its sand, the wet sand by the water, the sea, the foam and the swells
@@ -103,6 +103,15 @@ const CFG = {
   SHOP: { stock: ['twig-sword', 'quilted-vest', 'hopper-boots'] },
   // the baker's bakery (open once the gel quest is done): the food it sells, in the order shown (each a piece; its price is the baker's)
   BAKERY: { stock: ['bread', 'honey-bun', 'berry-pie'] },
+  // Highcrest's stalls (js/city.js), each a seller's piece: the city baker's food and the armourer's gear, in the order shown (each a
+  // piece; its price is the seller's). Three at most fit the shop's panel
+  CITY_BAKERY: { stock: ['honey-bun', 'meat-pie', 'elixir'] },
+  ARMOURY: { stock: ['knight-plate', 'ring-of-warding', 'wind-greaves'] },
+  // where the City's sellers stand: sellers in order (the first west of the fountain, the next east), each spread from the square's middle
+  // across and back toward its north side, facing south (toward the gate the player comes in by); stallBack how far behind them their
+  // stall stands and stallR how wide it is solid, stallW its width, stallD its depth and stallH the height of its awning
+  CITY_FOLK: { sellers: ['armourer', 'city-baker'], spread: 150, back: 120, stallBack: 40, stallR: 24, stallW: 96, stallD: 34, stallH: 64 },
+  CITY_SHOP_JUMP: { gold: 160, stand: 50 }, // the Studio's jumps "The armoury" and "The Highcrest oven" (and ?at=armoury, ?at=citybakery): the gold in hand and how far in front of the seller the player stands
   BAKERY_JUMP: { gold: 20, stand: 50 }, // the Studio's jump "The bakery" (and ?at=bakery): the gold in hand and how far in front of the baker the player stands
   // the smith's forge: each recipe is a sword (its piece holds its damage, reach and swing time) forged from the elements it needs
   // (element key: how many, taken from the bag) and gold; shown on the shop's FORGE tab in this order. Forging puts the new sword in

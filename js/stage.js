@@ -88,11 +88,20 @@ const Stage = {
     /* the townsfolk with a trade, dressed by their pieces (tunic, legs, hat, hat_height, beard, apron); the smith gets an anvil beside him */
     for (const t of Wd.town) { const o = t.obj; o.mesh = this.figure(g, { tunic: o.tunic, legs: o.legs, hat: o.hat, hatH: o.hat_height, beard: o.beard ? P.beard : null, apron: o.apron });
       if (t.key === 'smith') { const a = o.home + Math.PI / 2, ax = o.x + Math.cos(a) * 34, ay = o.y + Math.sin(a) * 34;
-        this.box(g, 16, 14, 16, P.anvil, ax, 0, ay); this.box(g, 30, 10, 18, P.anvil, ax, 14, ay); } }
+        this.box(g, 16, 14, 16, P.anvil, ax, 0, ay); this.box(g, 30, 10, 18, P.anvil, ax, 14, ay); }
+      if (o.stall) this.stall(g, o); } /* a city seller's stall behind them (js/city.js) */
     for (const f of Wd.foes) f.mesh = this.foe(g, f);
     for (const it of Wd.items) this.add(it); for (const sh of Wd.shots) this.add(sh); this.bits = [];
     this.sync(Wd);
   },
+  /* a market stall behind a seller (the City's, js/city.js): a wooden counter, two posts and a striped awning of the seller's colour (its
+     piece's stall), set CFG.CITY_FOLK.stallBack behind them, across the way they face */
+  stall(g, o) { const S = CFG.CITY_FOLK, P = CFG.PAL, a = o.home + Math.PI, x = o.x + Math.cos(a) * S.stallBack, y = o.y + Math.sin(a) * S.stallBack, m = new this.T.Group();
+    m.position.set(x, 0, y); m.rotation.y = -o.home; g.add(m); const w = S.stallW, d = S.stallD;
+    this.box(m, d, 26, w, P.stallWood, 0, 0, 0); this.box(m, d + 4, 4, w + 4, P.stallTop, 0, 26, 0); /* the counter and its top */
+    for (const sd of [-1, 1]) this.box(m, 5, S.stallH, 5, P.stallWood, -d / 2, 0, sd * w / 2); /* two posts at the back */
+    for (let k = 0; k < 4; k++) this.box(m, d + 14, 5, w / 4 + 1, k % 2 ? '#ffffff' : o.stall, 4, S.stallH, -w / 2 + w / 8 + k * w / 4); /* the striped awning */
+    return m; },
   /* a house (the town's, the City's): walls, a stepped roof and a door with two windows on its +x side, which faces away from h.a */
   house(g, h) { const P = CFG.PAL, W = CFG.WORLD, o = new this.T.Group(); o.position.set(h.x, 0, h.y); o.rotation.y = -h.a + Math.PI; g.add(o);
     const wl = this.pick(P.wall, h.look), rf = this.pick(P.roof, h.look);
@@ -254,6 +263,7 @@ const Stage = {
     else if (t.obj.shape === 'blob') { this.box(o, r * 1.8, r * 1.1, r * 1.8, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 1.0, r * 0.5, r * 1.0, t.obj.color || P.item, 0, r * 1.1, 0); }
     else if (t.obj.shape === 'fish') { const c = t.obj.color || P.item; this.box(o, r * 2, r * 0.9, r * 0.8, c, 0, 0, 0); this.box(o, r * 0.6, r * 0.9, r * 0.3, c, -r * 1.2, r * 0.1, 0); this.box(o, r * 0.25, r * 0.25, r * 0.85, '#4a3a5a', r * 0.6, r * 0.5, 0); } /* a fish on its belly: body, tail fin, an eye each side */
     else if (t.obj.shape === 'boot') { const c = t.obj.color || P.item; this.box(o, r * 0.9, r * 1.6, r * 0.9, c, -r * 0.3, 0, 0); this.box(o, r * 1.6, r * 0.6, r * 0.9, c, r * 0.3, 0, 0); this.box(o, r * 1.0, r * 0.2, r * 1.0, '#6d5b4a', -r * 0.3, r * 1.6, 0); } /* a boot: the leg, the foot, a darker cuff */
+    else if (t.obj.shape === 'flask') { const c = t.obj.color || P.item; this.box(o, r * 1.4, r * 1.2, r * 1.4, c, 0, 0, 0); this.box(o, r * 0.5, r * 0.7, r * 0.5, '#f4f6fb', 0, r * 1.2, 0); this.box(o, r * 0.6, r * 0.3, r * 0.6, '#c9a27c', 0, r * 1.9, 0); } /* a round flask: the potion, a glass neck, a cork */
     else if (t.obj.shape === 'can') { const c = t.obj.color || P.item; this.box(o, r * 1.1, r * 1.5, r * 1.1, c, 0, 0, 0); this.box(o, r * 1.2, r * 0.2, r * 1.2, '#e0d6c8', 0, r * 1.5, 0); } /* a tin can, its rim paler */
     else if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
     else if (t.obj.slot) { const c = t.obj.color || P.item; /* a piece of gear on the ground: a little parcel of its colour with a white glint */

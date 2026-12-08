@@ -259,7 +259,7 @@ const World = {
     if (this.botToCave()) return; /* armed, with the elder's quest: off to the cave */
     if (!p.gear.weapon && this.botSlingForFame()) return; /* fame too low to beg: sling at slimes until it is back up */
     if (!p.gear.weapon) { if (p.useOn) return; /* on the way to someone: let the walk finish and the use happen */
-      const folk = this.town.filter(t => t.key !== 'smith').concat(this.folk.map(f => ({ key: 'passerby', obj: f }))), ready = folk.filter(t => this.t >= (this.botBeg.get(t.obj) || 0));
+      const folk = this.town.filter(t => t.key !== 'smith' && !t.obj.city).concat(this.folk.map(f => ({ key: 'passerby', obj: f }))), ready = folk.filter(t => this.t >= (this.botBeg.get(t.obj) || 0));
       /* nobody ready: wait. Asking again too soon only gets a shoo, and a shoo starts that one's patience (beg_cooldown) over */
       const who = this.nearest(ready, p, Infinity); if (who) { this.botBeg.set(who.obj, this.t + (who.obj.beg_cooldown || 0) + B.begPad); p.target = { x: who.obj.x, y: who.obj.y }; p.useOn = who; } return; }
     /* armed: out to the nearest foe on this side of the river, swinging when it is in reach and slinging pebbles on the way; a wolf

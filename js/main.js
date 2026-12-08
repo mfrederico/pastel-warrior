@@ -23,6 +23,7 @@ const Scenes = {
       if (at === 'seamap') { Game.go('play'); World.toSeaside(); Game.go('map'); return; } /* ?at=seamap: the big map at the Seaside */
       if (at === 'city') { Game.go('play'); World.toCity(); return; } /* ?at=city: on the road outside the City's south gate, its guards ahead, no key */
       if (at === 'highcrest') { Game.go('play'); World.toHighcrest(); return; } /* ?at=highcrest: in the City's square with the key to the city */
+      if (at === 'armoury' || at === 'citybakery') { const k = at === 'armoury' ? 'armourer' : 'city-baker'; Game.go('play'); World.toCityShop(k); Game.go('shop', { seller: k }); return; } /* ?at=armoury, ?at=citybakery: a City stall's shop open, gold in hand */
       if (at === 'citymap') { Game.go('play'); World.toHighcrest(); World.fogStep(); Game.go('map'); return; } /* ?at=citymap: the big map in the City */
       if (at === 'pier') { Game.go('play'); World.toPier(); return; } /* ?at=pier: at the end of the Seaside's pier */
       if (at === 'fishing') { Game.go('play'); World.toFishing(); return; } /* ?at=fishing: at the pier's end, a sea bream on the line, reeling */
@@ -65,7 +66,8 @@ const Scenes = {
       if (Save.has()) Draw.text('Game saved ' + Save.when(), Game.W / 2, CFG.H / 2 + 44, 18, '#f1e8ff', 'center'); },
     bot(dt) { Input.tapKey('KeyP'); },
   },
-  // a seller's shop over the paused world: the smith's (THE SMITH'S FORGE) or the baker's (THE BAKERY). The seller's piece names its
+  // a seller's shop over the paused world: the smith's (THE SMITH'S FORGE), the baker's (THE BAKERY) or a City stall's (THE ARMOURY,
+  // THE HIGHCREST OVEN). The seller's piece names its
   // title (shop_title), its stock (stock: the CFG table whose stock it sells) and whether it forges. SHOP: the stock as cards, each
   // item's price its piece's; buying sends `buy` to the seller, whose piece takes the gold and gives the item. FORGE (the smith only):
   // the recipes (CFG.FORGE.recipes), each card a sword with the elements and gold it needs; forging sends `forge` to the smith, whose
@@ -375,6 +377,8 @@ Stage.ready(async () => {
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'seaside', label: 'The Seaside', go: () => { Game.go('play'); World.toSeaside(); } }, { id: 'pier', label: 'The pier', go: () => { Game.go('play'); World.toPier(); } }, { id: 'fishing', label: 'Fishing', go: () => { Game.go('play'); World.toFishing(); } },
     { id: 'city', label: 'The City gate', go: () => { Game.go('play'); World.toCity(); } }, { id: 'highcrest', label: 'Highcrest square', go: () => { Game.go('play'); World.toHighcrest(); } },
+    { id: 'armoury', label: 'The armoury', go: () => { Game.go('play'); World.toCityShop('armourer'); Game.go('shop', { seller: 'armourer' }); } },
+    { id: 'citybakery', label: 'The Highcrest oven', go: () => { Game.go('play'); World.toCityShop('city-baker'); Game.go('shop', { seller: 'city-baker' }); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
     { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'levelup', label: 'Level up', go: () => { Game.go('play'); World.toLevelUp(); Game.go('levelup'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */

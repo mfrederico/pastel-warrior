@@ -76,8 +76,8 @@
       ]
     },
     "screen:shop": {
-      "name": "The shop (the smith's or the bakery)",
-      "about": "The shop: the screen where the player buys from the smith (gear, the forge) or, once the gel quest is done, from the baker (THE BAKERY: food, buy only)",
+      "name": "The shop (the smith's, the bakery or a City stall)",
+      "about": "The shop: the screen where the player buys from the smith (gear, the forge), from the baker once the gel quest is done (THE BAKERY: food, buy only), or at Highcrest's stalls: the armourer (THE ARMOURY: plate, a ring, boots) and the city baker (THE HIGHCREST OVEN: pies and elixirs)",
       "groups": [
         "ui"
       ]
@@ -578,6 +578,69 @@
         "prop",
         "landmark",
         "city"
+      ]
+    },
+    "armourer": {
+      "name": "The armourer",
+      "about": "The armourer: a bearded seller in a steel-grey cap and leather apron at a blue-awninged stall on Highcrest's square, west of the fountain; sells THE ARMOURY's gear: Knight Plate, the Ring of Warding and Wind Greaves",
+      "groups": [
+        "trader",
+        "person",
+        "city"
+      ]
+    },
+    "city-baker": {
+      "name": "The city baker",
+      "about": "The city baker: a seller in a tall cream hat and mint apron at a green-awninged stall on Highcrest's square, east of the fountain; sells THE HIGHCREST OVEN's food: honey buns, meat pies and elixirs",
+      "groups": [
+        "trader",
+        "person",
+        "city"
+      ]
+    },
+    "meat-pie": {
+      "name": "Meat pie",
+      "about": "Meat pie: a deep golden pie from the city baker; eaten from the bag it heals 15 hp, 6 gold, stacks 4",
+      "groups": [
+        "item",
+        "food",
+        "pickup"
+      ]
+    },
+    "elixir": {
+      "name": "Elixir",
+      "about": "Elixir: a round flask of glowing lilac from the city baker; drunk from the bag it heals to full with a sparkle, 14 gold, stacks 2",
+      "groups": [
+        "item",
+        "food",
+        "pickup"
+      ]
+    },
+    "knight-plate": {
+      "name": "Knight Plate",
+      "about": "Knight Plate: lavender-steel plate from the armourer; takes 60% off each hit, the most of any armour, but weighs 4 and slows the wearer until strength lifts it",
+      "groups": [
+        "item",
+        "gear",
+        "armour"
+      ]
+    },
+    "ring-of-warding": {
+      "name": "Ring of Warding",
+      "about": "Ring of Warding: a sky-blue ring from the armourer, the Ring of Mending's better; takes 10% off each hit and heals 3 every 4 s",
+      "groups": [
+        "item",
+        "gear",
+        "ring"
+      ]
+    },
+    "wind-greaves": {
+      "name": "Wind Greaves",
+      "about": "Wind Greaves: mint winged boots from the armourer, a step up from the Dash Boots; walk 70 faster and double-tap a direction to dash further",
+      "groups": [
+        "item",
+        "gear",
+        "boots"
       ]
     }
   },
