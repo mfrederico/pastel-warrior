@@ -110,3 +110,15 @@ define('sarcophagus', {});
 
 // The bone throne: the Skeleton King's seat at the back of his hall, built of stone and stacked skulls. Solid.
 define('bone-throne', {});
+
+// A willow of the Sunken Marsh: a short grey-brown trunk under a drooping mound of pale green leaves hanging to the ground. Solid. Its
+// size is CFG.MARSH.willowR.
+define('willow', {});
+
+// Reeds of the Sunken Marsh: a clump of tall thin green stalks with brown heads, along the edges of its pools of bog water. Drawn only:
+// the player walks through them.
+define('reeds', {});
+
+// A broken pillar of the drowned shrine: a pale stone column, snapped off at some height, green with moss, round the shrine's platform.
+// Solid. Its size is CFG.MARSH.pillarR.
+define('shrine-pillar', {});

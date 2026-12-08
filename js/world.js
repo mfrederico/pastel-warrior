@@ -203,6 +203,7 @@ const World = {
     if (this.door) out.push({ key: 'cavedoor', obj: this.door }); if (this.cave) out.push({ key: 'cave-mouth', obj: this.cave }); if (this.exit) out.push({ key: 'cave-exit', obj: this.exit });
     for (const w of this.ways) out.push({ key: 'signpost', obj: w }); /* the signposts to the areas and back (js/areas.js) */
     for (const a of this.areas) if (a.dig) out.push({ key: 'buried-chest', obj: a.dig }); /* the Desert's buried chest (js/desert.js) */
+    for (const a of this.areas) if (a.shrine) out.push({ key: 'drowned-shrine', obj: a.shrine }); /* the Marsh's drowned shrine (js/marsh.js) */
     for (const g of this.guards) out.push(g); for (const a of this.areas) for (const g of a.gates || []) out.push({ key: 'city-gate', obj: g }); return out; }, /* the City's spear guards and gates (js/city.js) */
   /* what E or a click can use: the townsfolk, the well, the bushes, in the cave the closed chests and the rune stones, and the pier's end (things on the ground
      are picked up by walking over them) */
@@ -212,6 +213,7 @@ const World = {
     for (const g of this.guards) out.push(g); /* the City's spear guards: a talk (js/city.js) */
     for (const a of this.areas) if (a.fountain) out.push({ key: 'fountain', obj: a.fountain }); /* the City's fountain: a drink (js/status.js) */
     for (const a of this.areas) if (a.dig && !a.dig.open) out.push({ key: 'buried-chest', obj: a.dig }); /* the Desert's buried chest, until dug up: a spadeful (js/desert.js) */
+    for (const a of this.areas) if (a.shrine && !a.shrine.open) out.push({ key: 'drowned-shrine', obj: a.shrine }); /* the Marsh's drowned shrine, while its blade is on the altar (js/marsh.js) */
     for (const a of this.areas) if (a.crypt) out.push({ key: 'catacomb', obj: a.crypt }); /* the Graveyard's catacomb entrance: its grate (js/graveyard.js) */ return out; },
   /* what a pebble or the sword can hit: the bushes and the foes */
   isTarget(key) { return key === 'bush' || this.isFoe(key); },
@@ -399,6 +401,8 @@ const World = {
     /* the Desert's old lakebed (js/desert.js): a spadeful off the buried chest, the chest up and open; and what a person has to say about a thing carried */
     Events.action('Dig', (ctx) => this.dig(ctx.target));
     Events.action('Unearth', (ctx) => this.unearth(ctx.target));
+    Events.action('Combine', (ctx, a) => this.combine(ctx.target, String(a.with || ''), String(a.into || ''))); /* the Oldguard Blade and its scabbard (js/bag.js) */
+    Events.action('Lash', (ctx, a) => this.lash(ctx.target, +a.reach || 0, +a.width || 0)); /* a bog frog's tongue (js/foes.js) */
     Events.state('self.depth', (t) => this.digDepth(t));
     Events.state('self.ask', (t) => this.askStage(t));
     Events.state('self.pass', (t) => this.passStage(t));

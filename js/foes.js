@@ -32,7 +32,7 @@ Object.assign(World, {
   aggroR() { const C = CFG.STAGE.cam, h = C.view / 2; return CFG.FOE.aggro * Math.min(h * Game.W / CFG.H, h / Math.sin(C.pitch * Math.PI / 180)); },
   updateFoes(dt) { const p = this.player; p.safeT = Math.max(0, (p.safeT || 0) - dt);
     for (let i = this.foes.length - 1; i >= 0; i--) { const f = this.foes[i]; if (!f.obj.gone) this.updateFoe(f, dt); if (f.obj.gone) { if (f.obj.unique && f.obj.hp <= 0) { this.slain.push(f.key); if (f.key === CFG.SEAL.guard) this.openBridge(); } /* a one-off foe (the ogre) stays slain in the saved run; the bridge's guard dead opens the bridge */ Stage.remove(f); this.foes.splice(i, 1); } } },
-  updateFoe(f, dt) { const o = f.obj, p = this.player, F = CFG.FOE, W = CFG.WORLD; o.flashT = Math.max(0, o.flashT - dt);
+  updateFoe(f, dt) { const o = f.obj, p = this.player, F = CFG.FOE, W = CFG.WORLD; o.flashT = Math.max(0, o.flashT - dt); if (o.lashT > 0) o.lashT -= dt; /* a frog's tongue going back in */
     const sight = Math.min(o.sight, this.aggroR()), dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(o.x - o.home.x, o.y - o.home.y), inTown = Math.hypot(p.x, p.y) < W.townR, busy = o.crouchT > 0 || o.lungeT > 0 || o.slamT > 0 || o.aimT > 0 || o.fadeT > 0 || o.stayT > 0;
     /* who it is after: it notices the player within its sight, gives up when the player gets away, hides in town or it strays too far, then goes home */
     if (o.state === 'idle' && d < sight && !inTown) o.state = 'chase';
@@ -97,6 +97,10 @@ Object.assign(World, {
   /* the Aim function: the foe stands and draws its bow for time seconds, aimed where the player stands now (its line shows on the ground,
      js/render.js), then hears `loose` (its piece shoots then); false when it is already aiming or knocked back */
   aim(o, time) { if (o.aimT > 0 || o.knockT > 0) return false; const p = this.player; o.aimA = Math.atan2(p.y - o.y, p.x - o.x); o.aimT = time; o.aimWarn = time; o.face = o.aimA; return true; },
+  /* the Lash function: a bog frog's tongue shoots out along the line it aimed (Aim), reach long; the foe hears `lash`, hit yes when the
+     player stood within width of that line (its piece hurts them); the tongue shows out for CFG.FOE.lash seconds */
+  lash(o, reach, width) { const p = this.player, a = o.aimA !== undefined ? o.aimA : Math.atan2(p.y - o.y, p.x - o.x), s = [o.x, o.y, o.x + Math.cos(a) * reach, o.y + Math.sin(a) * reach];
+    o.lashT = CFG.FOE.lash; o.lashA = a; o.lashLen = reach; o.face = a; const hit = this.segDist(p.x, p.y, s) < width + p.radius; const f = this.foes.find(t => t.obj === o); if (f) this.emit('lash', f.key, { hit: hit ? 'yes' : 'no' }, o); return hit; },
   /* the FadeIn function: a ghost fades in over time seconds (hanging still: its warning), then is seen for stay seconds, rushing at the
      player (it touches only now), then fades back out; false when it is already fading in or seen */
   fadeIn(o, time, stay) { if (o.fadeT > 0 || o.stayT > 0) return false; o.fadeT = time; o.fadeWarn = time; o.fadeStay = stay; return true; },

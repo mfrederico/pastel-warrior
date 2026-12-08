@@ -37,6 +37,7 @@ const CFG = {
     lakebed: ['#d6bfc0', '#cfb6b8', '#dcc7c6'], salt: ['#ffffff', '#f8f4f6'], lakeCrack: '#a98d93', reed: ['#d9c49a', '#cdb68a'], boat: ['#c9a27c', '#b98f6a'], mound: '#e9cfa4', // the Desert's old lakebed: its dried clay, the white salt crust of its old shore, the deep cracks, dead reeds, the stranded boat, the mound over the buried chest
     moss: ['#c6d8c3', '#bfd2bd', '#cddfca', '#c2d0c6'], lane: ['#ddd6e5', '#d4ccdf'], plot: ['#c4b7a4', '#bcae9a'], headstone: ['#cfc8dc', '#c3bad3', '#d9d3e4'], stoneMoss: '#a9c4a6', // the Graveyard: its mossy grass, the gravel lane, the earth of the plots, the headstones and the moss on them
     deadWood: ['#a596b3', '#9a8aa8'], crypt: ['#c8c0d8', '#bcb3cf'], cryptDark: '#3b3150', grate: '#6d6480', mist: '#ffffff', // dead trees' bare wood, the catacomb's stone, its dark doorway and iron grate, the mist
+    peat: ['#a9c3a0', '#a2bd9a', '#b0c9a6', '#9fb897'], bog: ['#8fb3a8', '#88ad9f', '#95b8ab'], bogShine: '#c9e6dc', reed: ['#b7c98a', '#a9bd7c', '#c4d494'], reedTop: '#9a7f6a', willow: ['#9cc49a', '#a9cfa3', '#93bb90'], willowWood: '#8d7b8f', lilyPad: '#8fc98c', shrine: ['#c9cfd6', '#bcc3cc', '#d3d8de'], shrineMoss: '#9fc29a', // the Sunken Marsh: its peat, bog water and the shine on it, reeds and their brown heads, willows' leaves and wood, lily pads, the drowned shrine's stone and the moss on it
     cobble: ['#e6e0ee', '#ddd6e8', '#ebe5f2'], square: ['#f6eaf2', '#efe0ec', '#f9eff5'], yard: ['#d3f0d6', '#c9ebcd'], // the City: its streets and roads, its square, the gardens between the houses
     cityWall: ['#efe6f7', '#e6dcf0', '#f3ecfa'], cityRoof: '#cdb8f2', portcullis: '#8f86a6', gateWood: '#c9a27c', fountain: '#d6cde6', // the City's walls (and towers, under their roofs), a shut gate's bars and doors, the fountain's stone
     glyph: ['#ff9fc4', '#9fdcb0', '#ffe58a'], // the three rune stones' glyphs (and the door's), in rune order 0, 1, 2
@@ -97,6 +98,7 @@ const CFG = {
     dune: '#fdebc8', flat: '#ecd0a8', cactus: '#8fcf9f', desertRock: '#dcbc9a', // the Desert on the maps: its dunes, its baked flats, its cacti and its rocks
     moss: '#c3d6c0', lane: '#d9d2e2', plot: '#b9ae9e', grave: '#a99cc2', deadTree: '#9a8aa8', crypt: '#8f86a6', // the Graveyard on the maps: its mossy grass, the gravel lane, the plots, the headstones, dead trees and the catacomb
     lakebed: '#d6bfc0', salt: '#ffffff', dig: '#a77b5c', // the old lakebed on the maps: its clay, its salt shore, the buried chest's mound (until dug up)
+    peat: '#a9c3a0', bog: '#86aa9f', willow: '#7fae7c', shrine: '#d3d8de', // the Sunken Marsh on the maps: its peat, its bog water, the willows, the drowned shrine
     cataFloor: '#bdb4cc', cataWall: '#3b3150', sarc: '#d8d0e6', // the catacomb on the maps: its floor, its walls (the dark the rock is), its sarcophagi
     fog: '#efe6f7', caveFog: '#3b3150', // the fog over what has not been seen yet: pastel in the forest, the rock's own dark in the cave
     player: '#ff6f9f', playerEdge: '#ffffff', frame: 'rgba(255,255,255,0.9)' },
@@ -253,6 +255,23 @@ const CFG = {
   GRAVEYARD: { name: 'The Graveyard', music: 'graveyard', mapTitle: 'MAP · THE GRAVEYARD', w: 2200, h: 1600, pad: 800, cell: 40, border: 2, plots: 9, plotRows: 3, plotCols: 4, graveGap: 72, stoneR: 12,
     deadTrees: 24, deadR: 14, pathW: 100, pathBend: 140, crypt: 0.16, cryptR: 70, mist: 46, mistR: [90, 190], mistDrift: 60, mistSpeed: 0.15,
     sky: '#ddd3ea', fogNear: 1550, fogFar: 3100, light: 1.35, ghosts: 10, ghouls: [3, 1, 2], skeletons: [4, 1, 2], goblins: [2, 2, 3], wolves: [2, 2, 3], signOut: 0.55 },
+  // the Sunken Marsh (js/marsh.js), down the road that forks north-west out of Highcrest's north gate: name, music and mapTitle as the
+  // Seaside's; w, h its size, pad the ground past its edges (only seen), cell its ground blocks; it lies west of the Desert, level with it,
+  // its ground apart from the Desert's by CFG.AREAS.apart. border: rows of willows framing it; pools: how many pools of bog water (poolR
+  // their sizes), sink how far the bog water lies below the peat (drawn only), slow the share of the walk speed left wading in it; reeds:
+  // how many clumps of reeds stand along the pools' edges (drawn only); willows: how many willows stand about (willowR how wide one is
+  // solid); lilies: how many marsh lilies grow on the bog water (the herbalist's); shrine: how far west of the middle the drowned shrine
+  // stands (a share of w), shrinePool the round pool of bog it stands in, shrineR its flagstone platform, pillars how many broken
+  // pillars ring it (pillarR solid), altarR how big its altar is (solid); mist, mistR, mistDrift, mistSpeed as the Graveyard's; sky,
+  // fogNear, fogFar, light: its green haze while the player is there; frogs: camps of bog frogs [how many camps, fewest, most]; wisps:
+  // how many will-o'-wisps drift alone; signOut: how far out from the City's north gate its signpost stands on the road (a share of the
+  // City's meadow), signSide how far west of the gate (the same share)
+  MARSH: { name: 'The Sunken Marsh', music: 'marsh', mapTitle: 'MAP · THE SUNKEN MARSH', w: 2200, h: 1800, pad: 800, cell: 40, border: 2, pools: 16, poolR: [110, 240],
+    sink: 7, slow: 0.55, reeds: 90, willows: 22, willowR: 15, lilies: 5, shrine: 0.24, shrinePool: 260, shrineR: 120, pillars: 8, pillarR: 13, altarR: 22,
+    mist: 30, mistR: [100, 200], mistDrift: 50, mistSpeed: 0.12, sky: '#d8e6d6', fogNear: 1500, fogFar: 3000, light: 1.4, frogs: [5, 2, 3], wisps: 8, signOut: 0.55, signSide: 0.3 },
+  // the Studio's jumps into the Marsh (?at=frog, ?at=wisp, ?at=shrine): stand is how far from the foe the player starts, shrine how far
+  // from the shrine's altar (south-west of it)
+  MARSH_JUMP: { stand: 190, shrine: 80 },
   // the catacomb under the Graveyard (js/catacomb.js): an area of its own, a chain of chambers joined by passages like the cave's, reached
   // down the steps of the Graveyard's crypt. name, music and mapTitle as the Seaside's; cell its blocks; wall: rings of stone round the
   // floor (the first solid); wallH: how tall the walls stand (lowest, highest); rooms: the halls between the entrance and the King's hall,
@@ -283,7 +302,7 @@ const CFG = {
   // quests and the saved run: the "!" (a quest to give) and "?" (ready to hand in) over a giver's head, how high (world units) and how
   // big they are drawn, how fast they bob; the colour of the "Run saved" message
   QUEST: { markH: 96, markSize: 40, bob: 4, offer: '#ffcf4a', ready: '#7fd6a0', saved: '#8fcfa8', touchY: 80 }, // touchY: how far down (canvas units) the HUD's quest list moves on a touch screen, below the corner buttons
-  FOE: { aggro: 0.7, lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14, flap: 7, flyBob: 0.25, fadeOut: 1.5 }, // fadeOut: how fast a ghost fades back out after its rush (of its full look, each second); aggro: the share of the ground from the player to the nearest screen edge within which a foe may notice the player (it caps each foe's own sight, so a foe starts hunting only once it is well on screen); flap: how fast a flier bobs; flyBob: how far (a share of its height)
+  FOE: { aggro: 0.7, lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18, slamAfter: 0.35, slamDust: 14, flap: 7, flyBob: 0.25, fadeOut: 1.5, lash: 0.2 }, // lash: how long (seconds) a bog frog's tongue shows out after its lash; fadeOut: how fast a ghost fades back out after its rush (of its full look, each second); aggro: the share of the ground from the player to the nearest screen edge within which a foe may notice the player (it caps each foe's own sight, so a foe starts hunting only once it is well on screen); flap: how fast a flier bobs; flyBob: how far (a share of its height)
   // the bindings: game code asks for an action, never a key. keys: keyboard codes; mouse: 0 left, 2 right; click: what a click
   // or tap does. Left click on the ground walks there (click to move); left click on a thing fires at it or uses it; right click attacks.
   CONTROLS: {

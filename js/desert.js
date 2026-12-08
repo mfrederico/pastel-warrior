@@ -88,10 +88,12 @@ Object.assign(World, {
   botDig(a) { const o = a.dig, p = this.player, B = CFG.BOT; if (!o || o.open) return false; p.useOn = null;
     if (Math.hypot(o.x - p.x, o.y - p.y) > CFG.WALK.use) { p.target = { x: o.x, y: o.y }; return true; }
     p.target = null; if (this.botUse <= 0) { this.botUse = B.useEvery; this.use({ key: 'buried-chest', obj: o }); } return true; },
-  /* the next step from inside the City to an outer area's signpost (the Desert's beyond the west gate, the Graveyard's beyond the east):
-     round the fountain to that side of the square, along the street out of the gate (d: the area; its signpost's gate is the way out) */
-  cityOut(a, d) { const p = this.player, C = CFG.CITY, f = a.fountain, clear = C.fountain * 3, g = d.from.gate, n = g.nx;
+  /* the next step from inside the City to an outer area's signpost (the Desert's beyond the west gate, the Graveyard's beyond the east, the
+     Marsh's beyond the north): round the fountain to that side of the square, along the street out of the gate (d: the area; its
+     signpost's gate is the way out). Worked in the gate's own frame: along (n) out of the gate, and across (its side) */
+  cityOut(a, d) { const p = this.player, C = CFG.CITY, f = a.fountain, clear = C.fountain * 3, g = d.from.gate, nx = g.nx, ny = g.ny, sx = -ny, sy = nx;
     if (!this.insideWalls(a, p.x, p.y)) return { x: d.from.x, y: d.from.y };
-    if ((p.x - f.x) * n < clear) return Math.abs(p.y - f.y) < clear * 0.8 ? { x: p.x, y: f.y + Math.sign(p.y - f.y || 1) * clear } : { x: f.x + n * clear * 1.1, y: p.y }; /* not yet past the fountain on the gate's side: out to clear of it, then past it */
-    return Math.abs(p.y - g.y) > C.streetW / 4 ? { x: p.x, y: g.y } : { x: g.x + n * (C.wall + C.mouth), y: g.y }; },
+    const al = (p.x - f.x) * nx + (p.y - f.y) * ny, si = (p.x - f.x) * sx + (p.y - f.y) * sy, at = (u, v) => ({ x: f.x + nx * u + sx * v, y: f.y + ny * u + sy * v });
+    if (al < clear) return Math.abs(si) < clear * 0.8 ? at(al, Math.sign(si || 1) * clear) : at(clear * 1.1, si); /* not yet past the fountain on the gate's side: out to clear of it, then past it */
+    const gs = (g.x - f.x) * sx + (g.y - f.y) * sy; return Math.abs(si - gs) > C.streetW / 4 ? at(al, gs) : { x: g.x + nx * (C.wall + C.mouth), y: g.y + ny * (C.wall + C.mouth) }; },
 });

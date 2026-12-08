@@ -35,6 +35,11 @@ const Scenes = {
       if (at === 'graveyard') { Game.go('play'); World.toGraveyard(); return; } /* ?at=graveyard: just arrived in the Graveyard */
       if (at === 'ghost' || at === 'ghoul' || at === 'skeleton') { Game.go('play'); World.toGraveFoe(at); return; } /* ?at=ghost, ?at=ghoul, ?at=skeleton: near one of the Graveyard's foes */
       if (at === 'catacomb') { Game.go('play'); World.toCatacomb(); return; } /* ?at=catacomb: before the catacomb's entrance */
+      if (at === 'marsh') { Game.go('play'); World.toMarsh(); return; } /* ?at=marsh: just arrived in the Sunken Marsh */
+      if (at === 'frog' || at === 'wisp') { Game.go('play'); World.toMarshFoe(at === 'frog' ? 'bog-frog' : 'will-o-wisp'); return; } /* ?at=frog, ?at=wisp: before the nearest one */
+      if (at === 'shrine') { Game.go('play'); World.toShrine(); return; } /* ?at=shrine: before the drowned shrine's altar */
+      if (at === 'sheathe') { Game.go('play'); World.toSheathe(); return; } /* ?at=sheathe: the blade just drawn, the scabbard in the bag */
+      if (at === 'marshmap') { Game.go('play'); World.toMarsh(); World.fogStep(); Game.go('map'); return; } /* ?at=marshmap: the big map in the Marsh */
       if (at === 'catacombs') { Game.go('play'); World.toCatacombs(); return; } /* ?at=catacombs: just come down into the catacomb */
       if (at === 'king') { Game.go('play'); World.toKing(); return; } /* ?at=king: in the King's hall, before the Skeleton King */
       if (at === 'kingdrop') { Game.go('play'); World.toKingDrop(); return; } /* ?at=kingdrop: the Skeleton King just slain, his ring and the scroll lying there */
@@ -402,6 +407,9 @@ Stage.ready(async () => {
     { id: 'graveyard', label: 'The Graveyard', go: () => { Game.go('play'); World.toGraveyard(); } }, { id: 'ghost', label: 'A ghost', go: () => { Game.go('play'); World.toGraveFoe('ghost'); } },
     { id: 'ghoul', label: 'A ghoul', go: () => { Game.go('play'); World.toGraveFoe('ghoul'); } }, { id: 'skeleton', label: 'A skeleton archer', go: () => { Game.go('play'); World.toGraveFoe('skeleton'); } },
     { id: 'catacomb', label: 'The catacomb entrance', go: () => { Game.go('play'); World.toCatacomb(); } },
+    { id: 'marsh', label: 'The Sunken Marsh', go: () => { Game.go('play'); World.toMarsh(); } }, { id: 'frog', label: 'A bog frog', go: () => { Game.go('play'); World.toMarshFoe('bog-frog'); } },
+    { id: 'wisp', label: "A will-o'-wisp", go: () => { Game.go('play'); World.toMarshFoe('will-o-wisp'); } }, { id: 'shrine', label: 'The drowned shrine', go: () => { Game.go('play'); World.toShrine(); } },
+    { id: 'sheathe', label: 'The Oldguard Blade', go: () => { Game.go('play'); World.toSheathe(); } },
     { id: 'catacombs', label: 'Down in the catacomb', go: () => { Game.go('play'); World.toCatacombs(); } }, { id: 'king', label: 'The Skeleton King', go: () => { Game.go('play'); World.toKing(); } },
     { id: 'kingdrop', label: "The Skeleton King's drops", go: () => { Game.go('play'); World.toKingDrop(); } },
     { id: 'lakebed', label: 'The old lakebed', go: () => { Game.go('play'); World.toLakebed(); } }, { id: 'scabbard', label: 'The scabbard and the armourer', go: () => { Game.go('play'); World.toScabbard(); } },

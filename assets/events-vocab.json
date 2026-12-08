@@ -654,7 +654,7 @@
     },
     "herbalist": {
       "name": "The herbalist",
-      "about": "The herbalist: an old herb-woman in moss green and a straw hat on the City square's north street; quest: bring 3 marsh lilies from the Sunken Marsh for a remedy (30 gold, 20 fame)",
+      "about": "The herbalist: an old herb-woman in moss green and a straw hat on the City square's north street; quest: bring 3 marsh lilies from the Sunken Marsh for a remedy (30 gold, 20 fame); taking her quest opens the north gate",
       "groups": [
         "quest",
         "person",
@@ -763,7 +763,7 @@
     },
     "odd-scabbard": {
       "name": "Odd scabbard",
-      "about": "Odd scabbard: a long, narrow sheath of dark leather with worn brass, dug out of the Desert's lakebed; it fits an old sword (the Oldguard Blade in the Sunken Marsh), and the armourer says so; a quest item, cannot be sold",
+      "about": "Odd scabbard: a long, narrow sheath of dark leather with worn brass, dug out of the Desert's lakebed; it fits an old sword (the Oldguard Blade in the Sunken Marsh), and the armourer says so; a quest item, cannot be sold; carried with the Oldguard Blade the two become the sheathed Oldguard Blade",
       "groups": [
         "item",
         "quest-item",
@@ -902,6 +902,72 @@
         "item",
         "gear",
         "ring"
+      ]
+    },
+    "bog-frog": {
+      "name": "Bog frog",
+      "about": "Bog frog: a fat warty frog of the Sunken Marsh, moss green with a pale belly and gold eyes; it hops about its pool, and near the player it squats and swells its throat while a dotted line on the ground shows where its tongue will lash (its warning), then lashes its long pink tongue along that line",
+      "groups": [
+        "enemy",
+        "marsh"
+      ]
+    },
+    "will-o-wisp": {
+      "name": "Will-o'-wisp",
+      "about": "Will-o'-wisp: a small pale-green flame floating dim over the Sunken Marsh; near the player it hangs still and glows brighter and brighter with a hum (its warning), then darts at them and burns; only a wisp at full glow can touch",
+      "groups": [
+        "enemy",
+        "marsh"
+      ]
+    },
+    "drowned-shrine": {
+      "name": "Drowned shrine",
+      "about": "Drowned shrine: an old stone shrine sunk in a round pool of the Sunken Marsh, broken pillars round its platform and an altar where the Oldguard Blade stands in the stone; E draws it out (once)",
+      "groups": [
+        "prop",
+        "marsh"
+      ]
+    },
+    "oldguard-blade": {
+      "name": "Oldguard Blade",
+      "about": "Oldguard Blade: the old sword of the northern watch, long, straight and bright, drawn from the drowned shrine's altar; a fine sword bare, and with the odd scabbard it becomes the sheathed Oldguard Blade",
+      "groups": [
+        "item",
+        "gear",
+        "weapon"
+      ]
+    },
+    "sheathed-oldguard-blade": {
+      "name": "Sheathed Oldguard Blade",
+      "about": "Sheathed Oldguard Blade: the Oldguard Blade home in its old scabbard, the best sword there is (the hardest hit, a long reach, a quick swing, a pale shine); made whole when the blade and the odd scabbard are both carried; one of the three things the Palace asks for",
+      "groups": [
+        "item",
+        "gear",
+        "weapon"
+      ]
+    },
+    "willow": {
+      "name": "Willow",
+      "about": "Willow: a short grey-brown trunk under a drooping mound of pale green leaves, framing and dotting the Sunken Marsh (solid)",
+      "groups": [
+        "prop",
+        "marsh"
+      ]
+    },
+    "reeds": {
+      "name": "Reeds",
+      "about": "Reeds: a clump of tall thin green stalks with brown heads along the edges of the Sunken Marsh's pools (walked through)",
+      "groups": [
+        "prop",
+        "marsh"
+      ]
+    },
+    "shrine-pillar": {
+      "name": "Broken pillar",
+      "about": "Broken pillar: a pale mossy stone column snapped off at some height, round the drowned shrine's platform (solid)",
+      "groups": [
+        "prop",
+        "marsh"
       ]
     }
   },
@@ -1577,7 +1643,7 @@
     },
     "loose": {
       "say": "it looses its arrow",
-      "about": "the end of a skeleton's draw (Aim): its bow was raised and aimed for its draw time, and now it shoots along that line",
+      "about": "the end of an Aim: a skeleton's bow was raised and aimed for its draw time and now it shoots along that line; a bog frog's squat is done and its tongue lashes",
       "fields": {}
     },
     "slay": {
@@ -1588,6 +1654,24 @@
           "about": "the key of the foe slain"
         }
       }
+    },
+    "lash": {
+      "say": "its tongue lashes out",
+      "about": "the end of a bog frog's squat (Aim, then Lash): its tongue shoots out along the line it aimed",
+      "fields": {
+        "hit": {
+          "about": "yes when the player stood on the line",
+          "values": [
+            "yes",
+            "no"
+          ]
+        }
+      }
+    },
+    "made": {
+      "say": "it is made whole",
+      "about": "two carried things became this one (Combine): the Oldguard Blade and its odd scabbard, the sheathed blade",
+      "fields": {}
     }
   },
   "actions": {
@@ -2114,6 +2198,32 @@
         "stay": {
           "kind": "number",
           "default": 1.6
+        }
+      }
+    },
+    "Lash": {
+      "about": "a bog frog's tongue shoots out reach long along the line it aimed (Aim), and it hears lash (hit yes when the player stood within width of that line)",
+      "params": {
+        "reach": {
+          "kind": "number",
+          "default": 170
+        },
+        "width": {
+          "kind": "number",
+          "default": 12
+        }
+      }
+    },
+    "Combine": {
+      "about": "this item and one carried `with` item become one `into` item (worn if its slot is free, else in the bag), which hears made; nothing happens when the player has no `with`",
+      "params": {
+        "with": {
+          "kind": "text",
+          "default": ""
+        },
+        "into": {
+          "kind": "text",
+          "default": ""
         }
       }
     }

@@ -58,7 +58,13 @@ Object.assign(World, {
   worn() { const p = this.player; return this.SLOTS.map(s => p.gear[s]).filter(Boolean); },
   gearSum(name) { let n = 0; for (const o of this.worn()) n += +o[name] || 0; return n; },
   /* the walk speed with the worn gear's speed_bonus; a slow from heavy gear (its weight) shrinks with strength (js/attrs.js slowShare) */
-  speedNow() { let n = this.player.speed; for (const o of this.worn()) { const b = +o.speed_bonus || 0; n += b < 0 ? b * this.slowShare(o) : b; } return n; },
+  speedNow() { const p = this.player; let n = p.speed; for (const o of this.worn()) { const b = +o.speed_bonus || 0; n += b < 0 ? b * this.slowShare(o) : b; }
+    return this.inBog && this.inBog(p.x, p.y) ? n * CFG.MARSH.slow : n; }, /* wading in the Marsh's bog water (js/marsh.js) slows */
+  /* the Combine function: an item (o, worn or in the bag) and one `withKey` the player has (worn or in the bag) become one `into`, which
+     hears `made` (the Oldguard Blade and the odd scabbard: the sheathed blade); false when the player has no `withKey` */
+  combine(o, withKey, intoKey) { const p = this.player, S = this.SLOTS, other = S.map(s => p.gear[s]).concat(p.bag).find(x => x && x !== o && x.key === withKey); if (!o || !other || !intoKey) return false;
+    const off = x => { for (const s of S) if (p.gear[s] === x) { p.gear[s] = null; return; } const i = p.bag.indexOf(x); if (i < 0) return; if ((x.count || 1) > 1) x.count--; else p.bag[i] = null; };
+    off(o); off(other); const n = this.makeItem(intoKey); if (!this.stow(n)) this.drop(intoKey, 1, p); this.emit('made', intoKey, { by: 'player' }, n); this.save(); return true; },
   armourNow() { return Math.min(CFG.BAG.armourCap, this.gearSum('armour')); },
   /* what the sling throws: a ring may change it (the Ring of Sparks throws bolts) */
   shotKey() { const r = this.player.gear.ring; return (r && r.shot) || 'pebble'; },
