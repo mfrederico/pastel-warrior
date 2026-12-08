@@ -9,7 +9,7 @@
 // shakes; knock is how far a hit rocks it; rage_at is the share of its health at which the shards break off, shards how many;
 // fame is what it is worth; coins its gold; loot the magic items it may drop (one); unique means it stays dead in a saved run;
 // color, crystal and eye are how it looks.
-define('golem', { brain: 'slam', unique: true, radius: 38, size: 1.2, max_hp: 60, speed: 55, sight: 420, leash: 260, think: 1.4, slam_at: 150, slam_radius: 110, slam_ahead: 40, slam_warn: 1, damage: 2, shove: 0.5, shake: 10, knock: 20, rage_at: 0.5, shards: 4, fame: 25, coins: 20,
+define('golem', { brain: 'slam', unique: true, radius: 38, size: 1.2, max_hp: 60, speed: 55, sight: 420, leash: 260, think: 1.4, slam_at: 150, slam_radius: 110, slam_ahead: 40, slam_warn: 1, damage: 12, shove: 3, shake: 10, knock: 20, rage_at: 0.5, shards: 4, fame: 25, coins: 20,
   loot: 'ring-of-sparks ring-of-mending dash-boots shell-mail', color: '#c9b6e8', crystal: '#ffd1e0', eye: '#fff3a0' });
 
 // Each time its timer comes round while it hunts: near, it raises its fists and a slam ring shows; further off, it rolls a boulder.

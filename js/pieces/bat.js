@@ -6,7 +6,7 @@
 // before it hunts; leash is how far from its roost it follows; think is the seconds between its timers; dodge is the chance a sword's
 // swing misses it; damage is what its bite takes; knock is how hard a hit throws it; fame is what it is worth; coin_chance is its
 // drop; color and wing are how it looks.
-define('bat', { brain: 'swoop', radius: 12, max_hp: 2, speed: 210, swoop_time: 0.5, swoop_spread: 1.1, fly: 30, sight: 320, leash: 380, think: 2, dodge: 0.5, damage: 0.5, knock: 160, fame: 2, coin_chance: 0.5, color: '#bfe3ff', wing: '#9fc6ea' });
+define('bat', { brain: 'swoop', radius: 12, max_hp: 2, speed: 210, swoop_time: 0.5, swoop_spread: 1.1, fly: 30, sight: 320, leash: 380, think: 2, dodge: 0.5, damage: 3, knock: 160, fame: 2, coin_chance: 0.5, color: '#bfe3ff', wing: '#9fc6ea' });
 
 // When it touches the player: a nip.
 when('bat', 'touch', function (e) {

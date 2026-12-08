@@ -1,4 +1,4 @@
-// The minimap: a flat, round map in the HUD beside the hearts, gold and BAG button. In the forest it shows the ground around the
+// The minimap: a flat, round map in the HUD beside the hit point bar, gold and BAG button. In the forest it shows the ground around the
 // player (grass, the river and bridge, the town square and its houses, the paths, the trees as dots, the cave mouth); in the cave it
 // shows the cave's chambers, passages, the way out and the boss door. It turns with the camera, so up on the map is up on the screen.
 // The big map (Tab) paints the same layers larger, the whole area at once (paint, bounds). Drawing only, no rules: it reads the generated world (World.cells, World.trees, World.rooms...) and CFG.MAP.

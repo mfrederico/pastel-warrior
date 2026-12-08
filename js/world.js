@@ -294,7 +294,7 @@ const World = {
     Events.action('GiveItem', (ctx, a) => this.giveItem(String(a.item)));
     Events.action('TakeUp', (ctx) => this.takeUp(ctx.target));
     Events.action('TakeItem', (ctx, a) => this.takeAt(Math.round(+a.slot)));
-    Events.action('Heal', (ctx, a) => { const p = this.player; p.hp = Math.min(p.max_hp, p.hp + (+a.amount || 1)); });
+    Events.action('Heal', (ctx, a) => { const p = this.player; p.hp = Math.min(p.max_hp, p.hp + Math.max(1, Math.round(+a.amount || 1))); }); /* hit points are whole numbers */
     Events.action('Dash', (ctx, a) => this.dash(+a.speed, +a.time));
     Events.action('OpenShop', (ctx) => Game.go('shop', { seller: ctx.key, obj: ctx.target })); /* the shop of whoever opens it (the smith, the baker) */
     Events.action('Vanish', (ctx) => { ctx.target.gone = true; });

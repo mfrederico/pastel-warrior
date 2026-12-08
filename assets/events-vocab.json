@@ -413,7 +413,7 @@
     },
     "bread": {
       "name": "Bread",
-      "about": "Bread: a warm round loaf from the bakery; eaten from the bag it heals 1 heart, 2 gold, stacks 5",
+      "about": "Bread: a warm round loaf from the bakery; eaten from the bag it heals 6 hp, 2 gold, stacks 5",
       "groups": [
         "item",
         "food",
@@ -422,7 +422,7 @@
     },
     "honey-bun": {
       "name": "Honey bun",
-      "about": "Honey bun: a sticky glazed bun; eaten from the bag it heals 2 hearts, 4 gold, stacks 5",
+      "about": "Honey bun: a sticky glazed bun; eaten from the bag it heals 12 hp, 4 gold, stacks 5",
       "groups": [
         "item",
         "food",
@@ -1214,7 +1214,7 @@
   },
   "state": {
     "player.hp": {
-      "about": "the player's health now",
+      "about": "the player's hit points now (a whole number)",
       "kind": "number"
     },
     "player.gold": {
@@ -1253,7 +1253,7 @@
       ]
     },
     "player.max_hp": {
-      "about": "the most health the player can have",
+      "about": "the most hit points the player can have",
       "kind": "number"
     }
   },

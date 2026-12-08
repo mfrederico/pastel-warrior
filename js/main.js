@@ -156,7 +156,7 @@ const Scenes = {
       else Draw.text('An empty slot', dx, P.y + 120, 22, '#c2b6d6');
       /* the newest line for the player (a food's "You're full"), while it lasts, and the health food would mend */
       const m = Game.msgs.filter(x => x.t > 0).pop(); if (m) { Draw.ctx.globalAlpha = Math.min(1, m.t); Draw.text(m.text, dx, P.y + 362, 18, CFG.PAL.tell); Draw.ctx.globalAlpha = 1; }
-      Draw.text('Health ' + p.hp + ' of ' + p.max_hp, dx, P.y + 300, 16, '#a497b8');
+      Draw.text('hp ' + p.hp + ' / ' + p.max_hp, dx, P.y + 300, 16, '#a497b8');
       const worn = this.sel < S.length, can = !!o, sell = can && World.inTown(), food = World.isFood(o);
       [[food ? 'EAT' : worn ? 'TAKE OFF' : 'EQUIP', can && (food || worn || S.includes(o.slot))], ['DROP', can], ['SELL', sell]].forEach(([label, ok], j) => { const r = this.btn(j); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8', 17); });
       const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#6b5a86', 17);

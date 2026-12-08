@@ -49,7 +49,10 @@ const Render = {
   /* the QUESTS button, under the BAG button: opens the quest log by mouse or touch (Q on the keyboard) */
   questsRect() { const k = this.hudK(); return { x: 20 * k, y: 164 * k, w: 120 * k, h: 40 * k }; },
   hud(c) { const k = this.hudK(), p = World.player;
-    if (p) { for (let i = 0; i < p.max_hp; i++) { const f = p.hp - i; Draw.text(f > 0.25 ? '♥' : '♡', (24 + i * 24) * k, 34 * k, 24 * k, f > 0.75 || f <= 0.25 ? '#ff8fb1' : '#ffc6d6'); } /* a pale heart is half gone (armour makes hits smaller) */
+    if (p) { const H = CFG.HUD, share = U.clamp(p.hp / p.max_hp, 0, 1); /* the hit point bar: a groove, its fill (darker when low) and "hp n / max" on it */
+      Draw.roundRect(H.hpX * k, H.hpY * k, H.hpW * k, H.hpH * k, H.hpH / 2 * k, H.hpBack);
+      if (share > 0) Draw.roundRect((H.hpX + 2) * k, (H.hpY + 2) * k, Math.max(H.hpH - 4, (H.hpW - 4) * share) * k, (H.hpH - 4) * k, (H.hpH - 4) / 2 * k, share < H.hpLow ? H.hpLowColor : H.hpColor);
+      Draw.text('hp ' + Math.ceil(p.hp) + ' / ' + p.max_hp, (H.hpX + H.hpW / 2) * k, (H.hpY + H.hpH * 0.72) * k, 15 * k, H.hpText, 'center');
       /* gold, and what is in hand: the sling always, the sword once bought */
       Draw.circle(34 * k, 66 * k, 10 * k, CFG.PAL.coin, CFG.PAL.coinEdge, 3 * k); Draw.text(String(p.gold || 0), 52 * k, 74 * k, 22 * k, '#c99a2e');
       Draw.text('★ ' + (p.fame || 0), 112 * k, 74 * k, 22 * k, (p.fame || 0) < 0 ? CFG.PAL.fameLow : '#a48ad6'); /* fame: the score */

@@ -4,7 +4,7 @@
 // radius is how big it is; max_hp is its health; orbit_r is how far from the golem it circles, orbit_speed how fast (radians a second);
 // sight is how near the player must come before it counts as hunting; think is the seconds between its timers; damage is what its cut
 // takes; knock is how a hit rocks it (it keeps circling); fame is what it is worth; color is how it looks.
-define('crystal-shard', { brain: 'orbit', radius: 11, max_hp: 1, orbit_r: 80, orbit_speed: 2.4, sight: 9999, think: 9, damage: 0.5, knock: 0, fame: 1, color: '#ffd1e0' });
+define('crystal-shard', { brain: 'orbit', radius: 11, max_hp: 1, orbit_r: 80, orbit_speed: 2.4, sight: 9999, think: 9, damage: 3, knock: 0, fame: 1, color: '#ffd1e0' });
 
 // When it touches the player: a cut.
 when('crystal-shard', 'touch', function (e) {

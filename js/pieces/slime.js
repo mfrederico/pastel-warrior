@@ -5,7 +5,7 @@
 // between two hops, hop_len how long a hop lasts and hop_speed how fast it goes; think is the seconds between two of its timers;
 // damage is what its touch takes from the player; knock is how hard a hit throws it back; fame is what it is worth;
 // gel_chance, coin_chance and berry_chance are its drops; color and shine are how it looks.
-define('slime', { brain: 'hop', radius: 15, max_hp: 3, sight: 300, hop_time: 1.1, hop_len: 0.4, hop_speed: 170, think: 2, damage: 0.5, knock: 280, fame: 1, gel_chance: 0.8, coin_chance: 0.5, berry_chance: 0.15, color: '#a8ecc0', shine: '#dcfbe6' });
+define('slime', { brain: 'hop', radius: 15, max_hp: 3, sight: 300, hop_time: 1.1, hop_len: 0.4, hop_speed: 170, think: 2, damage: 3, knock: 280, fame: 1, gel_chance: 0.8, coin_chance: 0.5, berry_chance: 0.15, color: '#a8ecc0', shine: '#dcfbe6' });
 
 // When it touches the player: it hurts them and bounces back off.
 when('slime', 'touch', function (e) {

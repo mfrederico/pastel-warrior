@@ -53,8 +53,10 @@ const CFG = {
   },
   // speech bubbles over people's heads: how long they stay (seconds) and how big their text is
   SAY: { time: 2.6, size: 17 },
-  // the HUD (hearts, gold, what is in hand, the BAG button): how much bigger it is drawn on a touch screen
-  HUD: { touch: 1.5 },
+  // the HUD (the hit point bar, gold, what is in hand, the BAG button): touch is how much bigger it is drawn on a touch screen;
+  // hpX, hpY, hpW, hpH: the hit point bar's top-left corner, width and height (HUD units); hpLow: the share of the most hit points
+  // under which the bar turns hpLowColor; hpBack, hpColor and hpText are its groove, its fill and its "hp n / max" words
+  HUD: { touch: 1.5, hpX: 20, hpY: 16, hpW: 164, hpH: 24, hpLow: 0.3, hpBack: 'rgba(74,58,102,0.55)', hpColor: '#ff8fb1', hpLowColor: '#e0607f', hpText: '#ffffff' },
   // fog of war (js/fog.js): cell is a fog cell's side (world units); reveal how far round the player the fog clears (about the ground the screen shows round the player); townPad how far
   // past the town clearing is known from the start; cavePad the room kept round the cave's chambers in the cave's grid
   FOG: { cell: 80, reveal: 520, townPad: 120, cavePad: 200 },
@@ -110,8 +112,8 @@ const CFG = {
   // town's bank (a share of the river's width), so it can be reached from the bank and the bridge
   LAIR: { below: 40, toBank: 0.25, stand: 90 }, // stand: how far up the bank the Studio's jump to the ogre puts the player
   TREE_JUMP: { away: 500, clear: 140, stand: 46, berries: 2 }, // the Studio's jump "A shaken tree" (and ?at=tree): how far from town the tree is at least, how far its nearest other tree (a lone tree, so the player is not hidden in a grove), how far south of it the player stands, and the berries that fall
-  WELL_JUMP: { hp: 2, gold: 7, fame: -2, stand: 50 }, // the Studio's jump "The well" (and ?at=well): the player's health, gold and fame (below zero, to show it), and how far south of the well they stand
-  FOOD_JUMP: { hp: 2, foods: ['bread', 'bread', 'honey-bun', 'berry-pie'] }, // the Studio's jump "Food in the bag" (and ?at=food): the player's health and the food put in the bag
+  WELL_JUMP: { hp: 12, gold: 7, fame: -2, stand: 50 }, // the Studio's jump "The well" (and ?at=well): the player's health, gold and fame (below zero, to show it), and how far south of the well they stand
+  FOOD_JUMP: { hp: 12, foods: ['bread', 'bread', 'honey-bun', 'berry-pie'] }, // the Studio's jump "Food in the bag" (and ?at=food): the player's health and the food put in the bag
   WOLF_JUMP: { stand: 220 }, // how far from the nearest thornwolf the Studio's jump (and ?at=wolf) puts the player: inside its lunge range, outside its circling
   // the cave, entered through its mouth in the forest: its own small area, generated from the run's seed, far south of the forest (out
   // of sight of it) on the same plane. gap is how far past the forest's edge it lies; cell is a floor block's side, wall how many rows of

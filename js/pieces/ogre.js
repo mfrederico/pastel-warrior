@@ -7,7 +7,7 @@
 // ring shows before the blow (seconds); damage is what the blow takes, shake how hard the ground shakes; shove is what its touch takes; knock is how far a hit rocks it; fame is what killing it is worth;
 // coins is the gold it drops; wades lets it walk in the river; unique means it stays dead in a saved run; color, legs, skin, hair, club
 // and tusk are how it looks.
-define('ogre', { brain: 'slam', wades: true, unique: true, radius: 30, size: 2, max_hp: 24, speed: 62, sight: 340, leash: 320, think: 1.5, slam_at: 150, slam_radius: 95, slam_ahead: 45, slam_warn: 0.9, damage: 1.5, shake: 9, shove: 0.5, knock: 40, fame: 8, coins: 10, color: '#d8b4c2', legs: '#a99aae', skin: '#e9c6cf', hair: '#8f7a96', club: '#b48a6a', tusk: '#fffaf0' });
+define('ogre', { brain: 'slam', wades: true, unique: true, radius: 30, size: 2, max_hp: 24, speed: 62, sight: 340, leash: 320, think: 1.5, slam_at: 150, slam_radius: 95, slam_ahead: 45, slam_warn: 0.9, damage: 9, shake: 9, shove: 3, knock: 40, fame: 8, coins: 10, color: '#d8b4c2', legs: '#a99aae', skin: '#e9c6cf', hair: '#8f7a96', club: '#b48a6a', tusk: '#fffaf0' });
 
 // Each time its timer comes round while it hunts: near enough, it raises its club and a slam ring shows on the ground.
 when('ogre', 'timer', function (e) {

@@ -2,7 +2,7 @@
 
 // speed is how fast it flies; damage is what it takes from the player; life is how long it flies before it drops (seconds);
 // radius is how big it is for hitting; color is its shaft.
-define('arrow', { speed: 380, damage: 1, life: 1.4, radius: 5, color: '#d6a87c' });
+define('arrow', { speed: 380, damage: 6, life: 1.4, radius: 5, color: '#d6a87c' });
 
 // When it is loosed: the bowstring's twang.
 when('arrow', 'spawn', function (e) {
