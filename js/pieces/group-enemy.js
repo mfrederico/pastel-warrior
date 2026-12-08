@@ -17,10 +17,11 @@ when('group:enemy', 'hit', function (e) {
   if (this.hp <= 0) Events.fire('die', { by: e.source }, this);
 });
 
-// When it dies: a puff of its colour, the player earns its fame, and it is gone.
+// When it dies: a puff of its colour, the player earns its fame and its experience (less for each one of its kind killed before), and it is gone.
 when('group:enemy', 'die', function (e) {
   Events.run('Burst', { count: 10 }, this);
   Events.run('GiveFame', { amount: this.fame }, this);
+  Events.run('GiveXp', { amount: this.xp }, this);
   Events.run('PlaySound', { sound: 'kill' }, this);
   Events.run('Vanish', {}, this);
 });

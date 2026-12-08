@@ -4,9 +4,9 @@
 // radius is how big it is; max_hp is its health; speed is how fast it circles; sight is how near the player must come before it hunts;
 // circle_at is how far off it circles; think is the seconds between two of its timers (each may start a lunge); lunge_range is how
 // near it must be to lunge; crouch_time is how long it crouches first (seconds); lunge_speed and lunge_time are the lunge's speed and
-// length; damage is what its bite takes; knock is how hard a hit throws it back; fame is what it is worth; leafsteel_chance,
+// length; damage is what its bite takes; knock is how hard a hit throws it back; fame is what it is worth; xp is the experience its first kill gives (each later kill of its kind gives less, CFG.XP); leafsteel_chance,
 // coin_chance and berry_chance are its drops; coins is how many coins; color and thorn are how it looks.
-define('thornwolf', { brain: 'lunge', radius: 17, max_hp: 5, speed: 130, sight: 400, circle_at: 170, think: 1.4, lunge_range: 280, crouch_time: 0.6, lunge_speed: 560, lunge_time: 0.34, damage: 6, knock: 240, fame: 3, leafsteel_chance: 0.45, coin_chance: 0.7, coins: 2, berry_chance: 0.2, color: '#c7b3ea', thorn: '#ff9fc4' });
+define('thornwolf', { brain: 'lunge', radius: 17, max_hp: 5, speed: 130, sight: 400, circle_at: 170, think: 1.4, lunge_range: 280, crouch_time: 0.6, lunge_speed: 560, lunge_time: 0.34, damage: 6, knock: 240, fame: 3, xp: 5, leafsteel_chance: 0.45, coin_chance: 0.7, coins: 2, berry_chance: 0.2, color: '#c7b3ea', thorn: '#ff9fc4' });
 
 // Each time its timer comes round while it hunts: near enough, it crouches and lunges at where the player is.
 when('thornwolf', 'timer', function (e) {

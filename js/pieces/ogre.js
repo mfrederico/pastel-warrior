@@ -4,10 +4,10 @@
 // radius is how big it is (size scales its body); max_hp is its health; speed is how fast it plods; sight is how near the player must
 // come before it hunts; leash is how far it follows from its lair; think is the seconds between two of its timers; slam_at is how near
 // the player must be for a slam; slam_radius is the ring's size, slam_ahead how far in front of it the ring sits, slam_warn how long the
-// ring shows before the blow (seconds); damage is what the blow takes, shake how hard the ground shakes; shove is what its touch takes; knock is how far a hit rocks it; fame is what killing it is worth;
+// ring shows before the blow (seconds); damage is what the blow takes, shake how hard the ground shakes; shove is what its touch takes; knock is how far a hit rocks it; fame is what killing it is worth; xp is the experience its first kill gives (each later kill of its kind gives less, CFG.XP);
 // coins is the gold it drops; wades lets it walk in the river; unique means it stays dead in a saved run; color, legs, skin, hair, club
 // and tusk are how it looks.
-define('ogre', { brain: 'slam', wades: true, unique: true, radius: 30, size: 2, max_hp: 24, speed: 62, sight: 340, leash: 320, think: 1.5, slam_at: 150, slam_radius: 95, slam_ahead: 45, slam_warn: 0.9, damage: 9, shake: 9, shove: 3, knock: 40, fame: 8, coins: 10, color: '#d8b4c2', legs: '#a99aae', skin: '#e9c6cf', hair: '#8f7a96', club: '#b48a6a', tusk: '#fffaf0' });
+define('ogre', { brain: 'slam', wades: true, unique: true, radius: 30, size: 2, max_hp: 24, speed: 62, sight: 340, leash: 320, think: 1.5, slam_at: 150, slam_radius: 95, slam_ahead: 45, slam_warn: 0.9, damage: 9, shake: 9, shove: 3, knock: 40, fame: 8, xp: 40, coins: 10, color: '#d8b4c2', legs: '#a99aae', skin: '#e9c6cf', hair: '#8f7a96', club: '#b48a6a', tusk: '#fffaf0' });
 
 // Each time its timer comes round while it hunts: near enough, it raises its club and a slam ring shows on the ground.
 when('ogre', 'timer', function (e) {

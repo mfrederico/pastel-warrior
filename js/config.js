@@ -54,9 +54,14 @@ const CFG = {
   // speech bubbles over people's heads: how long they stay (seconds) and how big their text is
   SAY: { time: 2.6, size: 17 },
   // the HUD (the hit point bar, gold, what is in hand, the BAG button): touch is how much bigger it is drawn on a touch screen;
+  // xpY, xpH: the experience bar's top and height (under the hit point bar, as wide), xpBack, xpColor and xpText its groove, fill and "lv n" words, xpSize their size;
   // hpX, hpY, hpW, hpH: the hit point bar's top-left corner, width and height (HUD units); hpLow: the share of the most hit points
   // under which the bar turns hpLowColor; hpBack, hpColor and hpText are its groove, its fill and its "hp n / max" words
-  HUD: { touch: 1.5, hpX: 20, hpY: 16, hpW: 164, hpH: 24, hpLow: 0.3, hpBack: 'rgba(74,58,102,0.55)', hpColor: '#ff8fb1', hpLowColor: '#e0607f', hpText: '#ffffff' },
+  HUD: { touch: 1.5, xpY: 42, xpH: 13, xpSize: 11, xpBack: 'rgba(74,58,102,0.4)', xpColor: '#c9a2ff', xpText: '#ffffff', hpX: 20, hpY: 16, hpW: 164, hpH: 24, hpLow: 0.3, hpBack: 'rgba(74,58,102,0.55)', hpColor: '#ff8fb1', hpLowColor: '#e0607f', hpText: '#ffffff' },
+  // experience (js/quests.js giveXp): a kill gives its foe's xp times falloff for each one of its kind killed before, never under floor of it
+  // (and never under 1); levels: the experience (from the run's start) at which level 2, 3, ... begin; a level up adds hp to the most hit
+  // points plus strHp for each point of strength; banner: how long (seconds) the "Level n!" banner shows, bannerSize its letters; color: the "+n xp" line
+  XP: { falloff: 0.85, floor: 0.25, levels: [20, 50, 95, 155, 235, 340, 480, 660, 900, 1200], hp: 4, strHp: 1, banner: 2.5, bannerSize: 54, color: '#c9a2ff' },
   // fog of war (js/fog.js): cell is a fog cell's side (world units); reveal how far round the player the fog clears (about the ground the screen shows round the player); townPad how far
   // past the town clearing is known from the start; cavePad the room kept round the cave's chambers in the cave's grid
   FOG: { cell: 80, reveal: 520, townPad: 120, cavePad: 200 },

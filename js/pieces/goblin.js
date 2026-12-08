@@ -4,9 +4,9 @@
 // radius is how big it is; max_hp is its health; speed is how fast it walks; sight is how near the player must come before it hunts;
 // keep_at is how far off it likes to stand; flee_at is how near is too near (it runs); range is how far it shoots; think is the
 // seconds between two of its timers (each may loose an arrow); damage is what its touch takes; knock is how hard a hit throws it back;
-// fame is what it is worth; shard_chance, moonstone_chance and coin_chance are its drops; coins is how many coins; hood, legs, skin
+// fame is what it is worth; xp is the experience its first kill gives (each later kill of its kind gives less, CFG.XP); shard_chance, moonstone_chance and coin_chance are its drops; coins is how many coins; hood, legs, skin
 // and bow are how it looks; color is the puff when it falls.
-define('goblin', { brain: 'archer', radius: 14, max_hp: 4, speed: 110, sight: 460, keep_at: 280, flee_at: 150, range: 430, think: 1.8, damage: 3, knock: 220, fame: 4, shard_chance: 0.45, moonstone_chance: 0.2, coin_chance: 0.8, coins: 3, hood: '#ffc6a5', legs: '#b7a3c9', skin: '#c6e8a8', bow: '#d6a87c', color: '#ffc6a5' });
+define('goblin', { brain: 'archer', radius: 14, max_hp: 4, speed: 110, sight: 460, keep_at: 280, flee_at: 150, range: 430, think: 1.8, damage: 3, knock: 220, fame: 4, xp: 6, shard_chance: 0.45, moonstone_chance: 0.2, coin_chance: 0.8, coins: 3, hood: '#ffc6a5', legs: '#b7a3c9', skin: '#c6e8a8', bow: '#d6a87c', color: '#ffc6a5' });
 
 // Each time its timer comes round while it hunts: in range, it looses an arrow at the player.
 when('goblin', 'timer', function (e) {

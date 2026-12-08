@@ -53,6 +53,10 @@ const Render = {
       Draw.roundRect(H.hpX * k, H.hpY * k, H.hpW * k, H.hpH * k, H.hpH / 2 * k, H.hpBack);
       if (share > 0) Draw.roundRect((H.hpX + 2) * k, (H.hpY + 2) * k, Math.max(H.hpH - 4, (H.hpW - 4) * share) * k, (H.hpH - 4) * k, (H.hpH - 4) / 2 * k, share < H.hpLow ? H.hpLowColor : H.hpColor);
       Draw.text('hp ' + Math.ceil(p.hp) + ' / ' + p.max_hp, (H.hpX + H.hpW / 2) * k, (H.hpY + H.hpH * 0.72) * k, 15 * k, H.hpText, 'center');
+      /* the experience bar under it: how far to the next level, with the level and the experience on it */
+      const xs = World.xpShare(), L = CFG.XP.levels, next = L[(p.level || 1) - 1]; Draw.roundRect(H.hpX * k, H.xpY * k, H.hpW * k, H.xpH * k, H.xpH / 2 * k, H.xpBack);
+      if (xs > 0) Draw.roundRect(H.hpX * k, H.xpY * k, Math.max(H.xpH, H.hpW * xs) * k, H.xpH * k, H.xpH / 2 * k, H.xpColor);
+      Draw.text('lv ' + (p.level || 1) + ' · ' + (next ? (p.xp || 0) + ' / ' + next + ' xp' : 'max'), (H.hpX + H.hpW / 2) * k, (H.xpY + H.xpH * 0.8) * k, H.xpSize * k, H.xpText, 'center');
       /* gold, and what is in hand: the sling always, the sword once bought */
       Draw.circle(34 * k, 66 * k, 10 * k, CFG.PAL.coin, CFG.PAL.coinEdge, 3 * k); Draw.text(String(p.gold || 0), 52 * k, 74 * k, 22 * k, '#c99a2e');
       Draw.text('★ ' + (p.fame || 0), 112 * k, 74 * k, 22 * k, (p.fame || 0) < 0 ? CFG.PAL.fameLow : '#a48ad6'); /* fame: the score */
@@ -64,5 +68,7 @@ const Render = {
       /* the quests under way, top right: what each wants and how many the bag holds */
       World.questList().forEach((q, i) => { const y = (Input.touch ? CFG.QUEST.touchY : 0) + (34 + i * 24) * k; /* on a phone, below the kit's fullscreen and pause buttons */ Draw.text(q.title + '  ' + q.have + '/' + q.need, Game.W - 20 * k, y, 16 * k, q.have >= q.need ? CFG.QUEST.ready : '#7d6b99', 'right'); }); }
     if (!Input.touch) Draw.text('WASD or click to walk · E beg / use · Space, J or hold click: sling · L or right click: sword', 20 * k, CFG.H - 24 * k, 15 * k, '#7d6b99');
+    /* a level up's banner, high in the middle, fading as it ends */
+    const bn = World.banner; if (bn) { Draw.ctx.globalAlpha = Math.min(1, bn.t); Draw.text(bn.text, Game.W / 2, CFG.H * 0.28, CFG.XP.bannerSize * Game.uiScale, CFG.XP.color, 'center', 'bold'); Draw.ctx.globalAlpha = 1; }
     Game.drawMsgs(20 * k, CFG.H - 120 * k, 16 * k); },
 };

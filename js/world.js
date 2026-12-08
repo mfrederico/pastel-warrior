@@ -17,7 +17,7 @@ const World = {
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
     this.player = { x: 0, y: W.plazaR * 0.5, face: Math.PI / 2, walk: 0, moving: false, target: null, useOn: null, touching: null, reload: 0, dashT: 0, swingT: 0, swingFace: 0, swingHalf: 0 };
-    this.emit('spawn', 'player', {}, this.player); this.newBag(); if (keep) this.applySave(keep);
+    this.player.kills = {}; /* kills of each kind, for experience's falloff (js/quests.js giveXp) */ this.banner = null; this.emit('spawn', 'player', {}, this.player); this.newBag(); if (keep) this.applySave(keep);
     /* the townsfolk with a trade: each stands in front of their own house's door, facing the square */
     this.TOWNSFOLK.forEach((key, i) => { const h = this.houses[i % this.houses.length], r = W.houseRing - W.houseW / 2 - W.folkStand;
       const o = { x: Math.cos(h.a) * r, y: Math.sin(h.a) * r, face: h.a + Math.PI, home: h.a + Math.PI, walk: 0, moving: false }; this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); });
@@ -99,7 +99,7 @@ const World = {
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
     this.updatePlayer(dt); this.updateFoes(dt); for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
-    this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.fogStep();
+    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.fogStep();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
     for (let i = this.shaken.length - 1; i >= 0; i--) { const t = this.shaken[i]; t.wob = Math.max(0, t.wob - dt); if (t.wob <= 0) { this.shaken.splice(i, 1); Stage.shakeTree(t); } } /* the trees still shaking (Rustle) */
     this.fadeSays(dt);
@@ -295,6 +295,9 @@ const World = {
     Events.action('TakeUp', (ctx) => this.takeUp(ctx.target));
     Events.action('TakeItem', (ctx, a) => this.takeAt(Math.round(+a.slot)));
     Events.action('Heal', (ctx, a) => { const p = this.player; p.hp = Math.min(p.max_hp, p.hp + Math.max(1, Math.round(+a.amount || 1))); }); /* hit points are whole numbers */
+    Events.action('GiveXp', (ctx, a) => this.giveXp(ctx.key, +a.amount || 0));
+    Events.action('GrowHp', () => { const p = this.player; p.max_hp += this.levelHp(); });
+    Events.action('Banner', (ctx, a) => { this.banner = { text: String(a.text || ''), t: CFG.XP.banner }; });
     Events.action('Dash', (ctx, a) => this.dash(+a.speed, +a.time));
     Events.action('OpenShop', (ctx) => Game.go('shop', { seller: ctx.key, obj: ctx.target })); /* the shop of whoever opens it (the smith, the baker) */
     Events.action('Vanish', (ctx) => { ctx.target.gone = true; });
@@ -312,6 +315,8 @@ const World = {
     Events.action('Shake', (ctx, a) => { Game.shake = Math.max(Game.shake, +a.amount || 0); });
     Events.action('Burst', (ctx, a) => Stage.burst(ctx.target.x, ctx.target.y, String(a.color || ctx.target.color || '#ffffff'), Math.max(1, Math.round(+a.count || 1))));
     Events.state('player.hp', () => this.player ? this.player.hp : 0);
+    Events.state('player.level', () => this.player ? this.player.level || 1 : 1);
+    Events.state('player.xp', () => this.player ? this.player.xp || 0 : 0);
     Events.state('player.max_hp', () => this.player ? this.player.max_hp : 0);
     Events.state('player.gold', () => this.player ? this.player.gold || 0 : 0);
     Events.state('player.armed', () => this.player && this.player.gear && this.player.gear.weapon ? 'yes' : 'no');

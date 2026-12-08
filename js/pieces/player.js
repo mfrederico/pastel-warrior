@@ -6,11 +6,13 @@
 // (seconds) after a hurt nothing can hurt them again (they blink); shake is how hard the screen shakes when they are hurt.
 define('player', { speed: 230, max_hp: 30, radius: 14, start_gold: 0, sling_reload: 0.35, safe_time: 0.9, shake: 6 });
 
-// When a run starts: full health, empty pockets, no fame yet, and a word about them.
+// When a run starts: full health, empty pockets, no fame or experience yet (level 1), and a word about them.
 when('player', 'spawn', function (e) {
   this.hp = this.max_hp;
   this.gold = this.start_gold;
   this.fame = 0;
+  this.xp = 0;
+  this.level = 1;
   Events.run('Say', { text: 'My pockets are empty...' }, this);
 });
 
@@ -35,6 +37,14 @@ when('player', 'hit', function (e) {
   Events.run('Shake', { amount: this.shake }, this);
   Events.run('PlaySound', { sound: 'hurt' }, this);
   if (this.hp <= 0) Events.fire('die', { by: e.source || 'harm' }, this);
+});
+
+// When their experience reaches the next level: more most hit points (CFG.XP), healed to full, a fanfare and a banner.
+when('player', 'levelup', function (e) {
+  Events.run('GrowHp', {}, this);
+  Events.run('Heal', { amount: Events.know('player.max_hp', this) }, this);
+  Events.run('PlaySound', { sound: 'levelup' }, this);
+  Events.run('Banner', { text: 'Level ' + e.level + '!' }, this);
 });
 
 // When they die: the run is over.

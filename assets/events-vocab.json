@@ -872,6 +872,16 @@
           "about": "yes when the player was already at full health"
         }
       }
+    },
+    "levelup": {
+      "say": "it reaches a new level",
+      "about": "the player's experience passed the next level's threshold (CFG.XP.levels); level is the new level",
+      "fields": {
+        "level": {
+          "about": "the new level",
+          "kind": "number"
+        }
+      }
     }
   },
   "actions": {
@@ -1210,6 +1220,28 @@
           "default": "You're full"
         }
       }
+    },
+    "GiveXp": {
+      "about": "the player earns experience for a kill of this kind: the amount, less for each one of its kind killed before (CFG.XP falloff, never under its floor)",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 0
+        }
+      }
+    },
+    "GrowHp": {
+      "about": "the player's most hit points grow by a level's share (CFG.XP.hp, plus CFG.XP.strHp for each point of strength)",
+      "params": {}
+    },
+    "Banner": {
+      "about": "a big line of words high in the middle of the screen for a moment (a level up)",
+      "params": {
+        "text": {
+          "kind": "text",
+          "default": ""
+        }
+      }
     }
   },
   "state": {
@@ -1254,6 +1286,14 @@
     },
     "player.max_hp": {
       "about": "the most hit points the player can have",
+      "kind": "number"
+    },
+    "player.level": {
+      "about": "the player's level (1 at the start of a run)",
+      "kind": "number"
+    },
+    "player.xp": {
+      "about": "the experience the player has earned this run",
       "kind": "number"
     }
   },

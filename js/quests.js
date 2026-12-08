@@ -45,15 +45,25 @@ Object.assign(World, {
     if (o.slamT > 0) return; o.slamT = 0; o.slamAfter = CFG.FOE.slamAfter; const hit = Math.hypot(p.x - o.slamX, p.y - o.slamY) < o.slamR + p.radius;
     Stage.burst(o.slamX, o.slamY, CFG.PAL.path[0], CFG.FOE.slamDust); this.emit('slam', f.key, { hit: hit ? 'yes' : 'no' }, o); },
 
+  /* ---- experience: a kill's xp, less for each one of that kind killed before (never under CFG.XP.floor of it, never under 1);
+     passing a threshold in CFG.XP.levels tells the player piece 'levelup' (js/pieces/player.js) ---- */
+  giveXp(key, amount) { const p = this.player, X = CFG.XP; if (!p || amount <= 0) return; const n = p.kills[key] || 0; p.kills[key] = n + 1;
+    const got = Math.max(1, Math.round(amount * Math.max(X.floor, Math.pow(X.falloff, n)))); p.xp += got; Game.msg('+' + got + ' xp', X.color);
+    while (p.level <= X.levels.length && p.xp >= X.levels[p.level - 1]) { p.level++; this.emit('levelup', 'player', { level: p.level }, p); } },
+  /* how much a level up adds to the most hit points: CFG.XP.hp, plus CFG.XP.strHp for each point of strength (1 until attributes come) */
+  levelHp() { const X = CFG.XP; return X.hp + Math.round(X.strHp * (this.player.strength || 1)); },
+  /* the experience bar's share: how far from this level's threshold to the next (full at the last level) */
+  xpShare() { const p = this.player, L = CFG.XP.levels, lo = L[p.level - 2] || 0, hi = L[p.level - 1]; return hi ? U.clamp((p.xp - lo) / (hi - lo), 0, 1) : 1; },
+
   /* ---- the saved run: walking into town saves it; Continue on the title brings it back ---- */
   /* each step: the moment the player walks into town the run is saved */
   watchTown() { const inT = this.inTown(); if (inT && !this.wasInTown && this.save()) Game.msg('Run saved', CFG.QUEST.saved); this.wasInTown = inT; },
   save() { const p = this.player; if (!p || p.hp <= 0 || typeof Save === 'undefined') return false; const it = o => o ? { key: o.key, count: o.count || 1 } : null;
-    return Save.write({ seed: this.seed, gold: p.gold || 0, fame: p.fame || 0, hp: p.hp, max_hp: p.max_hp, gear: Object.fromEntries(this.SLOTS.map(s => [s, it(p.gear[s])])), bag: p.bag.map(it),
+    return Save.write({ seed: this.seed, gold: p.gold || 0, fame: p.fame || 0, hp: p.hp, max_hp: p.max_hp, xp: p.xp || 0, level: p.level || 1, kills: Object.assign({}, p.kills), gear: Object.fromEntries(this.SLOTS.map(s => [s, it(p.gear[s])])), bag: p.bag.map(it),
       quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen, fog: this.fogSave() }); }, /* opened: the cave's chests opened; door: the boss door open; fog: what has been seen (js/fog.js) */
-  /* the saved run's player: gold, fame, hit points (and the most it had), the bag and the worn gear (each item a fresh copy of its piece) */
+  /* the saved run's player: gold, fame, experience, level and kills of each kind, hit points (and the most it had), the bag and the worn gear (each item a fresh copy of its piece) */
   applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
-    p.gold = d.gold || 0; p.fame = d.fame || 0; p.hp = d.max_hp ? U.clamp(Math.round(d.hp) || p.max_hp, 1, p.max_hp) : p.max_hp; /* a save from before hit points (hearts, no max_hp) comes back at full health */ Game.score = p.fame;
+    p.gold = d.gold || 0; p.fame = d.fame || 0; p.xp = d.xp || 0; p.level = d.level || 1; p.kills = Object.assign({}, d.kills); if (d.max_hp) p.max_hp = d.max_hp; /* levels raised it */ p.hp = d.max_hp ? U.clamp(Math.round(d.hp) || p.max_hp, 1, p.max_hp) : p.max_hp; /* a save from before hit points (hearts, no max_hp) comes back at full health */ Game.score = p.fame;
     for (const s of this.SLOTS) p.gear[s] = make(d.gear && d.gear[s]); (d.bag || []).slice(0, p.bag.length).forEach((s, i) => { p.bag[i] = make(s); }); },
   /* the Studio's jump (and ?at=tree): a Twig Sword in hand, just south of a forest tree that has just been shaken, berries at its foot */
   toTree() { const p = this.player, J = CFG.TREE_JUMP, t = this.trees.find(t => Math.hypot(t.x, t.y) > J.away && !this.trees.some(o => o !== t && Math.hypot(o.x - t.x, o.y - t.y) < J.clear)) || this.trees.find(t => Math.hypot(t.x, t.y) > J.away); if (!t) return; p.gear.weapon = p.gear.weapon || this.makeItem('twig-sword');
