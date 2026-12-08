@@ -3,8 +3,9 @@
 
 // radius is how wide they are; tunic, legs, hat and apron dress them; sell_share is the part of an item's price paid when the
 // player sells it; prompt is the tag over them; sparks and spark are the cubes that fly off the anvil when a sword is forged, and
-// shake how hard the hammer shakes the screen.
-define('smith', { radius: 16, tunic: '#ffc6a5', legs: '#8f86a6', hat: '#6d5b8f', apron: '#a77b5c', sell_share: 0.5, prompt: 'Shop', sparks: 18, spark: '#ffd27f', shake: 4 });
+// shake how hard the hammer shakes the screen; shop_title is the shop's heading, stock the CFG table whose stock it sells (CFG.SHOP),
+// forges yes gives its shop the FORGE tab.
+define('smith', { radius: 16, tunic: '#ffc6a5', legs: '#8f86a6', hat: '#6d5b8f', apron: '#a77b5c', sell_share: 0.5, prompt: 'Shop', sparks: 18, spark: '#ffd27f', shake: 4, shop_title: "THE SMITH'S FORGE", stock: 'SHOP', forges: 'yes' });
 
 // When the player speaks to them: the shop opens.
 when('smith', 'use', function (e) {

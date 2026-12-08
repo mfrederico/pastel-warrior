@@ -74,6 +74,9 @@ const CFG = {
   DROP: { near: 30, far: 60, fan: 0.9, hop: 0.45, height: 40, gravity: 700, spin: 5, roll: 320 },
   // the smith's shop: what it sells, in the order shown (each a piece; its price is the smith's)
   SHOP: { stock: ['twig-sword', 'quilted-vest', 'hopper-boots'] },
+  // the baker's bakery (open once the gel quest is done): the food it sells, in the order shown (each a piece; its price is the baker's)
+  BAKERY: { stock: ['bread', 'honey-bun', 'berry-pie'] },
+  BAKERY_JUMP: { gold: 20, stand: 50 }, // the Studio's jump "The bakery" (and ?at=bakery): the gold in hand and how far in front of the baker the player stands
   // the smith's forge: each recipe is a sword (its piece holds its damage, reach and swing time) forged from the elements it needs
   // (element key: how many, taken from the bag) and gold; shown on the shop's FORGE tab in this order. Forging puts the new sword in
   // hand and the old one in the bag

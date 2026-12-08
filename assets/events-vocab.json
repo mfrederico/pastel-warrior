@@ -23,7 +23,7 @@
     },
     "baker": {
       "name": "The baker",
-      "about": "The baker: stands at the bakery door in a tall white hat; kind, so a beg often gets a coin; gives the gel quest (bring 5 gels)",
+      "about": "The baker: stands at the bakery door in a tall white hat; kind, so a beg often gets a coin; gives the gel quest (bring 5 gels), and once it is done sells healing food at THE BAKERY",
       "groups": [
         "folk",
         "quest"
@@ -76,8 +76,8 @@
       ]
     },
     "screen:shop": {
-      "name": "The smith's shop",
-      "about": "The smith's shop: the screen where the player buys the Twig Sword",
+      "name": "The shop (the smith's or the bakery)",
+      "about": "The shop: the screen where the player buys from the smith (gear, the forge) or, once the gel quest is done, from the baker (THE BAKERY: food, buy only)",
       "groups": [
         "ui"
       ]
@@ -578,7 +578,7 @@
     },
     "buy": {
       "say": "something is bought",
-      "about": "the player pressed BUY in its shop",
+      "about": "the player pressed BUY in its shop (the smith's or the bakery)",
       "fields": {
         "item": {
           "about": "what they want",
@@ -589,12 +589,19 @@
             "ring-of-sparks",
             "ring-of-mending",
             "hopper-boots",
-            "dash-boots"
+            "dash-boots",
+            "bread",
+            "honey-bun",
+            "berry-pie"
           ]
         },
         "price": {
           "kind": "number",
           "about": "what it costs"
+        },
+        "room": {
+          "kind": "yesno",
+          "about": "yes when one more of it fits (a free slot, its empty gear slot, or a stack of its kind with room)"
         }
       }
     },

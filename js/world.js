@@ -215,6 +215,9 @@ const World = {
     /* the smith: for the sword first, then for whatever in the stock the bot can afford and has not got, or a sword it can forge */
     const smith = this.town.find(t => t.key === 'smith'), want = CFG.SHOP.stock.find(k => !this.owns(k) && p.gold >= Events.values(k).price), forge = p.gear.weapon && this.canForge();
     if (smith && (want && (!p.gear.weapon || room) || forge)) { if (p.useOn !== smith) { p.target = { x: smith.obj.x, y: smith.obj.y }; p.useOn = smith; } return; }
+    /* the bakery (its quest done): armed, with no food in the bag, room for some and gold for the cheapest, walk to the baker and buy */
+    const baker = this.town.find(t => t.key === 'baker' && this.questStage(t.obj) === 'done'), cheap = Math.min(...CFG.BAKERY.stock.map(k => Events.values(k).price || 0));
+    if (baker && p.gear.weapon && room && p.gold >= cheap && !p.bag.some(o => this.isFood(o))) { if (p.useOn !== baker) { p.target = { x: baker.obj.x, y: baker.obj.y }; p.useOn = baker; } return; }
     /* a giver with a quest to give ("!") or one whose things are in the bag ("?"): walk to them and talk (handing in walks back to town) */
     const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready'; });
     if (giver) { if (p.useOn !== giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; } return; }
@@ -275,7 +278,7 @@ const World = {
     Events.action('TakeItem', (ctx, a) => this.takeAt(Math.round(+a.slot)));
     Events.action('Heal', (ctx, a) => { const p = this.player; p.hp = Math.min(p.max_hp, p.hp + (+a.amount || 1)); });
     Events.action('Dash', (ctx, a) => this.dash(+a.speed, +a.time));
-    Events.action('OpenShop', (ctx) => Game.go('shop', { smith: ctx.target }));
+    Events.action('OpenShop', (ctx) => Game.go('shop', { seller: ctx.key, obj: ctx.target })); /* the shop of whoever opens it (the smith, the baker) */
     Events.action('Vanish', (ctx) => { ctx.target.gone = true; });
     /* a pebble (or any thing that struck something) deals a hit to what it struck */
     Events.action('Damage', (ctx, a) => { const t = ctx.target.struck; if (!t) return; if (t.key === 'player') this.harm(+a.amount || 1, ctx.key || 'arrow'); else this.hitThing(t, +a.amount || 1, ctx.key || 'pebble'); });

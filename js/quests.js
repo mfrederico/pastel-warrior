@@ -48,6 +48,9 @@ Object.assign(World, {
   applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
     p.gold = d.gold || 0; p.fame = d.fame || 0; p.hp = U.clamp(d.hp || p.max_hp, 0.5, p.max_hp); Game.score = p.fame;
     for (const s of this.SLOTS) p.gear[s] = make(d.gear && d.gear[s]); (d.bag || []).slice(0, p.bag.length).forEach((s, i) => { p.bag[i] = make(s); }); },
+  /* the Studio's jump (and ?at=bakery): the baker's quest done (the bakery open), gold in hand, the player in front of the baker */
+  toBakery() { const t = this.town.find(t => t.key === 'baker'), p = this.player, J = CFG.BAKERY_JUMP; if (!t) return; this.quests.baker = 'done'; p.gold = J.gold;
+    p.x = t.obj.x + Math.cos(t.obj.face) * J.stand; p.y = t.obj.y + Math.sin(t.obj.face) * J.stand; p.face = t.obj.face + Math.PI; Stage.focus.x = p.x; Stage.focus.y = p.y; },
   /* Continue: the same world from the saved seed, with the saved quests, the bosses slain and the lost gear already found */
   restore(d) { this.reset(d.seed, d); },
 });

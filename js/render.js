@@ -25,7 +25,7 @@ const Render = {
     /* a "!" over a townsperson with a quest to give, a "?" over one whose quest's things are in the bag, bobbing */
     const Q = CFG.QUEST; for (const t of World.town) { const st = World.questStage(t.obj); if (st !== 'offer' && st !== 'ready') continue;
       const s = Stage.project(t.obj.x, t.obj.y, Q.markH + Math.sin(Game.time * 4) * Q.bob); Draw.text(st === 'offer' ? '!' : '?', s.x, s.y, Q.markSize, st === 'offer' ? Q.offer : Q.ready, 'center'); }
-    const near = p && World.nearestUsable(p.x, p.y, CFG.WALK.use); if (near && near.obj.prompt && !World.says.some(s => s.obj === near.obj)) { const st = World.questStage(near.obj), what = st === 'offer' ? near.obj.prompt_quest : st === 'ready' ? near.obj.prompt_ready : near.obj.prompt;
+    const near = p && World.nearestUsable(p.x, p.y, CFG.WALK.use); if (near && near.obj.prompt && !World.says.some(s => s.obj === near.obj)) { const st = World.questStage(near.obj), what = st === 'offer' ? near.obj.prompt_quest : st === 'ready' ? near.obj.prompt_ready : st === 'done' && near.obj.prompt_done ? near.obj.prompt_done : near.obj.prompt;
       const s = Stage.project(near.obj.x, near.obj.y, 74), txt = (Input.touch ? 'USE · ' : 'E · ') + what;
       c.save(); c.font = 'bold 14px "Trebuchet MS", sans-serif'; const tw = c.measureText(txt).width + 16; Draw.roundRect(s.x - tw / 2, s.y - 22, tw, 22, 8, 'rgba(107,90,134,0.85)'); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, s.x, s.y - 10); c.restore(); }
     for (const s of World.says) this.bubble(c, s); },

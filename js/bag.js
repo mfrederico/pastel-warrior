@@ -23,6 +23,8 @@ Object.assign(World, {
     if (this.SLOTS.includes(s) && !p.gear[s]) { p.gear[s] = o; this.emit('equip', o.key, { by: 'player' }, o); return 'gear'; }
     const pile = o.stack > 1 && p.bag.find(x => x && x.key === o.key && x.count + o.count <= o.stack); if (pile) { pile.count += o.count; return 'bag'; }
     const i = p.bag.indexOf(null); if (i < 0) return null; p.bag[i] = o; return 'bag'; },
+  /* would one of this item go in: a free bag slot, an empty gear slot of its own, or a stack of its kind with room (a shop's `buy` says) */
+  fits(key) { const v = Events.values(key), p = this.player; return (this.SLOTS.includes(v.slot) && !p.gear[v.slot]) || this.bagFree() > 0 || (v.stack > 1 && p.bag.some(x => x && x.key === key && x.count < v.stack)); },
   /* a new item for the player (bought, a reward); with no room the player hears `full` */
   giveItem(key) { const o = this.makeItem(key), where = this.stow(o); if (!where) this.emit('full', 'player', { item: key }, this.player); return where; },
   /* a thing on the ground goes into the bag; with no room it stays where it lies and the player hears `full` */
