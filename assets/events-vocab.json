@@ -914,6 +914,22 @@
           "kind": "number"
         }
       }
+    },
+    "guard": {
+      "say": "it turns the player back from its bridge",
+      "about": "while the Bridge Ogre lives the bridge's far half is sealed (CFG.SEAL); the player pushed against it (at most every CFG.SEAL.sayEvery seconds)",
+      "fields": {
+        "by": {
+          "about": "who tried to cross",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "bridge-open": {
+      "say": "the bridge opens",
+      "about": "the Bridge Ogre (CFG.SEAL.guard) is dead, so the way over the bridge is open; heard by the miller"
     }
   },
   "actions": {

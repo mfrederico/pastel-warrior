@@ -36,6 +36,14 @@ const World = {
   inRiver(x, y, pad) { return Math.abs(x - this.riverX(y)) < CFG.WORLD.riverW / 2 + (pad || 0); },
   onBridge(x, y) { const b = this.bridge; return Math.abs(y - b.y) < b.w / 2 && Math.abs(x - b.x) < b.len / 2; },
   wet(x, y) { return this.inRiver(x, y) && !this.onBridge(x, y); },
+  /* the sealed bridge (CFG.SEAL): shut while its guard lives; beyond it is the bridge's far part (from the gate on) and the far side of the river */
+  sealed() { return !this.slain.includes(CFG.SEAL.guard); },
+  pastGate(x, y) { const b = this.bridge; return this.onBridge(x, y) ? (x - b.x) * this.river.side > b.len / 2 * CFG.SEAL.gate : Math.sign(x - this.riverX(y)) === this.river.side; },
+  /* may o step to (x, y)? Not into water, nor (while sealed) from this side of the gate past it; a wader goes anywhere. The player
+     stopped at the gate makes the guard hear `guard` (at most every sayEvery seconds) */
+  barred(o, x, y) { if (o.wades) return false; if (this.wet(x, y)) return true; if (!this.sealed() || this.pastGate(o.x, o.y) || !this.pastGate(x, y)) return false;
+    if (o === this.player && this.t - (this.guardT || -Infinity) > CFG.SEAL.sayEvery) { const g = this.foes.find(f => f.key === CFG.SEAL.guard); if (g) { this.guardT = this.t; this.emit('guard', g.key, { by: 'player' }, g.obj); } }
+    return true; },
 
   /* the town: houses in a ring round the square, a gap left where the path to the bridge leaves, the well in the middle */
   genTown() { const W = CFG.WORLD, out = this.river.side > 0 ? 0 : Math.PI, step = TAU / W.houses;
@@ -90,8 +98,8 @@ const World = {
   near(x, y, gap) { let hit = false; this.eachNear(x, y, s => { if (Math.hypot(s.x - x, s.y - y) < gap + (s.kind === 'tree' ? 0 : s.r)) { hit = true; return false; } }); return hit; },
   /* a mover of radius r goes by (dx, dy): blocked by water, pushed out of solids, kept on the map */
   move(o, dx, dy, r) { const h = CFG.WORLD.size / 2 - r; /* a wader (the Bridge Ogre: its piece's wades) walks in the river too */
-    if (o.wades || !this.wet(o.x + dx, o.y)) o.x += dx; if (o.wades || !this.wet(o.x, o.y + dy)) o.y += dy;
-    this.eachNear(o.x, o.y, s => { const ddx = o.x - s.x, ddy = o.y - s.y, d = Math.hypot(ddx, ddy), m = s.r + r; if (d < m && d > 0) { const nx = o.x + ddx / d * (m - d), ny = o.y + ddy / d * (m - d); if (o.wades || !this.wet(nx, ny)) { o.x = nx; o.y = ny; } } });
+    if (!this.barred(o, o.x + dx, o.y)) o.x += dx; if (!this.barred(o, o.x, o.y + dy)) o.y += dy; /* water, and the sealed bridge's gate */
+    this.eachNear(o.x, o.y, s => { const ddx = o.x - s.x, ddy = o.y - s.y, d = Math.hypot(ddx, ddy), m = s.r + r; if (d < m && d > 0) { const nx = o.x + ddx / d * (m - d), ny = o.y + ddy / d * (m - d); if (!this.barred(o, nx, ny)) { o.x = nx; o.y = ny; } } });
     if (this.cv && this.isCave(o.y)) { const cv = this.cv, c = CFG.CAVE.cell; o.x = U.clamp(o.x, cv.x0 + r, cv.x0 + cv.n * c - r); o.y = U.clamp(o.y, cv.y0 + r, cv.y0 + cv.m * c - r); return; } /* in the cave (js/cave.js): kept inside its blocks */
     o.x = U.clamp(o.x, -h, h); o.y = U.clamp(o.y, -h, h); },
 
@@ -263,7 +271,8 @@ const World = {
   botLastStand(dt) { const p = this.player, B = CFG.BOT, soak = typeof Test !== 'undefined' && Test.soak;
     if (!soak || !p.gear.weapon || Test.t < soak * B.lastStand) return false; const cave = this.inCave();
     if (cave) { p.useOn = null; this.botGo(this.exit, null); return true; } /* stumbled into the cave: out again (its bats do not end a run) */
-    const brave = this.foes.filter(f => B.brave.includes(f.key)), foe = this.nearest(brave.length ? brave : this.foes, p, Infinity); if (!foe) return false;
+    const side = q => Math.sign(q.x - this.riverX(q.y)), open = this.foes.filter(f => f.obj.wades || !this.sealed() || side(f.obj) === side(p)); /* a foe over the sealed river is out of reach */
+    const brave = open.filter(f => B.brave.includes(f.key)), foe = this.nearest(brave.length ? brave : open, p, Infinity); if (!foe) return false;
     const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); this.botAim = { x: o.x, y: o.y }; p.useOn = null; this.botGoal = o;
     if (!o.wades && this.botCross(o)) return true; /* across the river: by the bridge (the wading ogre is met where it stands) */
     const reach = f => p.gear.weapon.reach + (f.obj.radius || 0) * 0.5, close = this.foes.some(f => Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < reach(f));

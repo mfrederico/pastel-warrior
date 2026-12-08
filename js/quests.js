@@ -35,6 +35,8 @@ Object.assign(World, {
   /* ---- the Bridge Ogre: wades in the river just below the bridge, on the town's half of the water ---- */
   genLair() { if (this.slain.includes('ogre')) return; const L = CFG.LAIR, b = this.bridge, y = b.y + b.w / 2 + L.below, x = this.riverX(y) - this.river.side * CFG.WORLD.riverW * L.toBank;
     this.spawnFoe('ogre', x, y, { x, y }); },
+  /* its guard dead, the bridge is open (World.sealed reads the slain): the miller hears `bridge-open` (js/pieces/miller.js) */
+  openBridge() { const m = this.town.find(t => t.key === 'miller'); if (m) this.emit('bridge-open', m.key, {}, m.obj); },
   /* the Studio's jump (and ?at=ogre): the player, with a sword, on the bank beside the ogre's lair */
   toLair() { const o = this.foes.find(f => f.key === 'ogre'), p = this.player; if (!o) return; if (!p.gear.weapon) this.giveItem('twig-sword');
     p.x = o.obj.home.x - this.river.side * (CFG.WORLD.riverW * 0.5 + CFG.LAIR.stand); p.y = o.obj.home.y; p.face = Math.atan2(o.obj.y - p.y, o.obj.x - p.x); Stage.focus.x = p.x; Stage.focus.y = p.y; },

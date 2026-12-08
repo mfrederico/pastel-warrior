@@ -124,6 +124,10 @@ const CFG = {
   // how long (seconds) a slam's blow holds the club down before the foe moves again; slamDust is how many cubes of dust it throws up
   // the Bridge Ogre's lair: how far downstream of the bridge it stands in the river, and how far from the river's middle toward the
   // town's bank (a share of the river's width), so it can be reached from the bank and the bridge
+  // the sealed bridge: while the guard (the Bridge Ogre) lives, no one but a wader gets onto the bridge's far part; gate is where it
+  // starts, as a share of the half-bridge past its middle (0 the middle, 1 the far bank); sayEvery is the fewest seconds between two of
+  // the guard's warnings when the player pushes against it. The way back from the far side is never shut (a cave over the river)
+  SEAL: { guard: 'ogre', gate: 0.2, sayEvery: 2.5 },
   LAIR: { below: 40, toBank: 0.25, stand: 90 }, // stand: how far up the bank the Studio's jump to the ogre puts the player
   TREE_JUMP: { away: 500, clear: 140, stand: 46, berries: 2 }, // the Studio's jump "A shaken tree" (and ?at=tree): how far from town the tree is at least, how far its nearest other tree (a lone tree, so the player is not hidden in a grove), how far south of it the player stands, and the berries that fall
   WELL_JUMP: { hp: 12, gold: 7, fame: -2, stand: 50 }, // the Studio's jump "The well" (and ?at=well): the player's health, gold and fame (below zero, to show it), and how far south of the well they stand
