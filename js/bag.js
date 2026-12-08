@@ -57,7 +57,8 @@ Object.assign(World, {
   /* ---- what the worn gear adds up to ---- */
   worn() { const p = this.player; return this.SLOTS.map(s => p.gear[s]).filter(Boolean); },
   gearSum(name) { let n = 0; for (const o of this.worn()) n += +o[name] || 0; return n; },
-  speedNow() { return this.player.speed + this.gearSum('speed_bonus'); },
+  /* the walk speed with the worn gear's speed_bonus; a slow from heavy gear (its weight) shrinks with strength (js/attrs.js slowShare) */
+  speedNow() { let n = this.player.speed; for (const o of this.worn()) { const b = +o.speed_bonus || 0; n += b < 0 ? b * this.slowShare(o) : b; } return n; },
   armourNow() { return Math.min(CFG.BAG.armourCap, this.gearSum('armour')); },
   /* what the sling throws: a ring may change it (the Ring of Sparks throws bolts) */
   shotKey() { const r = this.player.gear.ring; return (r && r.shot) || 'pebble'; },

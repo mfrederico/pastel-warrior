@@ -17,6 +17,7 @@ const Scenes = {
       if (at === 'cavemap') { Game.go('play'); World.toCave(false); World.fogStep(); Game.go('map'); return; } /* ?at=cavemap: the big map in the cave */
       if (at === 'map') { Game.go('play'); World.toMap(); Game.go('map'); return; } /* ?at=map: the big map, quests marked, the paths and the cave mouth seen */
       if (at === 'quests') { Game.go('play'); World.toQuests(); Game.go('quests'); return; } /* ?at=quests: the quest log with quests under way, one ready, one done */
+      if (at === 'levelup') { Game.go('play'); World.toLevelUp(); Game.go('levelup'); return; } /* ?at=levelup: level 2 reached, its point to spend */
       if (at === 'food') { Game.go('play'); World.toFood(); Game.go('bag'); return; } /* ?at=food: the bag open on food, the player hurt */
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
       if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
@@ -45,7 +46,8 @@ const Scenes = {
       const at = new URLSearchParams(location.search).get('at'); if (at === 'ogre') World.toLair(); if (at === 'wolf') World.toWolf(); }, /* ?at=ogre: straight to the Bridge Ogre, ?at=wolf: beside a thornwolf (screenshots) */
     update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } if (Controls.once('bag') || Input.tapped(Render.bagRect())) { Game.go('bag'); return; }
       if (Controls.once('quests') || Input.tapped(Render.questsRect())) { Game.go('quests'); return; }
-      if (Controls.once('map')) { Game.go('map'); return; } World.update(dt); },
+      if (Controls.once('map')) { Game.go('map'); return; } World.update(dt);
+      if (World.player.points > 0 && !World.banner && World.player.hp > 0 && Game.state === 'play') Game.go('levelup'); }, /* a point to spend: the level-up screen, once the banner has shown */
     draw(c) { Render.world(c); Render.hud(c); },
     bot(dt) { World.bot(dt); },
   },
@@ -130,6 +132,8 @@ const Scenes = {
     cell(i) { const P = this.panel(), C = 88, G = 12, row = Math.floor(i / 4); return { x: P.x + 36 + (i % 4) * (C + G), y: P.y + 86 + row * (C + G) + (row > 0 ? 34 : 0), w: C, h: C }; },
     btn(j) { const P = this.panel(); return { x: P.x + 480 + j * 128, y: P.y + P.h - 84, w: 116, h: 50 }; },
     closeRect() { const P = this.panel(); return { x: P.x + P.w - 140, y: P.y + 20, w: 116, h: 44 }; },
+    /* the character strip under the bag slots: one chip for each attribute */
+    chip(i) { const P = this.panel(), w = 97; return { x: P.x + 36 + i * (w + 4), y: P.y + 414, w, h: 46 }; },
     update(dt) { this.t += dt; World.fadeSays(dt);
       if (Controls.once('bag') || Controls.once('pause') || Input.tapped(this.closeRect())) { Game.go('play_resume'); return; }
       const a = Controls.axis(), ax = Math.abs(a.x) > 0.5 ? Math.sign(a.x) : 0, ay = Math.abs(a.y) > 0.5 ? Math.sign(a.y) : 0, n = this.count();
@@ -143,6 +147,10 @@ const Scenes = {
       const P = this.panel(), p = World.player, S = World.SLOTS, n = this.count();
       Draw.roundRect(P.x, P.y, P.w, P.h, 24, 'rgba(255,248,252,0.97)', 'rgba(107,90,134,0.5)', 3);
       Draw.text('YOUR BAG', P.x + 36, P.y + 52, 30, '#ff9fc4');
+      /* the character: level and experience by the heading, each attribute and its first effect in the strip under the bag */
+      const nx = CFG.XP.levels[(p.level || 1) - 1]; Draw.text('lv ' + (p.level || 1) + ' · ' + (p.xp || 0) + (nx ? ' / ' + nx : '') + ' xp', P.x + 230, P.y + 50, 18, '#8f6ad6');
+      World.ATTRS.forEach((k, i) => { const r = this.chip(i), n = World.attr(k); Draw.roundRect(r.x, r.y, r.w, r.h, 10, '#f4eefc', 'rgba(107,90,134,0.2)', 2);
+        Draw.text(k.slice(0, 3).toUpperCase() + ' ' + n, r.x + r.w / 2, r.y + 20, 16, '#6b5a86', 'center'); Draw.text(World.attrLines(k, n)[0], r.x + r.w / 2, r.y + 38, 10, '#a497b8', 'center'); });
       Draw.text('WORN', P.x + 36, P.y + 80, 18, '#a497b8'); Draw.text('BAG · ' + World.bagFree() + ' free of ' + p.bag.length, P.x + 36, P.y + 214, 18, '#a497b8');
       for (let i = 0; i < n; i++) { const r = this.cell(i), o = World.itemAt(i), on = i === this.sel;
         Draw.roundRect(r.x, r.y, r.w, r.h, 12, i < S.length ? '#f4eefc' : '#ffffff', on ? '#ff9fc4' : 'rgba(107,90,134,0.25)', on ? 5 : 2);
@@ -166,6 +174,38 @@ const Scenes = {
     bot(dt) { if (this.t < 0.5) return; const S = World.SLOTS, p = World.player, i = p.bag.findIndex(o => o && S.includes(o.slot)), f = World.botFood();
       if (f >= 0 && this.t > this.eatT) { this.eatT = this.t + CFG.BOT.eatGap; this.sel = f + S.length; Input.tapKey('KeyE'); return; }
       if (!this.did && i >= 0) { this.did = true; this.sel = i + S.length; Input.tapKey('KeyE'); } else if (this.t > 1.2 && f < 0) Input.tapKey('KeyI'); },
+  },
+  // the level-up screen, over the paused world, opened by play while a point is unspent: four cards (strength, dexterity,
+  // intelligence, charisma), each with its value now and next and what it does. Left / right (or a tap on a card) choose; Space,
+  // Enter or E (or a tap on the chosen card again, or on RAISE) spends the point; with none left it goes back to play.
+  // For CFG.ATTR.wait seconds it ignores keys and taps, so a press meant for the fight does not spend it
+  levelup: {
+    t: 0, sel: 0, ax: 0,
+    enter() { this.t = 0; this.ax = 0; playButtons(false); },
+    panel() { return { x: Game.W / 2 - 440, y: CFG.H / 2 - 240, w: 880, h: 480 }; },
+    card(i) { const P = this.panel(), w = 194, g = 14; return { x: P.x + 36 + i * (w + g), y: P.y + 120, w, h: 236 }; },
+    raiseRect() { const P = this.panel(); return { x: P.x + P.w / 2 - 100, y: P.y + P.h - 92, w: 200, h: 56 }; },
+    update(dt) { this.t += dt; World.fadeSays(dt); if (this.t < CFG.ATTR.wait) return; const A = World.ATTRS, n = A.length;
+      const ax = Math.abs(Controls.axis().x) > 0.5 ? Math.sign(Controls.axis().x) : 0; if (ax && ax !== this.ax) this.sel = (this.sel + ax + n) % n; this.ax = ax;
+      let take = Controls.once('confirm') || Controls.once('use') || Input.tapped(this.raiseRect());
+      for (let i = 0; i < n; i++) if (Input.tapped(this.card(i))) { if (this.sel === i) take = true; this.sel = i; }
+      if (!take) return; World.spendPoint(A[this.sel]); this.t = 0; if (!(World.player.points > 0)) Game.go('play_resume'); },
+    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.5)'; c.fillRect(0, 0, Game.W, CFG.H);
+      const P = this.panel(), p = World.player, ready = this.t >= CFG.ATTR.wait;
+      Draw.roundRect(P.x, P.y, P.w, P.h, 24, 'rgba(255,248,252,0.97)', 'rgba(107,90,134,0.5)', 3);
+      Draw.text('LEVEL ' + p.level + '!', P.x + P.w / 2, P.y + 58, 40, '#ff9fc4', 'center');
+      Draw.text('Choose what to raise · ' + p.points + (p.points > 1 ? ' points' : ' point') + ' to spend · max hp now ' + p.max_hp, P.x + P.w / 2, P.y + 92, 17, '#7d6b99', 'center');
+      World.ATTRS.forEach((k, i) => { const r = this.card(i), on = i === this.sel, n = World.attr(k), now = World.attrLines(k, n), next = World.attrLines(k, n + 1);
+        Draw.roundRect(r.x, r.y, r.w, r.h, 14, on ? '#f1e8ff' : '#ffffff', on ? '#b49ae6' : 'rgba(107,90,134,0.25)', on ? 4 : 2);
+        Draw.text(k.toUpperCase(), r.x + r.w / 2, r.y + 36, 19, '#6b5a86', 'center');
+        Draw.text(n + '  →  ' + (n + 1), r.x + r.w / 2, r.y + 84, 34, on ? '#8f6ad6' : '#a497b8', 'center');
+        now.forEach((line, j) => Draw.text(line, r.x + r.w / 2, r.y + 120 + j * 20, 13, '#a497b8', 'center'));
+        Draw.text('then', r.x + r.w / 2, r.y + 172, 12, '#c2b6d6', 'center');
+        next.forEach((line, j) => Draw.text(line, r.x + r.w / 2, r.y + 194 + j * 20, 14, '#4f9a6c', 'center')); });
+      const b = this.raiseRect(); Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'RAISE ' + World.ATTRS[this.sel].toUpperCase(), ready ? '#c9b6ff' : '#e4dcef', ready ? '#4a3a66' : '#a497b8', 17);
+      if (!Input.touch) Draw.text('left / right choose · Space, Enter or E raise', P.x + P.w / 2, P.y + P.h - 18, 14, '#a497b8', 'center'); },
+    /* the autopilot raises its lowest attribute (the first of equals, strength first), then goes back to play */
+    bot(dt) { if (this.t < CFG.ATTR.wait + 0.2) return; const A = World.ATTRS; this.sel = A.reduce((b, k, i) => World.attr(k) < World.attr(A[b]) ? i : b, 0); Input.tapKey('Space'); },
   },
   // the quest log, in the bag's style over the paused world: the quests under way on the left (who gave each, what it wants, a bar of
   // how many the bag holds, what it pays; green once it can be handed in) and the quests done on the right. Up / down (or a tap on the
@@ -270,7 +310,7 @@ Scenes.win = {
 };
 
 /* the Studio's inspect: what is under a point of the canvas, nearest first (each ring at least 22 px as the Studio shows it).
-   On a screen (the shop, the bag, the quest log, the big map, the title, the victory) it is the part of the screen under the point: an item's card or slot is that item, a button
+   On a screen (the shop, the bag, the level-up screen, the quest log, the big map, the title, the victory) it is the part of the screen under the point: an item's card or slot is that item, a button
    or the panel is the screen itself. In play it is the things of the world, and the town's landmarks: a house, the well, the bridge. */
 window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
   const part = (key, r, title, kind, about) => ({ key, title, kind, about: about || '', rect: { x: r.x, y: r.y, w: r.w, h: r.h }, x: r.x + r.w / 2, y: r.y + r.h / 2, r: Math.max(r.w, r.h) / 2, rank: 0 });
@@ -283,11 +323,16 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
     const P = { x: Game.W / 2 - 330, y: CFG.H / 2 - 270, w: 660, h: 490 }; if (inside(P)) out.push(part('screen:shop', P, sc.seller === 'baker' ? 'The bakery' : 'The smith\'s shop', 'a screen')); return out; }
   if (sc === Scenes.bag) { const out = [];
     for (let i = 0; i < sc.count(); i++) { const r = sc.cell(i), o = World.itemAt(i); if (inside(r) && o) out.push(part(o.key, r, name(o.key), i < World.SLOTS.length ? 'worn: ' + World.SLOTS[i] : 'in the bag')); }
+    World.ATTRS.forEach((k, i) => { const r = sc.chip(i); if (inside(r)) out.push(part('screen:bag', r, 'Your ' + k, 'an attribute', 'The character strip: the attribute and what it does now.')); });
     if (inside(sc.closeRect())) out.push(part('screen:bag', sc.closeRect(), 'The close button', 'a button'));
     if (inside(sc.panel())) out.push(part('screen:bag', sc.panel(), 'The bag', 'a screen')); return out; }
   if (sc === Scenes.quests) { const out = [];
     if (inside(sc.closeRect())) out.push(part('screen:quests', sc.closeRect(), 'The close button', 'a button'));
     if (inside(sc.panel())) out.push(part('screen:quests', sc.panel(), 'The quest log', 'a screen')); return out; }
+  if (sc === Scenes.levelup) { const out = [];
+    World.ATTRS.forEach((k, i) => { const r = sc.card(i); if (inside(r)) out.push(part('screen:levelup', r, 'The ' + k + ' card', 'an attribute', 'Its value now and next, and what it does.')); });
+    if (inside(sc.raiseRect())) out.push(part('screen:levelup', sc.raiseRect(), 'The RAISE button', 'a button'));
+    if (inside(sc.panel())) out.push(part('screen:levelup', sc.panel(), 'The level-up screen', 'a screen')); return out; }
   if (sc === Scenes.map) return [part('screen:map', sc.rect(), 'The big map', 'a screen')];
   if (sc === Scenes.title) return [part('screen:title', { x: 0, y: 0, w: Game.W, h: CFG.H }, 'The title screen', 'a screen')];
   if (sc === Scenes.win) return [part('screen:win', { x: 0, y: 0, w: Game.W, h: CFG.H }, 'The victory screen', 'a screen')];
@@ -316,7 +361,7 @@ Stage.ready(async () => {
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
-    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
+    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'levelup', label: 'Level up', go: () => { Game.go('play'); World.toLevelUp(); Game.go('levelup'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */
   window.forgePlay = () => { if (Game.state !== 'title') return null; if (Save.load()) { Game.go('play', { save: Save.data }); return 'Continued the saved run.'; } Game.go('play'); return 'Started a new run.'; };
 });

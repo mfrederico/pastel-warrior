@@ -208,7 +208,7 @@ const Stage = {
     /* the sword: held low at the side, or sweeping across the swing's arc toward where the player aimed */
     const p = Wd.player, m = p.mesh, wp = p.gear && p.gear.weapon; if (m) { this.wear(m, p.gear);
       if ((wp ? wp.key : null) !== (m.userData.bladeKey || null)) { if (m.userData.blade) m.remove(m.userData.blade); m.userData.blade = null; m.userData.bladeKey = null; if (wp) this.blade(m, wp); }
-      const bl = m.userData.blade; if (bl && wp) { if (p.swingT > 0) { const k = 1 - p.swingT / wp.swing_time, half = p.swingHalf;
+      const bl = m.userData.blade; if (bl && wp) { if (p.swingT > 0) { const k = 1 - p.swingT / (p.swingDur || wp.swing_time), half = p.swingHalf;
           m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, bl.userData.rest); } }
     for (const it of Wd.items) if (it.mesh) { it.mesh.position.set(it.obj.x, it.obj.z + 6 + Math.sin(it.obj.spin) * 2, it.obj.y); it.mesh.rotation.y = it.obj.spin; }
     for (const sh of Wd.shots) if (sh.mesh) { const rolls = sh.key === 'boulder'; sh.mesh.position.set(sh.obj.x, rolls ? sh.obj.radius : 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; if (rolls) sh.mesh.rotation.z = -sh.obj.age * sh.obj.speed / sh.obj.radius; } /* a boulder rolls along the floor */

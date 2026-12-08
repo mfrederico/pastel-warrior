@@ -17,7 +17,7 @@ const World = {
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
     this.player = { x: 0, y: W.plazaR * 0.5, face: Math.PI / 2, walk: 0, moving: false, target: null, useOn: null, touching: null, reload: 0, dashT: 0, swingT: 0, swingFace: 0, swingHalf: 0 };
-    this.player.kills = {}; /* kills of each kind, for experience's falloff (js/quests.js giveXp) */ this.banner = null; this.emit('spawn', 'player', {}, this.player); this.newBag(); if (keep) this.applySave(keep);
+    this.player.kills = {}; /* kills of each kind, for experience's falloff (js/quests.js giveXp) */ this.banner = null; this.pops = []; this.emit('spawn', 'player', {}, this.player); this.newBag(); if (keep) this.applySave(keep);
     /* the townsfolk with a trade: each stands in front of their own house's door, facing the square */
     this.TOWNSFOLK.forEach((key, i) => { const h = this.houses[i % this.houses.length], r = W.houseRing - W.houseW / 2 - W.folkStand;
       const o = { x: Math.cos(h.a) * r, y: Math.sin(h.a) * r, face: h.a + Math.PI, home: h.a + Math.PI, walk: 0, moving: false }; this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); });
@@ -99,7 +99,7 @@ const World = {
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
     this.updatePlayer(dt); this.updateFoes(dt); for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
-    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.fogStep();
+    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.fogStep();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
     for (let i = this.shaken.length - 1; i >= 0; i--) { const t = this.shaken[i]; t.wob = Math.max(0, t.wob - dt); if (t.wob <= 0) { this.shaken.splice(i, 1); Stage.shakeTree(t); } } /* the trees still shaking (Rustle) */
     this.fadeSays(dt);
@@ -150,17 +150,20 @@ const World = {
       else if (!o.gone) for (const t of this.targets()) if (!o.hitSet.includes(t.obj) && U.hit(o.x, o.y, o.radius, t.obj.x, t.obj.y, t.obj.radius)) { o.hitSet.push(t.obj); o.struck = t; this.emit('strike', s.key, { what: t.key }, o); if (o.gone) break; }
       if (!o.gone) this.eachNear(o.x, o.y, so => { if (Math.hypot(so.x - o.x, so.y - o.y) < so.r + o.radius) { o.struck = so.obj ? { key: so.kind, obj: so.obj } : null; this.emit('strike', s.key, { what: so.kind }, o); return false; } });
       if (o.gone || o.age > o.life) { Stage.remove(s); this.shots.splice(i, 1); } } },
-  /* the sword's swing: every target within its reach and arc toward (x, y) is hit with its damage */
+  /* the sword's swing: every target within its reach and arc toward (x, y) is hit with its damage. Strength adds damage, dexterity
+     shortens the swing and lengthens the reach, intelligence gives a chance of a critical hit (js/attrs.js); a foe's hit shows its number */
   attack(at) { const p = this.player, w = p.gear.weapon; if (p.swingT > 0) return;
     if (!w) { this.emit('unarmed', 'player', {}, p); return; }
-    const a = Math.atan2(at.y - p.y, at.x - p.x), half = w.arc * CFG.DEG / 2; p.face = a; p.swingFace = a; p.swingHalf = half; p.swingT = w.swing_time; p.target = null; p.useOn = null;
+    const a = Math.atan2(at.y - p.y, at.x - p.x), half = w.arc * CFG.DEG / 2, reach = this.reachNow(w), dmg = this.swordDamage(w); p.face = a; p.swingFace = a; p.swingHalf = half; p.swingDur = this.swingTime(w); p.swingT = p.swingDur; p.target = null; p.useOn = null;
     this.emit('swing', w.key, { by: 'player' }, w);
-    for (const t of this.targets()) { const dx = t.obj.x - p.x, dy = t.obj.y - p.y, d = Math.hypot(dx, dy); if (d > w.reach + t.obj.radius) continue;
-      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < t.obj.radius) this.hitThing(t, w.damage, 'sword'); }
+    for (const t of this.targets()) { const dx = t.obj.x - p.x, dy = t.obj.y - p.y, d = Math.hypot(dx, dy); if (d > reach + t.obj.radius) continue;
+      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (!(Math.abs(da) <= half || d < t.obj.radius)) continue;
+      const foe = t.obj.max_hp !== undefined, crit = foe && Math.random() < this.critChance(), n = crit ? Math.round(dmg * this.critMul()) : dmg, was = t.obj.hp;
+      this.hitThing(t, n, 'sword'); if (foe && t.obj.hp < was) { this.pop(t.obj, n, crit); if (crit) this.emit('crit', 'player', { amount: n }, p); } }
     /* the trees in the swing's reach and arc are shaken (their trunks are solids, found near the player) */
     const trees = []; this.eachNear(p.x, p.y, so => { if (so.kind === 'tree' && so.obj) trees.push(so.obj); });
-    for (const o of trees) { const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy); if (d > w.reach + o.radius) continue;
-      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < o.radius) this.hitThing({ key: 'tree', obj: o }, w.damage, 'sword'); } },
+    for (const o of trees) { const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy); if (d > reach + o.radius) continue;
+      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < o.radius) this.hitThing({ key: 'tree', obj: o }, dmg, 'sword'); } },
 
   /* ---- things on the ground: coins pop out with a hop, then roll to the player once they are near (each coin's magnet) ---- */
   drop(key, n, from) { const D = CFG.DROP, p = this.player;
@@ -296,6 +299,8 @@ const World = {
     Events.action('TakeItem', (ctx, a) => this.takeAt(Math.round(+a.slot)));
     Events.action('Heal', (ctx, a) => { const p = this.player; p.hp = Math.min(p.max_hp, p.hp + Math.max(1, Math.round(+a.amount || 1))); }); /* hit points are whole numbers */
     Events.action('GiveXp', (ctx, a) => this.giveXp(ctx.key, +a.amount || 0));
+    Events.action('GivePoint', () => { const p = this.player; p.points = (p.points || 0) + 1; });
+    Events.action('RaiseAttribute', (ctx, a) => { const p = this.player, k = String(a.attribute); if (!this.ATTRS.includes(k) || !(p.points > 0)) return; p[k] = this.attr(k) + 1; p.points--; });
     Events.action('GrowHp', () => { const p = this.player; p.max_hp += this.levelHp(); });
     Events.action('Banner', (ctx, a) => { this.banner = { text: String(a.text || ''), t: CFG.XP.banner }; });
     Events.action('Dash', (ctx, a) => this.dash(+a.speed, +a.time));
@@ -315,6 +320,9 @@ const World = {
     Events.action('Shake', (ctx, a) => { Game.shake = Math.max(Game.shake, +a.amount || 0); });
     Events.action('Burst', (ctx, a) => Stage.burst(ctx.target.x, ctx.target.y, String(a.color || ctx.target.color || '#ffffff'), Math.max(1, Math.round(+a.count || 1))));
     Events.state('player.hp', () => this.player ? this.player.hp : 0);
+    Events.state('player.beg_bonus', () => this.player ? this.begBonus() : 0);
+    Events.state('player.guard_leniency', () => this.player ? this.leniency() : 0);
+    for (const k of this.ATTRS) Events.state('player.' + k, () => this.attr(k));
     Events.state('player.level', () => this.player ? this.player.level || 1 : 1);
     Events.state('player.xp', () => this.player ? this.player.xp || 0 : 0);
     Events.state('player.max_hp', () => this.player ? this.player.max_hp : 0);

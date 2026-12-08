@@ -444,6 +444,13 @@
       "groups": [
         "prop"
       ]
+    },
+    "screen:levelup": {
+      "name": "The level-up screen",
+      "about": "The level-up screen: opens after a level up's banner while a point is unspent; four cards (strength, dexterity, intelligence, charisma) with each one's value now and next and what it does, and RAISE",
+      "groups": [
+        "ui"
+      ]
     }
   },
   "events": {
@@ -882,6 +889,31 @@
           "kind": "number"
         }
       }
+    },
+    "train": {
+      "say": "it raises an attribute",
+      "about": "the player spent a level's point on an attribute on the level-up screen",
+      "fields": {
+        "attribute": {
+          "about": "the attribute chosen",
+          "values": [
+            "strength",
+            "dexterity",
+            "intelligence",
+            "charisma"
+          ]
+        }
+      }
+    },
+    "crit": {
+      "say": "it lands a critical hit",
+      "about": "the player's sword landed a critical hit on a foe (intelligence makes them likelier)",
+      "fields": {
+        "amount": {
+          "about": "the damage it did",
+          "kind": "number"
+        }
+      }
     }
   },
   "actions": {
@@ -1242,6 +1274,24 @@
           "default": ""
         }
       }
+    },
+    "GivePoint": {
+      "about": "the player gets a point to spend on an attribute (the level-up screen asks for it)",
+      "params": {}
+    },
+    "RaiseAttribute": {
+      "about": "one of the player's unspent points raises an attribute by one",
+      "params": {
+        "attribute": {
+          "values": [
+            "strength",
+            "dexterity",
+            "intelligence",
+            "charisma"
+          ],
+          "default": "strength"
+        }
+      }
     }
   },
   "state": {
@@ -1294,6 +1344,30 @@
     },
     "player.xp": {
       "about": "the experience the player has earned this run",
+      "kind": "number"
+    },
+    "player.beg_bonus": {
+      "about": "what the player's charisma adds to a beg's chance (0.1 a point above 1, CFG.ATTR.beg)",
+      "kind": "number"
+    },
+    "player.guard_leniency": {
+      "about": "how lenient guards are with the player, from charisma (0 to 1, CFG.ATTR.guard)",
+      "kind": "number"
+    },
+    "player.strength": {
+      "about": "the player's strength (1 at the start of a run): harder sword hits; lifts heavy armour's weight",
+      "kind": "number"
+    },
+    "player.dexterity": {
+      "about": "the player's dexterity (1 at the start of a run): faster swings and longer reach",
+      "kind": "number"
+    },
+    "player.intelligence": {
+      "about": "the player's intelligence (1 at the start of a run): critical hits: likelier and harder",
+      "kind": "number"
+    },
+    "player.charisma": {
+      "about": "the player's charisma (1 at the start of a run): begs land more often; guards are more lenient",
       "kind": "number"
     }
   },

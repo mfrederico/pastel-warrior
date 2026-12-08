@@ -8,7 +8,7 @@ const Render = {
     /* where a click sent the player: a small ring on the ground */
     if (p && p.target) { const s = Stage.project(p.target.x, p.target.y); c.save(); c.globalAlpha = 0.7; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.ellipse(s.x, s.y, 14, 7, 0, 0, TAU); c.stroke(); c.restore(); }
     /* the sword's swing: a pale trail along its arc, fading as the swing ends */
-    if (p && p.gear && p.gear.weapon && p.swingT > 0) { const w = p.gear.weapon, k = p.swingT / w.swing_time, half = p.swingHalf, r = w.reach; c.save(); c.globalAlpha = k; c.strokeStyle = CFG.PAL.swoosh; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath();
+    if (p && p.gear && p.gear.weapon && p.swingT > 0) { const w = p.gear.weapon, k = p.swingT / (p.swingDur || w.swing_time), half = p.swingHalf, r = World.reachNow(w); c.save(); c.globalAlpha = k; c.strokeStyle = CFG.PAL.swoosh; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath();
       for (let i = 0; i <= 12; i++) { const a = p.swingFace - half + half * 2 * i / 12, s = Stage.project(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 22); if (i) c.lineTo(s.x, s.y); else c.moveTo(s.x, s.y); } c.stroke(); c.restore(); }
     /* each foe's warning and health: a crouching wolf's lunge line on the ground (where it is about to go), a bar over a hurt foe */
     for (const f of World.foes) { const o = f.obj;
@@ -17,6 +17,9 @@ const Render = {
       if (o.slamT > 0) this.ring(c, o.slamX, o.slamY, o.slamR, 1 - o.slamT / o.slamWarn); /* the slam's ring: where the club will land */
       if (o.hp > 0 && o.hp < o.max_hp) { const s = Stage.project(o.x, o.y, (o.radius || 16) * 2.4 + 12), w = 36;
         Draw.roundRect(s.x - w / 2, s.y - 4, w, 7, 3, 'rgba(74,58,102,0.6)'); Draw.roundRect(s.x - w / 2 + 1, s.y - 3, (w - 2) * o.hp / o.max_hp, 5, 2, '#ff8fb1'); } }
+    /* the sword's hit numbers, rising and fading over the foe; a critical hit's bigger, in its own colour, with a ! */
+    const PO = CFG.POP; for (const q of World.pops) { const k = q.t / PO.time, s = Stage.project(q.x, q.y, q.lift + PO.rise * (1 - k)); Draw.ctx.globalAlpha = Math.min(1, k * 2);
+      Draw.text(q.text, s.x, s.y, q.crit ? PO.critSize : PO.size, q.crit ? PO.critColor : PO.color, 'center', 'bold'); Draw.ctx.globalAlpha = 1; }
     /* the boss door's glyphs glow one after another in the order the rune stones must be pressed, then a beat of rest, over and over */
     const d = World.door; if (d && !d.open && World.inCave()) { const step = Math.floor(Game.time / (d.glyph_time || 0.8)) % (World.runeOrder.length + 1), g = World.runeOrder[step];
       if (g !== undefined) { const off = (g - 1) * 30, x = d.x - Math.sin(d.a) * off - Math.cos(d.a) * 16, y = d.y + Math.cos(d.a) * off - Math.sin(d.a) * 16, s = Stage.project(x, y, 75);
@@ -40,7 +43,7 @@ const Render = {
   /* what an item does, as short lines for the shop and the bag (from its piece's values) */
   about(v) { const out = [];
     if (v.damage) out.push('damage ' + v.damage + ' · reach ' + v.reach); if (v.swing_time) out.push('swing ' + v.swing_time + ' s');
-    if (v.armour) out.push('takes ' + Math.round(v.armour * 100) + '% off each hit'); if (v.speed_bonus) out.push(v.speed_bonus > 0 ? 'walk ' + v.speed_bonus + ' faster' : 'walk ' + -v.speed_bonus + ' slower');
+    if (v.armour) out.push('takes ' + Math.round(v.armour * 100) + '% off each hit'); if (v.weight) out.push('weight ' + v.weight + ' (strength lifts it)'); if (v.speed_bonus) out.push(v.speed_bonus > 0 ? 'walk ' + v.speed_bonus + ' faster' : 'walk ' + -v.speed_bonus + ' slower');
     if (v.dash_speed) out.push('double-tap a direction to dash'); if (v.shot === 'bolt') out.push('the sling throws magic bolts');
     if (v.mend_every) out.push('heals ' + v.heal + ' every ' + v.mend_every + ' s'); if (v.note) out.push(v.note); return out; },
   /* the HUD's scale: bigger on a touch screen, where the canvas is shown small (an upright phone) */

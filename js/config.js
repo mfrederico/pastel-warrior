@@ -62,6 +62,15 @@ const CFG = {
   // (and never under 1); levels: the experience (from the run's start) at which level 2, 3, ... begin; a level up adds hp to the most hit
   // points plus strHp for each point of strength; banner: how long (seconds) the "Level n!" banner shows, bannerSize its letters; color: the "+n xp" line
   XP: { falloff: 0.85, floor: 0.25, levels: [20, 50, 95, 155, 235, 340, 480, 660, 900, 1200], hp: 4, strHp: 1, banner: 2.5, bannerSize: 54, color: '#c9a2ff' },
+  // the attributes (js/attrs.js): what each point above 1 does. strDamage: sword damage added; dexSwing: the share cut off the swing
+  // time (never under swingMin of it), dexReach: reach added; crit: the chance of a critical hit at intelligence 1, intCrit what each
+  // point adds (never over critMax), critMul: what a critical hit multiplies the damage by, intCritMul what each point adds; beg: what
+  // each point of charisma adds to a beg's chance (enough points make every beg land), guard: what it adds to a guard's leniency (0 to 1);
+  // wait: seconds the level-up screen ignores keys and taps (so a press meant for the fight does not spend the point)
+  ATTR: { strDamage: 1, dexSwing: 0.08, swingMin: 0.5, dexReach: 6, crit: 0.05, intCrit: 0.05, critMax: 0.6, critMul: 1.5, intCritMul: 0.25, beg: 0.1, guard: 0.15, wait: 0.5 },
+  // the sword's hit numbers over a foe: how long one shows (seconds), how far above the foe it starts (lift) and rises (rise), its size
+  // and colour, and a critical hit's
+  POP: { time: 0.8, lift: 10, rise: 40, size: 20, color: '#ffffff', critSize: 34, critColor: '#ffcf4a' },
   // fog of war (js/fog.js): cell is a fog cell's side (world units); reveal how far round the player the fog clears (about the ground the screen shows round the player); townPad how far
   // past the town clearing is known from the start; cavePad the room kept round the cave's chambers in the cave's grid
   FOG: { cell: 80, reveal: 520, townPad: 120, cavePad: 200 },
