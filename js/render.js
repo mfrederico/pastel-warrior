@@ -70,7 +70,7 @@ const Render = {
     if (v.damage) out.push('damage ' + v.damage + ' · reach ' + v.reach); if (v.swing_time) out.push('swing ' + v.swing_time + ' s');
     if (v.armour) out.push('takes ' + Math.round(v.armour * 100) + '% off each hit'); if (v.weight) out.push('weight ' + v.weight + ' (strength lifts it)'); if (v.speed_bonus) out.push(v.speed_bonus > 0 ? 'walk ' + v.speed_bonus + ' faster' : 'walk ' + -v.speed_bonus + ' slower');
     if (v.dash_speed) out.push('double-tap a direction to dash'); if (v.shot === 'bolt') out.push('the sling throws magic bolts');
-    if (v.mend_every) out.push('heals ' + v.heal + ' every ' + v.mend_every + ' s'); if (v.note) out.push(v.note); return out; },
+    if (v.mend_every) out.push('heals ' + v.heal + ' every ' + v.mend_every + ' s'); for (const k of World.ATTRS) if (v[k]) out.push(k + ' +' + v[k]); /* a worn thing raising an attribute (the family ring) */ if (v.note) out.push(v.note); return out; },
   /* the HUD's scale: bigger on a touch screen, where the canvas is shown small (an upright phone) */
   hudK() { return Game.uiScale * (Input.touch ? CFG.HUD.touch : 1); },
   bagRect() { const k = this.hudK(); return { x: 20 * k, y: 118 * k, w: 120 * k, h: 40 * k }; },
@@ -106,6 +106,6 @@ const Render = {
     this.fishHud(c, k); /* fishing's meter, or its reel and tension bars */
     if (!Input.touch) Draw.text('WASD or click to walk · E beg / use · Space, J or hold click: sling · L or right click: sword', 20 * k, CFG.H - 24 * k, 15 * k, '#7d6b99');
     /* a level up's banner, high in the middle, fading as it ends */
-    const bn = World.banner; if (bn) { Draw.ctx.globalAlpha = Math.min(1, bn.t); Draw.text(bn.text, Game.W / 2, CFG.H * 0.28, CFG.XP.bannerSize * Game.uiScale, CFG.XP.color, 'center', 'bold'); Draw.ctx.globalAlpha = 1; }
+    const bn = World.banner; if (bn) { Draw.ctx.globalAlpha = Math.min(1, bn.t); Draw.text(bn.text, Game.W / 2, CFG.H * 0.28, (bn.size || CFG.XP.bannerSize) * Game.uiScale, CFG.XP.color, 'center', 'bold'); Draw.ctx.globalAlpha = 1; }
     Game.drawMsgs(20 * k, CFG.H - 120 * k, 16 * k); },
 };

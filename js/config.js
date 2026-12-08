@@ -124,7 +124,9 @@ const CFG = {
   // givers: the City's quest givers, each [key, east, south of the City's middle]: the guard captain and the merchant either side of the
   // square's south part, the herbalist on its north street, beyond the stalls, the gravedigger on its east street (toward the Graveyard's
   // gate) and the cartographer on its west street
-  CITY_FOLK: { givers: [['guard-captain', -160, 150], ['merchant', 160, 150], ['herbalist', 0, -200], ['gravedigger', 200, 10], ['cartographer', -200, 10]], sellers: ['armourer', 'city-baker'], spread: 150, back: 120, stallBack: 40, stallR: 24, stallW: 96, stallD: 34, stallH: 64 },
+  CITY_FOLK: { givers: [['guard-captain', -160, 150], ['merchant', 160, 150], ['herbalist', 0, -200], ['gravedigger', 200, 10], ['cartographer', -200, 10], ['scholar', 80, 225]], sellers: ['armourer', 'city-baker'], spread: 150, back: 120, stallBack: 40, stallR: 24, stallW: 96, stallD: 34, stallH: 64 },
+  // the Studio's jumps "The scholar" and "The scroll read" (?at=scholar, ?at=scholarread): how far in front of the scholar the player stands
+  SCHOLAR_JUMP: { stand: 50 },
   CITY_SHOP_JUMP: { gold: 160, stand: 50 }, // the Studio's jumps "The armoury" and "The Highcrest oven" (and ?at=armoury, ?at=citybakery): the gold in hand and how far in front of the seller the player stands
   BAKERY_JUMP: { gold: 20, stand: 50 }, // the Studio's jump "The bakery" (and ?at=bakery): the gold in hand and how far in front of the baker the player stands
   // the smith's forge: each recipe is a sword (its piece holds its damage, reach and swing time) forged from the elements it needs

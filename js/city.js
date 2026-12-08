@@ -120,6 +120,11 @@ Object.assign(World, {
   /* ?at=armoury, ?at=citybakery: in the square with the key, gold in hand (CFG.CITY_SHOP_JUMP), in front of that seller (its shop then opens) */
   toCityShop(key) { this.toHighcrest(); const t = this.town.find(x => x.key === key), J = CFG.CITY_SHOP_JUMP; if (!t) return; this.player.gold = J.gold;
     this.placePlayer(t.obj.x + Math.cos(t.obj.face) * J.stand, t.obj.y + Math.sin(t.obj.face) * J.stand, t.obj.face + Math.PI); },
+  /* ?at=scholar: in the square with the key and the sealed scroll in the bag, the scholar's quest taken (her "?" up), before her */
+  toScholar() { this.toHighcrest(); const t = this.town.find(x => x.key === 'scholar'); if (!t) return; if (!this.questHave(t.obj, 'scholar')) this.giveItem('sealed-scroll');
+    if (!this.quests.scholar) this.startQuest(t.obj); const o = t.obj, d = CFG.SCHOLAR_JUMP.stand; this.placePlayer(o.x + Math.cos(o.face) * d, o.y + Math.sin(o.face) * d, o.face + Math.PI); },
+  /* ?at=scholarread: as ?at=scholar, the scroll just handed in and read */
+  toScholarRead() { this.toScholar(); const t = this.town.find(x => x.key === 'scholar'); if (t) this.emit('use', 'scholar', { by: 'player' }, t.obj); },
   /* ?at=citygates: in the square with the key, the gravedigger's and the cartographer's quests taken (so the east and north gates open), facing the east gate */
   toCityGates() { this.toHighcrest(); for (const k of ['gravedigger', 'cartographer']) { const t = this.town.find(x => x.key === k); if (t && !this.quests[k]) this.startQuest(t.obj); }
     const a = this.areas.find(x => x.kind === 'city'); this.placePlayer(a.cx + a.half - CFG.CITY.square, a.cy + CFG.CITY.streetW * 0.25, 0); }, /* on the east street, a street's square-width in from the east gate */

@@ -22,6 +22,8 @@ const Scenes = {
       if (at === 'seaside') { Game.go('play'); World.toSeaside(); return; } /* ?at=seaside: on the Seaside's sand with a sword */
       if (at === 'seamap') { Game.go('play'); World.toSeaside(); Game.go('map'); return; } /* ?at=seamap: the big map at the Seaside */
       if (at === 'city') { Game.go('play'); World.toCity(); return; } /* ?at=city: on the road outside the City's south gate, its guards ahead, no key */
+      if (at === 'scholar') { Game.go('play'); World.toScholar(); return; } /* ?at=scholar: before the scholar with the sealed scroll */
+      if (at === 'scholarread') { Game.go('play'); World.toScholarRead(); return; } /* ?at=scholarread: the scroll just read */
       if (at === 'highcrest') { Game.go('play'); World.toHighcrest(); return; } /* ?at=highcrest: in the City's square with the key to the city */
       if (at === 'armoury' || at === 'citybakery') { const k = at === 'armoury' ? 'armourer' : 'city-baker'; Game.go('play'); World.toCityShop(k); Game.go('shop', { seller: k }); return; } /* ?at=armoury, ?at=citybakery: a City stall's shop open, gold in hand */
       if (at === 'citymap') { Game.go('play'); World.toHighcrest(); World.fogStep(); Game.go('map'); return; } /* ?at=citymap: the big map in the City */
@@ -174,7 +176,7 @@ const Scenes = {
       Draw.text('YOUR BAG', P.x + 36, P.y + 52, 30, '#ff9fc4');
       /* the character: level and experience by the heading, each attribute and its first effect in the strip under the bag */
       const nx = CFG.XP.levels[(p.level || 1) - 1]; Draw.text('lv ' + (p.level || 1) + ' · ' + (p.xp || 0) + (nx ? ' / ' + nx : '') + ' xp', P.x + 230, P.y + 50, 18, '#8f6ad6');
-      World.ATTRS.forEach((k, i) => { const r = this.chip(i), n = World.attr(k); Draw.roundRect(r.x, r.y, r.w, r.h, 10, '#f4eefc', 'rgba(107,90,134,0.2)', 2);
+      World.ATTRS.forEach((k, i) => { const r = this.chip(i), n = World.attrNow(k); Draw.roundRect(r.x, r.y, r.w, r.h, 10, '#f4eefc', 'rgba(107,90,134,0.2)', 2);
         Draw.text(k.slice(0, 3).toUpperCase() + ' ' + n, r.x + r.w / 2, r.y + 20, 16, '#6b5a86', 'center'); Draw.text(World.attrLines(k, n)[0], r.x + r.w / 2, r.y + 38, 10, '#a497b8', 'center'); });
       Draw.text('WORN', P.x + 36, P.y + 80, 18, '#a497b8'); Draw.text('BAG · ' + World.bagFree() + ' free of ' + p.bag.length, P.x + 36, P.y + 214, 18, '#a497b8');
       for (let i = 0; i < n; i++) { const r = this.cell(i), o = World.itemAt(i), on = i === this.sel;
@@ -220,7 +222,7 @@ const Scenes = {
       Draw.roundRect(P.x, P.y, P.w, P.h, 24, 'rgba(255,248,252,0.97)', 'rgba(107,90,134,0.5)', 3);
       Draw.text('LEVEL ' + p.level + '!', P.x + P.w / 2, P.y + 58, 40, '#ff9fc4', 'center');
       Draw.text('Choose what to raise · ' + p.points + (p.points > 1 ? ' points' : ' point') + ' to spend · max hp now ' + p.max_hp, P.x + P.w / 2, P.y + 92, 17, '#7d6b99', 'center');
-      World.ATTRS.forEach((k, i) => { const r = this.card(i), on = i === this.sel, n = World.attr(k), now = World.attrLines(k, n), next = World.attrLines(k, n + 1);
+      World.ATTRS.forEach((k, i) => { const r = this.card(i), on = i === this.sel, n = World.attrNow(k), now = World.attrLines(k, n), next = World.attrLines(k, n + 1);
         Draw.roundRect(r.x, r.y, r.w, r.h, 14, on ? '#f1e8ff' : '#ffffff', on ? '#b49ae6' : 'rgba(107,90,134,0.25)', on ? 4 : 2);
         Draw.text(k.toUpperCase(), r.x + r.w / 2, r.y + 36, 19, '#6b5a86', 'center');
         Draw.text(n + '  →  ' + (n + 1), r.x + r.w / 2, r.y + 84, 34, on ? '#8f6ad6' : '#a497b8', 'center');
@@ -394,6 +396,7 @@ Stage.ready(async () => {
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'seaside', label: 'The Seaside', go: () => { Game.go('play'); World.toSeaside(); } }, { id: 'pier', label: 'The pier', go: () => { Game.go('play'); World.toPier(); } }, { id: 'fishing', label: 'Fishing', go: () => { Game.go('play'); World.toFishing(); } },
     { id: 'city', label: 'The City gate', go: () => { Game.go('play'); World.toCity(); } }, { id: 'highcrest', label: 'Highcrest square', go: () => { Game.go('play'); World.toHighcrest(); } },
+    { id: 'scholar', label: 'The scholar', go: () => { Game.go('play'); World.toScholar(); } }, { id: 'scholarread', label: 'The scroll read', go: () => { Game.go('play'); World.toScholarRead(); } },
     { id: 'desert', label: 'The Desert', go: () => { Game.go('play'); World.toDesert(); } }, { id: 'scorpion', label: 'A scorpion', go: () => { Game.go('play'); World.toDesertFoe('scorpion'); } },
     { id: 'wraith', label: 'A dust wraith', go: () => { Game.go('play'); World.toDesertFoe('dust-wraith'); } }, { id: 'status', label: 'Poisoned and dry', go: () => { Game.go('play'); World.toStatus(); } },
     { id: 'graveyard', label: 'The Graveyard', go: () => { Game.go('play'); World.toGraveyard(); } }, { id: 'ghost', label: 'A ghost', go: () => { Game.go('play'); World.toGraveFoe('ghost'); } },

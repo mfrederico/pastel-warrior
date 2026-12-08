@@ -885,6 +885,24 @@
         "prop",
         "catacomb"
       ]
+    },
+    "scholar": {
+      "name": "The scholar",
+      "about": "Scholar: a thin old reader of Highcrest in an ink-blue gown and a tall cap, spectacles on her nose, on the City square's south side by the street in from the south gate; reads the ancient tongues: brought the sealed scroll, she reads it out (the bearer is destined for greatness), the City's fame follows, and she gives her family ring (100 fame)",
+      "groups": [
+        "quest",
+        "person",
+        "city"
+      ]
+    },
+    "family-ring": {
+      "name": "Scholar's family ring",
+      "about": "Scholar's family ring: a thin band of old gold with an ink-dark sapphire, the scholar's gift for reading the sealed scroll; worn, it adds 2 intelligence (more and harder critical hits)",
+      "groups": [
+        "item",
+        "gear",
+        "ring"
+      ]
     }
   },
   "events": {
@@ -1929,6 +1947,11 @@
         "text": {
           "kind": "text",
           "default": ""
+        },
+        "size": {
+          "kind": "number",
+          "default": 0,
+          "about": "how big its letters are (0: the level-up banner's size)"
         }
       }
     },

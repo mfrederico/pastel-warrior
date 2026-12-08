@@ -8,7 +8,10 @@ Object.assign(World, {
   ATTRS: ['strength', 'dexterity', 'intelligence', 'charisma'],
   /* an attribute now (1 when not set yet), and its points above the start */
   attr(k) { const p = this.player; return (p && p[k]) || 1; },
-  extra(k) { return this.attr(k) - 1; },
+  /* an attribute as it works now: the player's own and what worn things add (an item's piece giving a value named after it: the
+     scholar's family ring's intelligence); the rules read this one, the save and the level-up's raise the player's own */
+  attrNow(k) { return this.attr(k) + (this.player ? this.gearSum(k) : 0); },
+  extra(k) { return this.attrNow(k) - 1; },
   /* the sword's numbers with the player's attributes: damage (strength), swing time and reach (dexterity) */
   swordDamage(w) { return w.damage + CFG.ATTR.strDamage * this.extra('strength'); },
   swingTime(w) { return w.swing_time * Math.max(CFG.ATTR.swingMin, 1 - CFG.ATTR.dexSwing * this.extra('dexterity')); },

@@ -330,7 +330,7 @@ const World = {
     Events.action('GivePoint', () => { const p = this.player; p.points = (p.points || 0) + 1; });
     Events.action('RaiseAttribute', (ctx, a) => { const p = this.player, k = String(a.attribute); if (!this.ATTRS.includes(k) || !(p.points > 0)) return; p[k] = this.attr(k) + 1; p.points--; });
     Events.action('GrowHp', () => { const p = this.player; p.max_hp += this.levelHp(); });
-    Events.action('Banner', (ctx, a) => { this.banner = { text: String(a.text || ''), t: CFG.XP.banner }; });
+    Events.action('Banner', (ctx, a) => { this.banner = { text: String(a.text || ''), t: CFG.XP.banner, size: +a.size || CFG.XP.bannerSize }; }); /* size: its letters (a long line, smaller) */
     Events.action('Dash', (ctx, a) => this.dash(+a.speed, +a.time));
     Events.action('OpenShop', (ctx) => Game.go('shop', { seller: ctx.key, obj: ctx.target })); /* the shop of whoever opens it (the smith, the baker) */
     Events.action('Vanish', (ctx) => { ctx.target.gone = true; });
@@ -353,7 +353,7 @@ const World = {
     Events.state('player.hp', () => this.player ? this.player.hp : 0);
     Events.state('player.beg_bonus', () => this.player ? this.begBonus() : 0);
     Events.state('player.guard_leniency', () => this.player ? this.leniency() : 0);
-    for (const k of this.ATTRS) Events.state('player.' + k, () => this.attr(k));
+    for (const k of this.ATTRS) Events.state('player.' + k, () => this.attrNow(k));
     Events.state('player.level', () => this.player ? this.player.level || 1 : 1);
     Events.state('player.xp', () => this.player ? this.player.xp || 0 : 0);
     Events.state('player.max_hp', () => this.player ? this.player.max_hp : 0);
