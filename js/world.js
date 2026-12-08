@@ -180,7 +180,7 @@ const World = {
     for (const o of trees) { const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy); if (d > reach + o.radius) continue;
       let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < o.radius) this.hitThing({ key: 'tree', obj: o }, dmg, 'sword'); } },
 
-  /* ---- things on the ground: coins pop out with a hop, then roll to the player once they are near (each coin's magnet) ---- */
+  /* ---- things on the ground: they pop out with a hop. Coins (auto in their piece: gold takes no bag room) then roll to the player once they are near (the coin's magnet) and are taken by walking over them; everything else waits to be picked up by hand (a click on it, or E in reach: usable) ---- */
   drop(key, n, from) { const D = CFG.DROP, p = this.player;
     for (let k = 0; k < n; k++) { const a = Math.atan2(p.y - from.y, p.x - from.x) + U.rand(-D.fan, D.fan), r = U.rand(D.near, D.far);
       const o = { key, x: from.x, y: from.y, z: D.height * 0.5, vz: D.height / D.hop * 2, hop: D.hop, gx: (Math.cos(a) * r) / D.hop, gy: (Math.sin(a) * r) / D.hop, spin: U.rand(0, TAU), met: false };
@@ -188,7 +188,7 @@ const World = {
   updateItems(dt) { const p = this.player, G = CFG.DROP.gravity;
     for (let i = this.items.length - 1; i >= 0; i--) { const it = this.items[i], o = it.obj; o.spin += dt * CFG.DROP.spin;
       if (o.hop > 0) { o.hop -= dt; this.move(o, o.gx * dt, o.gy * dt, o.radius); o.vz -= G * dt; o.z = Math.max(0, o.z + o.vz * dt); if (o.hop <= 0) o.z = 0; }
-      else { const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy); if (d < o.magnet && d > 1) { const k = Math.min(d, CFG.DROP.roll * dt); o.x += dx / d * k; o.y += dy / d * k; }
+      else if (o.auto) { const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy); if (d < o.magnet && d > 1) { const k = Math.min(d, CFG.DROP.roll * dt); o.x += dx / d * k; o.y += dy / d * k; }
         const on = U.hit(p.x, p.y, p.radius, o.x, o.y, o.radius); if (on && !o.met) this.emit('pickup', it.key, { by: 'player' }, o); o.met = on; }
       if (o.gone) { Stage.remove(it); this.items.splice(i, 1); } } },
 
@@ -208,9 +208,9 @@ const World = {
     for (const a of this.areas) if (a.shrine) out.push({ key: 'drowned-shrine', obj: a.shrine }); /* the Marsh's drowned shrine (js/marsh.js) */
     for (const a of this.areas) { if (a.palace) out.push({ key: 'palace', obj: a.palace }); if (a.kind === 'palace') out.push({ key: 'palace-exit', obj: a.way }); } /* the Palace's doors and the throne hall's (js/palace.js) */
     for (const g of this.guards) out.push(g); for (const a of this.areas) for (const g of a.gates || []) out.push({ key: 'city-gate', obj: g }); return out; }, /* the City's spear guards and gates (js/city.js) */
-  /* what E or a click can use: the townsfolk, the well, the bushes, in the cave the closed chests and the rune stones, and the pier's end (things on the ground
-     are picked up by walking over them) */
-  usable() { const out = this.town.slice(); if (this.well) out.push({ key: 'well', obj: this.well }); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
+  /* what E or a click can use: the townsfolk, the well, the bushes, in the cave the closed chests and the rune stones, the pier's end, and the things
+     lying on the ground (once landed) that are picked up by hand: using one picks it up */
+  usable() { const out = this.town.slice(); for (const it of this.items) if (this.byHand(it)) out.push(it); if (this.well) out.push({ key: 'well', obj: this.well }); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
     for (const c of this.chests) if (!c.open) out.push({ key: 'chest', obj: c }); for (const r of this.runes) if (!r.lit) out.push({ key: 'rune', obj: r });
     for (const a of this.areas) if (a.pier && !this.fishing) out.push({ key: 'pier', obj: a.pier }); /* the pier's far end: E there fishes (js/fishing.js) */
     for (const g of this.guards) out.push(g); /* the City's spear guards: a talk (js/city.js) */
@@ -225,7 +225,14 @@ const World = {
   /* what a click lands on: a foe first (the thing a click on it is most likely for), else anything usable */
   thingAt(x, y) { let best = null, bd = Infinity; for (const t of this.foes.concat(this.usable())) { const d = Math.hypot(t.obj.x - x, t.obj.y - y); if (d < t.obj.radius * CFG.WALK.pick && d < bd) { bd = d; best = t; } } return best; },
   nearestUsable(x, y, r) { let best = null, bd = r; for (const t of this.usable()) { const d = Math.hypot(t.obj.x - x, t.obj.y - y) - t.obj.radius; if (d < bd) { bd = d; best = t; } } return best; },
-  use(t) { const p = this.player; p.face = Math.atan2(t.obj.y - p.y, t.obj.x - p.x); this.emit('use', t.key, { by: 'player' }, t.obj); },
+  use(t) { const p = this.player; if (this.items.includes(t)) { if (this.byHand(t)) this.emit('pickup', t.key, { by: 'player' }, t.obj); return; } /* a thing on the ground: picked up (its piece takes it, or says full) */
+    p.face = Math.atan2(t.obj.y - p.y, t.obj.x - p.x); this.emit('use', t.key, { by: 'player' }, t.obj); },
+  /* a thing on the ground the player picks up by hand: landed, still there, and not one that is taken by walking over it (a coin) */
+  byHand(it) { const o = it.obj; return !o.auto && !o.gone && !(o.hop > 0); },
+  /* the thing on the ground the pointer is over (for its name tag and a click), or null */
+  groundItemAt(x, y) { let best = null, bd = Infinity; for (const it of this.items) { if (!this.byHand(it)) continue; const d = Math.hypot(it.obj.x - x, it.obj.y - y); if (d < it.obj.radius * CFG.WALK.pick && d < bd) { bd = d; best = it; } } return best; },
+  /* what a thing on the ground is called: its piece's title, else its key in words */
+  itemName(o) { return o.title || o.key.replace(/-/g, ' ').replace(/^./, ch => ch.toUpperCase()); },
 
   fadeSays(dt) { for (let i = this.says.length - 1; i >= 0; i--) if ((this.says[i].t -= dt) <= 0) this.says.splice(i, 1); },
   /* a speech bubble over a thing's head (the Say function) */
@@ -234,8 +241,10 @@ const World = {
   /* ---- the autopilot: a beggar's day. With no sword it picks up coins, begs from whoever it has not asked lately and, with
      enough gold, walks to the smith and buys the Twig Sword (the shop's own bot buys). With a sword it walks out to the bushes,
      goes for the nearest foe (stepping out of a crouching wolf's line), swings at it and slings pebbles; with no foe near, the bushes. It walks by setting a walk target and uses things on arrival, as a click would ---- */
+  /* the autopilot picks up each thing on the ground as it comes within reach (once each time it comes near, as walking over it used to: a full bag says so once) */
+  botGrab() { const p = this.player; for (const it of this.items.slice()) { if (!this.byHand(it)) continue; const o = it.obj, near = Math.hypot(o.x - p.x, o.y - p.y) - o.radius < CFG.WALK.use * 0.5; if (near && !o.botNear) this.use(it); o.botNear = near; } },
   bot(dt) { this.botThink(dt); const t = this.player.target; this.botWanted = t ? { x: t.x, y: t.y } : null; }, /* botWanted: where it meant to walk (the stuck check reads it next step) */
-  botThink(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botQuest -= dt; this.botMap -= dt; this.botAim = null;
+  botThink(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botQuest -= dt; this.botMap -= dt; this.botAim = null; this.botGrab();
     /* wedged between trees on any walk (outside the cave, whose passages it follows): a short detour to one side */
     if (!this.inCave() && !this.inCatacomb()) { if (this.botDetouring(dt)) return; this.botStuck(dt); } /* (nor in the catacomb, whose passages it follows too) */
     /* a look in the bag now and then (the bag screen's own bot wears what it finds there, then closes it) */

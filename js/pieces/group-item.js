@@ -1,10 +1,10 @@
-// Gear and other items that go in the bag (swords, armour, rings, boots): what happens when one is walked over or put away is the
+// Gear and other items that go in the bag (swords, armour, rings, boots): what happens when one is picked up or put away is the
 // same for all of them, so it lives here; each item's own stats are in its piece.
 
 // radius is how big an item is lying on the ground (how near the player must walk to pick it up).
 define('group:item', { radius: 10 });
 
-// When the player walks over it: it goes into the bag (or is worn at once, when its slot is empty). With no room it stays put.
+// When the player picks it up (a click on it, or E beside it): it goes into the bag (or is worn at once, when its slot is empty). With no room it stays put.
 when('group:item', 'pickup', function (e) {
   Events.run('TakeUp', {}, this);
 });

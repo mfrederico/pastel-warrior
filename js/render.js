@@ -37,7 +37,14 @@ const Render = {
     const near = p && World.nearestUsable(p.x, p.y, CFG.WALK.use); if (near && near.obj.prompt && !World.says.some(s => s.obj === near.obj)) { const st = World.questStage(near.obj), what = World.giftStage(near.obj) === 'ready' ? near.obj.prompt_gift : st === 'offer' ? near.obj.prompt_quest : st === 'ready' ? near.obj.prompt_ready : st === 'done' && near.obj.prompt_done ? near.obj.prompt_done : near.obj.prompt;
       const s = Stage.project(near.obj.x, near.obj.y, 74), txt = (Input.touch ? 'USE · ' : 'E · ') + what;
       c.save(); c.font = 'bold 14px "Trebuchet MS", sans-serif'; const tw = c.measureText(txt).width + 16; Draw.roundRect(s.x - tw / 2, s.y - 22, tw, 22, 8, 'rgba(107,90,134,0.85)'); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, s.x, s.y - 10); c.restore(); }
+    /* a thing on the ground: its name over it while the pointer is on it; the one E would pick up shows its name with the key too */
+    const L = CFG.ITEM_TAG, aim = Controls.aim(), hover = aim && World.groundItemAt(aim.x, aim.y), inReach = near && World.items.includes(near) ? near : null;
+    if (hover && hover !== inReach) this.tag(c, hover.obj, World.itemName(hover.obj), L.h, L.hover);
+    if (inReach) this.tag(c, inReach.obj, (Input.touch ? 'USE · ' : 'E · ') + World.itemName(inReach.obj), L.h, L.reach);
     for (const s of World.says) this.bubble(c, s); },
+  /* a small rounded name tag over a thing on the ground, h above it */
+  tag(c, o, txt, h, fill) { const s = Stage.project(o.x, o.y, h); c.save(); c.font = CFG.ITEM_TAG.font; const tw = c.measureText(txt).width + CFG.ITEM_TAG.pad * 2;
+    Draw.roundRect(s.x - tw / 2, s.y - CFG.ITEM_TAG.tall, tw, CFG.ITEM_TAG.tall, CFG.ITEM_TAG.round, fill); c.fillStyle = CFG.ITEM_TAG.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, s.x, s.y - CFG.ITEM_TAG.tall / 2 + 1); c.restore(); },
   /* fishing: the line from the player's raised hand to the bobber, the bobber (red over white), and a bobbing "!" over it at a bite */
   fishLine(c) { const F = World.fishing, b = World.bobber(), p = World.player; if (!F) return; const C = CFG.FISHING, H = C.hud, rod = Stage.project(p.x + Math.cos(p.face) * 22, p.y + Math.sin(p.face) * 22, 58);
     c.save(); c.strokeStyle = '#6b5a86'; c.lineWidth = 3; c.lineCap = 'round'; const hand = Stage.project(p.x + Math.cos(p.face) * 8, p.y + Math.sin(p.face) * 8, 32); c.beginPath(); c.moveTo(hand.x, hand.y); c.lineTo(rod.x, rod.y); c.stroke(); /* the rod */
