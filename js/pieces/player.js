@@ -45,6 +45,15 @@ when('player', 'hit', function (e) {
   if (this.hp <= 0) Events.fire('die', { by: e.source || 'harm' }, this);
 });
 
+// When poison bites (every second while it lasts: a scorpion's sting, js/status.js): they lose that many hit points, armour or not and
+// without the blink of a hurt; at 0 they die.
+when('player', 'poison', function (e) {
+  if (this.hp <= 0) return;
+  this.hp = Math.max(0, this.hp - Math.max(1, Math.round(e.amount || 1)));
+  Events.run('PlaySound', { sound: 'poison' }, this);
+  if (this.hp <= 0) Events.fire('die', { by: 'poison' }, this);
+});
+
 // When their experience reaches the next level: more most hit points (CFG.XP), a point to spend on an attribute (the level-up
 // screen asks once the banner is gone), healed to full, a fanfare and a banner.
 when('player', 'levelup', function (e) {

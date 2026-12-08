@@ -56,7 +56,7 @@ const Minimap = {
     const pin = (x, y, fill, mark) => { const q = pt(x, y), top = q.y - B.stem; Draw.ctx.strokeStyle = '#ffffff'; Draw.ctx.lineWidth = 2; Draw.ctx.beginPath(); Draw.ctx.moveTo(q.x, q.y); Draw.ctx.lineTo(q.x, top); Draw.ctx.stroke();
       Draw.circle(q.x, top, B.pin, fill, '#ffffff', 2); if (mark) Draw.text(mark, q.x, top + B.pin * 0.45, B.pin * 1.3, '#ffffff', 'center'); };
     if (cave) { const e = World.exit, r = World.rooms[World.rooms.length - 1]; if (e) label('Way out', e.x, e.y, B.caveLabel, B.pin * 1.5); if (r) label('The boss', r.x, r.y, M.boss); return; }
-    const ar = World.area(); if (ar) { label('To the forest', ar.way.x, ar.way.y, B.place, B.pin * 1.5); if (ar.pier) label('Pier', ar.pier.x, ar.pier.y, B.town, B.pin * 1.5); if (ar.far) label(World.charted.includes(ar.key) ? 'Far end (charted)' : 'Far end', ar.far.x, ar.far.y, B.place, B.pin * 1.5); /* an area: its way back, its pier and its far end's cairn */
+    const ar = World.area(); if (ar) { label(ar.wayLabel || 'To the forest', ar.way.x, ar.way.y, B.place, B.pin * 1.5); for (const w of World.ways) if (w !== ar.way && World.areaAt(w.x, w.y) === ar) { const to = World.areas.find(x => x.key === w.to); if (to) label('To ' + to.name.replace(/^The /, 'the '), w.x, w.y, B.place, B.pin * 1.5); } /* other signposts in it (the City's to the Desert) */ if (ar.pier) label('Pier', ar.pier.x, ar.pier.y, B.town, B.pin * 1.5); if (ar.far) label(World.charted.includes(ar.key) ? 'Far end (charted)' : 'Far end', ar.far.x, ar.far.y, B.place, B.pin * 1.5); /* an area: its way back, its pier and its far end's cairn */
       if (ar.kind === 'city') { label(ar.name, ar.cx, ar.cy, B.town, CFG.CITY.fountain * s + B.pin); for (const g of ar.gates) label(g.side[0].toUpperCase() + g.side.slice(1) + ' gate' + (g.open ? '' : ' (shut)'), g.x, g.y, B.place, B.pin * 1.5); } /* the City: its name on the square, its gates */
       return; }
     for (const a of World.areas) if (a.from) label(a.name, a.from.x, a.from.y, B.place, B.pin * 1.5); /* the signposts to the areas, at the map's edge */
@@ -82,7 +82,7 @@ const Minimap = {
   /* an area: its ground drawn once per world into a small picture (the Seaside's grass, sand, wet sand and sea; the City's meadow, roads,
      streets, square and gardens), then the Seaside's pier and rocks or the City's walls, gates, houses and fountain, its trees and its signpost */
   drawArea(c, s, a) { const M = CFG.MAP, K = World.SEA, CK = World.CITYK, key = World.seed + ':' + a.key;
-    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = a.kind === 'city' ? { [CK.meadow]: M.grass, [CK.road]: M.path, [CK.street]: M.street, [CK.square]: M.plaza, [CK.yard]: M.grass } : { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
+    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = a.kind === 'desert' ? { [World.DESK.sand]: M.sand, [World.DESK.dune]: M.dune, [World.DESK.flat]: M.flat } : a.kind === 'city' ? { [CK.meadow]: M.grass, [CK.road]: M.path, [CK.street]: M.street, [CK.square]: M.plaza, [CK.yard]: M.grass } : { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
       cv.width = a.n * px; cv.height = a.m * px; for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { g.fillStyle = col[a.cells[j * a.n + i]]; g.fillRect(i * px, j * px, px, px); }
       a.pic = cv; a.picKey = key; }
     const k = CFG.MAP.px / a.cell; /* only the area itself (its ground past the edges is only there to be seen in 3D) */
@@ -91,7 +91,8 @@ const Minimap = {
     const q = a.pier; if (q) { c.fillStyle = M.pier; c.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); }
     if (a.kind === 'city') this.drawCity(c, s, a);
     c.fillStyle = M.tree; for (const t of World.trees) if (World.areaAt(t.x, t.y) === a) { const r = CFG.WORLD.treeR * t.s * M.treeDot; c.fillRect(t.x - r, t.y - r, r * 2, r * 2); }
-    c.fillStyle = M.seaRock; for (const r of a.rocks || []) { c.beginPath(); c.arc(r.x, r.y, r.r, 0, TAU); c.fill(); }
+    c.fillStyle = M.cactus; for (const q of a.cacti || []) c.fillRect(q.x - CFG.DESERT.cactusR, q.y - CFG.DESERT.cactusR, CFG.DESERT.cactusR * 2, CFG.DESERT.cactusR * 2); /* the Desert's cacti */
+    c.fillStyle = a.kind === 'desert' ? M.desertRock : M.seaRock; for (const r of a.rocks || []) { c.beginPath(); c.arc(r.x, r.y, r.r, 0, TAU); c.fill(); }
     this.drawSign(c, s, a.way); c.restore(); },
   /* the City's stone: the wall round the square, its towers, the gates (a shut one in wood), the houses and the fountain */
   drawCity(c, s, a) { const M = CFG.MAP, C = CFG.CITY, W = CFG.WORLD, h = a.half; c.strokeStyle = M.cityWall; c.lineWidth = C.wall; c.strokeRect(a.cx - h, a.cy - h, h * 2, h * 2);

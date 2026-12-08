@@ -25,6 +25,10 @@ const Scenes = {
       if (at === 'highcrest') { Game.go('play'); World.toHighcrest(); return; } /* ?at=highcrest: in the City's square with the key to the city */
       if (at === 'armoury' || at === 'citybakery') { const k = at === 'armoury' ? 'armourer' : 'city-baker'; Game.go('play'); World.toCityShop(k); Game.go('shop', { seller: k }); return; } /* ?at=armoury, ?at=citybakery: a City stall's shop open, gold in hand */
       if (at === 'citymap') { Game.go('play'); World.toHighcrest(); World.fogStep(); Game.go('map'); return; } /* ?at=citymap: the big map in the City */
+      if (at === 'desert') { Game.go('play'); World.toDesert(); return; } /* ?at=desert: just arrived in the Desert */
+      if (at === 'scorpion') { Game.go('play'); World.toDesertFoe('scorpion'); return; } /* ?at=scorpion: near a scorpion */
+      if (at === 'wraith') { Game.go('play'); World.toDesertFoe('dust-wraith'); return; } /* ?at=wraith: near a dust wraith */
+      if (at === 'status') { Game.go('play'); World.toStatus(); return; } /* ?at=status: poisoned and desiccated, the HUD's icons showing */
       if (at === 'citygates') { Game.go('play'); World.toCityGates(); return; } /* ?at=citygates: the City's east and north gates opened by the gravedigger's and the cartographer's quests */
       if (at === 'cairn') { Game.go('play'); World.toCairn(); return; } /* ?at=cairn: by the Seaside's far-end cairn, about to chart it */
       if (at === 'pier') { Game.go('play'); World.toPier(); return; } /* ?at=pier: at the end of the Seaside's pier */
@@ -379,6 +383,8 @@ Stage.ready(async () => {
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'seaside', label: 'The Seaside', go: () => { Game.go('play'); World.toSeaside(); } }, { id: 'pier', label: 'The pier', go: () => { Game.go('play'); World.toPier(); } }, { id: 'fishing', label: 'Fishing', go: () => { Game.go('play'); World.toFishing(); } },
     { id: 'city', label: 'The City gate', go: () => { Game.go('play'); World.toCity(); } }, { id: 'highcrest', label: 'Highcrest square', go: () => { Game.go('play'); World.toHighcrest(); } },
+    { id: 'desert', label: 'The Desert', go: () => { Game.go('play'); World.toDesert(); } }, { id: 'scorpion', label: 'A scorpion', go: () => { Game.go('play'); World.toDesertFoe('scorpion'); } },
+    { id: 'wraith', label: 'A dust wraith', go: () => { Game.go('play'); World.toDesertFoe('dust-wraith'); } }, { id: 'status', label: 'Poisoned and dry', go: () => { Game.go('play'); World.toStatus(); } },
     { id: 'citygates', label: 'The opened gates', go: () => { Game.go('play'); World.toCityGates(); } }, { id: 'cairn', label: 'The Seaside cairn', go: () => { Game.go('play'); World.toCairn(); } },
     { id: 'armoury', label: 'The armoury', go: () => { Game.go('play'); World.toCityShop('armourer'); Game.go('shop', { seller: 'armourer' }); } },
     { id: 'citybakery', label: 'The Highcrest oven', go: () => { Game.go('play'); World.toCityShop('city-baker'); Game.go('shop', { seller: 'city-baker' }); } },

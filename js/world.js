@@ -16,14 +16,14 @@ const World = {
     this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.botQuest = CFG.BOT.questFirst; this.botMap = CFG.BOT.mapFirst; this.bushes = []; this.trees = []; this.shaken = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
-    this.player = { x: 0, y: W.plazaR * 0.5, face: Math.PI / 2, walk: 0, moving: false, target: null, useOn: null, touching: null, reload: 0, dashT: 0, swingT: 0, swingFace: 0, swingHalf: 0 };
+    this.player = { x: 0, y: W.plazaR * 0.5, face: Math.PI / 2, walk: 0, moving: false, target: null, useOn: null, touching: null, reload: 0, dashT: 0, swingT: 0, swingFace: 0, swingHalf: 0, dry: 0, poisonT: 0, poisonDmg: 0, poisonTick: 0 }; /* dry, poison: its status (js/status.js) */
     this.player.kills = {}; /* kills of each kind, for experience's falloff (js/quests.js giveXp) */ this.banner = null; this.pops = []; this.emit('spawn', 'player', {}, this.player); this.newBag(); if (keep) this.applySave(keep);
     /* the townsfolk with a trade: each stands in front of their own house's door, facing the square */
     this.TOWNSFOLK.forEach((key, i) => { const h = this.houses[i % this.houses.length], r = W.houseRing - W.houseW / 2 - W.folkStand;
       const o = { x: Math.cos(h.a) * r, y: Math.sin(h.a) * r, face: h.a + Math.PI, home: h.a + Math.PI, walk: 0, moving: false }; this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); });
     for (let i = 0; i < W.folk; i++) { const a = Rng.rand(0, TAU), f = { x: Math.cos(a) * W.folkRoam * 0.5, y: Math.sin(a) * W.folkRoam * 0.5, face: a, walk: 0, moving: false, goal: null, wait: Rng.rand(0, W.folkWait), look: i % CFG.PAL.folk.length };
       this.folk.push(f); this.emit('spawn', 'passerby', {}, f); }
-    this.genLoot(); this.genCamps(); this.genLair(); this.genCaveArea(keep); this.genAreas(); /* the Seaside (js/areas.js) */ this.genFog(keep); /* fog of war (js/fog.js) */ this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
+    this.genLoot(); this.genCamps(); this.genLair(); this.genCaveArea(keep); this.genAreas(); /* the Seaside, the City and the Desert (js/areas.js) */ this.genFog(keep); /* fog of war (js/fog.js) */ this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
     if (typeof Stage !== 'undefined' && Stage.ok) Stage.build(this);
   },
   emit(ev, key, facts, obj) { if (typeof Events !== 'undefined') Events.emit(ev, key, facts, obj); },
@@ -109,7 +109,7 @@ const World = {
 
   /* ---- a step of play ---- */
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
-    this.updatePlayer(dt); this.updateFoes(dt); this.updateGuards(dt); /* the City's spear guards (js/city.js) */ for (const f of this.folk) this.updateFolk(f, dt);
+    this.updatePlayer(dt); this.updateStatus(dt); /* poison's bites (js/status.js) */ this.updateFoes(dt); this.updateGuards(dt); /* the City's spear guards (js/city.js) */ for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
     if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.watchAreas(); this.fogStep();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
@@ -208,7 +208,8 @@ const World = {
   usable() { const out = this.town.slice(); if (this.well) out.push({ key: 'well', obj: this.well }); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
     for (const c of this.chests) if (!c.open) out.push({ key: 'chest', obj: c }); for (const r of this.runes) if (!r.lit) out.push({ key: 'rune', obj: r });
     for (const a of this.areas) if (a.pier && !this.fishing) out.push({ key: 'pier', obj: a.pier }); /* the pier's far end: E there fishes (js/fishing.js) */
-    for (const g of this.guards) out.push(g); /* the City's spear guards: a talk (js/city.js) */ return out; },
+    for (const g of this.guards) out.push(g); /* the City's spear guards: a talk (js/city.js) */
+    for (const a of this.areas) if (a.fountain) out.push({ key: 'fountain', obj: a.fountain }); /* the City's fountain: a drink (js/status.js) */ return out; },
   /* what a pebble or the sword can hit: the bushes and the foes */
   isTarget(key) { return key === 'bush' || this.isFoe(key); },
   targets() { return this.bushes.map(b => ({ key: 'bush', obj: b })).concat(this.foes); },
@@ -381,6 +382,13 @@ const World = {
     Events.action('Shove', (ctx, a) => this.shove(ctx.target, +a.speed || 0, +a.time || 0));
     Events.action('LetPass', (ctx) => this.letPass(ctx.target));
     Events.action('OpenGate', (ctx, a) => this.openGate(String(a.side)));
+    Events.state('self.way', (t) => this.wayStage(t));
+    /* the player's status (js/status.js): poison, desiccation, a drink's cure */
+    Events.action('Poison', (ctx, a) => this.poison(+a.amount || 0, +a.time || 0));
+    Events.action('Desiccate', (ctx, a) => this.desiccate(+a.amount || 0));
+    Events.action('Cure', (ctx, a) => this.cure(String(a.status || 'all')));
+    Events.state('player.dry', () => this.player ? this.player.dry || 0 : 0);
+    Events.state('player.poisoned', () => this.player && this.player.poisonT > 0 ? 'yes' : 'no');
     Events.state('self.pass', (t) => this.passStage(t));
     Events.state('self.quest', (t) => this.questStage(t));
     Events.state('self.gift', (t) => this.giftStage(t));

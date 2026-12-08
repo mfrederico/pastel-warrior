@@ -397,7 +397,7 @@
     },
     "well": {
       "name": "The well",
-      "about": "The well: the stone well in the middle of the town square; E and 5 gold heal the player to full",
+      "about": "The well: the stone well in the middle of the town square; E and 5 gold heal the player to full and cure poison and desiccation",
       "groups": [
         "prop",
         "landmark"
@@ -461,7 +461,7 @@
     },
     "signpost": {
       "name": "Signpost",
-      "about": "Signpost: a post with a board pointing the way at the end of a path; in the forest one at the map's edge away from the bridge leads to the Seaside and one across the river past the bridge leads to the City; the Seaside's and the City's lead back; walking into it takes the player there",
+      "about": "Signpost: a post with a board pointing the way at the end of a path; in the forest one at the map's edge away from the bridge leads to the Seaside and one across the river past the bridge leads to the City; the Seaside's and the City's lead back; walking into it takes the player there; on the road out of the City's west gate one leads to the Desert (it turns the player back while the gate is shut), and the Desert's leads back in through that gate",
       "groups": [
         "prop",
         "area"
@@ -573,7 +573,7 @@
     },
     "fountain": {
       "name": "The fountain",
-      "about": "The fountain: a stone basin of water with a pillar and a little spilling bowl in the middle of Highcrest's square",
+      "about": "The fountain: a stone basin of water with a pillar and a little spilling bowl in the middle of Highcrest's square; E drinks from it for free, curing desiccation",
       "groups": [
         "prop",
         "landmark",
@@ -721,6 +721,36 @@
       "groups": [
         "prop",
         "landmark"
+      ]
+    },
+    "scorpion": {
+      "name": "Scorpion",
+      "about": "Scorpion: a sand-gold scorpion in the Desert's camps; up close it rears its tail over its back while a small ring shows where the sting will land, then stings: a hurt and poison that bites every second; may drop a stinger for the guard captain",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "dust-wraith": {
+      "name": "Dust wraith",
+      "about": "Dust wraith: a hooded funnel of sand drifting alone over the Desert; it spins up faster and wider while a ring of dust shows round it, then bursts in a gust that hurts and dries the player out (the most hit points drop until a drink)",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "cactus": {
+      "name": "Cactus",
+      "about": "Cactus: a green trunk with an arm or two and a pink flower on top, standing in the Desert's sand (solid)",
+      "groups": [
+        "prop",
+        "desert"
+      ]
+    },
+    "bones": {
+      "name": "Bones",
+      "about": "Bones: a bleached skull and a few ribs lying in the Desert's sand",
+      "groups": [
+        "prop",
+        "desert"
       ]
     }
   },
@@ -1082,7 +1112,7 @@
     },
     "slam": {
       "say": "its slam lands",
-      "about": "its club came down at the end of the slam's warning ring",
+      "about": "the blow at the end of its warning ring: the ogre's club, the golem's fists, a scorpion's sting, a dust wraith's gust",
       "fields": {
         "hit": {
           "about": "yes when the player was still inside the ring",
@@ -1381,6 +1411,18 @@
           "about": "how many far ends are charted now"
         }
       }
+    },
+    "poison": {
+      "say": "poison bites",
+      "about": "the poison on the player bites (every second while it lasts)",
+      "fields": {
+        "amount": {
+          "about": "how many hit points the bite takes"
+        },
+        "left": {
+          "about": "seconds of poison left"
+        }
+      }
     }
   },
   "actions": {
@@ -1633,7 +1675,7 @@
       }
     },
     "Slam": {
-      "about": "it stops and raises its club; a ring shows on the ground for warn seconds, then the club comes down (it hears slam)",
+      "about": "it stops and winds up (the ogre raises its club, a scorpion rears its tail, a dust wraith spins); a ring shows on the ground for warn seconds, ahead of it, then the blow lands (it hears slam)",
       "params": {
         "radius": {
           "kind": "number",
@@ -1838,6 +1880,41 @@
           ]
         }
       }
+    },
+    "Poison": {
+      "about": "the player is poisoned: it bites amount hit points every second for time seconds (a stronger or longer poison wins)",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 1
+        },
+        "time": {
+          "kind": "number",
+          "default": 5
+        }
+      }
+    },
+    "Desiccate": {
+      "about": "the player is dried out: the most hit points drop by amount (never under CFG.STATUS.dryFloor) until a drink cures it",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 3
+        }
+      }
+    },
+    "Cure": {
+      "about": "a drink cures the player: poison, dry (the most hit points come back) or all",
+      "params": {
+        "status": {
+          "default": "all",
+          "values": [
+            "all",
+            "poison",
+            "dry"
+          ]
+        }
+      }
     }
   },
   "state": {
@@ -1931,6 +2008,24 @@
         "key",
         "let",
         "no"
+      ]
+    },
+    "player.dry": {
+      "about": "how many of the player's most hit points desiccation has taken (0 when not dried out)",
+      "kind": "number"
+    },
+    "player.poisoned": {
+      "about": "yes while poison is biting the player",
+      "values": [
+        "yes",
+        "no"
+      ]
+    },
+    "self.way": {
+      "about": "a signpost's road: shut while the gate it lies beyond is shut (the Desert's), else open",
+      "values": [
+        "open",
+        "shut"
       ]
     }
   },

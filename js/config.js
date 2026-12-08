@@ -31,6 +31,8 @@ const CFG = {
     cavefloor: ['#d9cfe8', '#d1c6e3', '#ddd5ea'], rock: ['#a99cc2', '#9d90b8', '#b3a7ca'], crystal: ['#ffd1e0', '#bfe3ff', '#dccbf5', '#c8f2dc'], caveSky: '#3e3352', // the cave: its floor, its rock walls, the crystals in them, the dark beyond
     sand: ['#fbeccc', '#f8e5bf', '#fdf1d8'], wetSand: ['#ecd7b4', '#e8d1ab'], sea: ['#9cd4f2', '#a7daf5', '#b2e0f7'], foam: '#ffffff', swell: '#d9f2ff', // the Seaside: its sand, the wet sand by the water, the sea, the foam and the swells
     rockSea: ['#d8d0e6', '#cfc5df', '#e2dcec'], sign: '#d6a87c', signBoard: '#fff4e4', // the Seaside's rocks; a signpost's post and its board
+    dune: ['#ffe9c2', '#fde3b4', '#fff0d2'], flat: ['#f1d6b0', '#ecd0a8', '#f4dcb8'], crack: '#d9b98f', desertRock: ['#e8c9a8', '#dfbe9c', '#efd3b6'], // the Desert: its dunes, its baked flats, their cracks, its rocks
+    cactus: ['#9fd8a8', '#8fcf9f', '#aee0b4'], cactusFlower: '#ff9fc4', bone: '#fff8ec', boneShade: '#eadfce', // a cactus, the flower on its top; bones lying in the sand
     cobble: ['#e6e0ee', '#ddd6e8', '#ebe5f2'], square: ['#f6eaf2', '#efe0ec', '#f9eff5'], yard: ['#d3f0d6', '#c9ebcd'], // the City: its streets and roads, its square, the gardens between the houses
     cityWall: ['#efe6f7', '#e6dcf0', '#f3ecfa'], cityRoof: '#cdb8f2', portcullis: '#8f86a6', gateWood: '#c9a27c', fountain: '#d6cde6', // the City's walls (and towers, under their roofs), a shut gate's bars and doors, the fountain's stone
     glyph: ['#ff9fc4', '#9fdcb0', '#ffe58a'], // the three rune stones' glyphs (and the door's), in rune order 0, 1, 2
@@ -61,7 +63,8 @@ const CFG = {
   // xpY, xpH: the experience bar's top and height (under the hit point bar, as wide), xpBack, xpColor and xpText its groove, fill and "lv n" words, xpSize their size;
   // hpX, hpY, hpW, hpH: the hit point bar's top-left corner, width and height (HUD units); hpLow: the share of the most hit points
   // under which the bar turns hpLowColor; hpBack, hpColor and hpText are its groove, its fill and its "hp n / max" words
-  HUD: { touch: 1.5, xpY: 42, xpH: 13, xpSize: 11, xpBack: 'rgba(74,58,102,0.4)', xpColor: '#c9a2ff', xpText: '#ffffff', hpX: 20, hpY: 16, hpW: 164, hpH: 24, hpLow: 0.3, hpBack: 'rgba(74,58,102,0.55)', hpColor: '#ff8fb1', hpLowColor: '#e0607f', hpText: '#ffffff' },
+  HUD: { touch: 1.5, xpY: 42, xpH: 13, xpSize: 11, xpBack: 'rgba(74,58,102,0.4)', xpColor: '#c9a2ff', xpText: '#ffffff', hpX: 20, hpY: 16, hpW: 164, hpH: 24, hpLow: 0.3, hpBack: 'rgba(74,58,102,0.55)', hpColor: '#ff8fb1', hpLowColor: '#e0607f', hpText: '#ffffff',
+    statusX: 344, statusY: 34, statusR: 15, statusGap: 46, statusText: 13, poison: '#9fdc7a', poisonDark: '#5f9a4a', dry: '#f0c48a', dryDark: '#b0804a' }, // statusX, Y: the first status icon's middle (right of the minimap), statusR its size, statusGap the step to the next; poison, dry: each icon's colour and its glyph's
   // experience (js/quests.js giveXp): a kill gives its foe's xp times falloff for each one of its kind killed before, never under floor of it
   // (and never under 1); levels: the experience (from the run's start) at which level 2, 3, ... begin; a level up adds hp to the most hit
   // points plus strHp for each point of strength; banner: how long (seconds) the "Level n!" banner shows, bannerSize its letters; color: the "+n xp" line
@@ -87,6 +90,7 @@ const CFG = {
     caveMouth: '#6d5b8f', caveEdge: '#ffffff', edge: '#efe6f7', rock: '#3b3150', floor: '#cfc3e6', boss: '#ff8fb1', exit: '#fff3b0', door: '#8a6fb3',
     sand: '#f8e5bf', wetSand: '#e8d1ab', sea: '#8fcdee', pier: '#d9ac7e', seaRock: '#cfc5df', sign: '#ff9fc4', // the Seaside on the maps; sign: a signpost (a way to another place)
     street: '#e2dbec', cityWall: '#b9aed0', gateShut: '#a77b5c', fountain: '#9fd3f2', // the City on the maps: its streets and square, its walls, a shut gate, the fountain
+    dune: '#fdebc8', flat: '#ecd0a8', cactus: '#8fcf9f', desertRock: '#dcbc9a', // the Desert on the maps: its dunes, its baked flats, its cacti and its rocks
     fog: '#efe6f7', caveFog: '#3b3150', // the fog over what has not been seen yet: pastel in the forest, the rock's own dark in the cave
     player: '#ff6f9f', playerEdge: '#ffffff', frame: 'rgba(255,255,255,0.9)' },
   // the big map (Tab, js/minimap.js drawBig): pad, top, foot: the room left round the map, above it (the heading) and under it (the key); touchTop: the top on a touch screen (below the kit's corner buttons),
@@ -211,6 +215,20 @@ const CFG = {
   // pierSpan how far off the middle it may stand (a share of h); rocks and palms: how many; rockR a rock's solid size (smallest, largest);
   // border how many rows of trees frame its land; crabs: camps of crabs on the sand (count, fewest, most a camp); music its theme;
   // mapTitle the big map's heading there; name its name on the maps
+  // the Desert (js/desert.js), through Highcrest's west gate: name, music and mapTitle as the Seaside's; w, h its size, pad the ground past
+  // its edges (only seen), cell its ground blocks; it lies north of the City, its ground apart from the City's by CFG.AREAS.apart.
+  // dunes: how many, each [smallest, largest] radius (duneR) and its highest rise (duneH, only drawn: walking is flat); flats: how many
+  // patches of baked, cracked ground and their radius (flatR); border: rows of rocks framing it; cacti, bones, rocks: how many stand about
+  // (cactusR how wide a cactus is solid, rockR its rocks' sizes); camps: how many scorpion camps, each [fewest, most] scorpions (stings);
+  // wraiths: how many dust wraiths drift alone; signOut: how far out from the City's west gate its signpost stands on the road
+  DESERT: { name: 'The Desert', music: 'desert', mapTitle: 'MAP · THE DESERT', w: 2200, h: 1800, pad: 800, cell: 40, dunes: 16, duneR: [140, 300], duneH: 14,
+    flats: 7, flatR: [90, 180], border: 2, cacti: 30, cactusR: 12, bones: 16, rocks: 10, rockR: [16, 30], camps: 5, stings: [2, 3], wraiths: 5, signOut: 0.55 },
+  // the status a foe can put on the player (js/status.js): tick is how often (seconds) poison bites; dryFloor the least the most hit
+  // points can be brought down to by desiccation (a drink at the City's fountain or the well gives them back)
+  STATUS: { tick: 1, dryFloor: 10 },
+  // the Studio's jumps into the Desert (and ?at=desert, ?at=scorpion, ?at=wraith, ?at=status): how far from the foe the player stands;
+  // the status jump's poison (per tick, seconds) and desiccation
+  DESERT_JUMP: { stand: 170, poison: 1, poisonTime: 6, dry: 8 },
   SEASIDE: { leave: 2.513, w: 2000, h: 1400, pad: 900, cell: 40, grass: 0.14, shore: 0.62, shoreAmp: 70, shoreFreq: 0.004, wet: 50,
     pierW: 80, pierLen: 440, pierIn: 40, pierSpan: 0.3, rocks: 14, rockR: [16, 30], palms: 16, border: 3, crabs: [5, 2, 3], music: 'sea',
     mapTitle: 'MAP · THE SEASIDE', name: 'The Seaside' },

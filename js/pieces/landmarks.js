@@ -5,16 +5,18 @@
 // A house of Puddlebrook. The smith, the baker, the miller and the elder each stand at the door of theirs.
 define('house', {});
 
-// The stone well in the middle of the square. Its water heals: E beside it, and for price gold the player is healed to full.
+// The stone well in the middle of the square. Its water heals: E beside it, and for price gold the player is healed to full, and any
+// poison or desiccation on them is cured (js/status.js).
 // price is what a drink costs; prompt is the tag over it; drink is what it says when it heals, full when the player is not hurt
 // (nothing is taken), poor when the player has too little gold (nothing is taken).
 define('well', { price: 5, prompt: 'Drink (5 gold)', drink: 'Cool, sweet water. You feel whole again!', full: "You're not thirsty.", poor: 'The well-keeper wants 5 gold.' });
 
-// When the player uses it: not hurt, it says so; too poor, it says so; otherwise the gold goes and the player is healed to full.
+// When the player uses it: not hurt, poisoned or dried out, it says so; too poor, it says so; otherwise the gold goes and the player is healed to full.
 when('well', 'use', function (e) {
-  if (Events.know('player.hp', this) >= Events.know('player.max_hp', this)) { Events.run('Say', { text: this.full }, this); Events.run('PlaySound', { sound: 'talk' }, this); return; }
+  if (Events.know('player.hp', this) >= Events.know('player.max_hp', this) && Events.know('player.dry', this) <= 0 && Events.know('player.poisoned', this) !== 'yes') { Events.run('Say', { text: this.full }, this); Events.run('PlaySound', { sound: 'talk' }, this); return; }
   if (Events.know('player.gold', this) < this.price) { Events.run('Say', { text: this.poor }, this); Events.run('PlaySound', { sound: 'shoo' }, this); return; }
   Events.run('Pay', { amount: this.price }, this);
+  Events.run('Cure', { status: 'all' }, this);
   Events.run('Heal', { amount: Events.know('player.max_hp', this) }, this);
   Events.run('Say', { text: this.drink }, this);
   Events.run('PlaySound', { sound: 'well' }, this);
@@ -72,4 +74,20 @@ when('pier', 'escape', function (e) {
 define('city-wall', {});
 
 // The fountain in Highcrest's square: a stone basin of water, a pillar and a little bowl that spills. Its size is CFG.CITY.fountain.
-define('fountain', {});
+// Its water is free: a drink cures desiccation (the most hit points come back: js/status.js), though it does not heal.
+// radius is how near it E reaches it (its basin's size); prompt is the tag over it; drink is what it says curing desiccation, fresh when
+// the player is not dried out.
+define('fountain', { radius: 46, prompt: 'Drink', drink: 'Cool, clear water. You feel whole again!', fresh: 'Refreshing. You were not thirsty.' });
+
+// When the player drinks from it: dried out, the most hit points come back; otherwise just a sip.
+when('fountain', 'use', function (e) {
+  if (Events.know('player.dry', this) > 0) { Events.run('Cure', { status: 'dry' }, this); Events.run('Say', { text: this.drink }, this); Events.run('PlaySound', { sound: 'well' }, this); return; }
+  Events.run('Say', { text: this.fresh }, this);
+  Events.run('PlaySound', { sound: 'drink' }, this);
+});
+
+// A cactus of the Desert: a green trunk with an arm or two and a pink flower on top. Solid: it stands in the way. Its size is CFG.DESERT.cactusR.
+define('cactus', {});
+
+// Bones bleaching in the Desert's sand: a skull and a few ribs. Only to be seen.
+define('bones', {});

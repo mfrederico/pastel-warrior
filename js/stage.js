@@ -133,7 +133,7 @@ const Stage = {
     d.mesh = dm; },
   /* an area (the Seaside): its ground blocks (grass, sand, wet sand a little lower, the sea sunk below as the river is), the pier's planks
      on posts, the rocks; then the waves' blocks, moved by waves() while the player is there */
-  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
+  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5));
       if (k === K.sea) cells.push([x, -W.depth, y, c, W.depth - W.waterDrop, c, this.pick(P.sea, h)]);
       else cells.push([x, -W.depth, y, c, W.depth - (k === K.wet ? 2 : 0), c, this.pick(k === K.grass ? P.grass : k === K.wet ? P.wetSand : P.sand, h)]); }
@@ -149,6 +149,24 @@ const Stage = {
     const V = CFG.WAVES, v0 = a.gy0 - a.cy, n = Math.ceil((a.gy1 - a.gy0) / V.foam), foam = [], swell = [];
     for (let i = 0; i < n; i++) { foam.push([0, 0, 0, 1, 1, 1, P.foam]); for (let r = 0; r < V.rows; r++) swell.push([0, 0, 0, 1, 1, 1, P.swell]); }
     this.wave = { a, v0, n, foam: this.many(g, foam), swell: this.many(g, swell) }; this.waves(0); },
+  /* the Desert (js/desert.js): its ground blocks (sand, dunes raised by their rise, baked flats a little lower with darker cracks), past its
+     edges one slab; the rocks framing it, the cacti (a trunk, an arm or two, a pink flower on top) and the bones (a skull and a few ribs) */
+  buildDesert(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, D = CFG.DESERT, K = Wd.DESK, c = a.cell, cells = [], cracks = [];
+    for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
+      if (x < a.x0 - c * 3 || x > a.x1 + c * 3 || y < a.y0 - c * 3 || y > a.y1 + c * 3) continue; /* past its edges: the slab below */
+      const top = k === K.flat ? -2 : a.rise[j * a.n + i]; cells.push([x, -W.depth, y, c, W.depth + top, c, this.pick(k === K.dune ? P.dune : k === K.flat ? P.flat : P.sand, h)]);
+      if (k === K.flat && h % 3 === 0) cracks.push([x + (h % 5 - 2) * 4, -2, y, (h % 2 ? c * 0.8 : 3), 1, (h % 2 ? 3 : c * 0.8), P.crack]); }
+    this.many(g, cells); this.many(g, cracks); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.sand[1], (a.gx0 + a.gx1) / 2, -W.depth - 1, (a.gy0 + a.gy1) / 2);
+    const rocks = []; for (const r of a.rocks) rocks.push([r.x, 0, r.y, r.r * 2, r.r * 1.2, r.r * 1.8, this.pick(P.desertRock, r.look * 7)], [r.x - r.r * 0.2, r.r * 1.2, r.y + r.r * 0.1, r.r * 1.2, r.r * 0.7, r.r, this.pick(P.desertRock, r.look * 11 + 1)]);
+    this.many(g, rocks);
+    const cac = [], R = D.cactusR; for (const q of a.cacti) { const hh = R * 5 * q.h, col = this.pick(P.cactus, q.look * 9);
+      cac.push([q.x, 0, q.y, R * 1.6, hh, R * 1.6, col], [q.x, hh, q.y, R, R * 0.6, R, P.cactusFlower]);
+      for (let k = 0; k < q.arms; k++) { const sd = k ? -1 : 1, ay = hh * (0.35 + k * 0.15); cac.push([q.x + sd * R * 1.4, ay, q.y, R * 1.4, R * 0.9, R * 0.9, col], [q.x + sd * R * 1.9, ay, q.y, R * 0.9, R * 2.2, R * 0.9, col]); } }
+    this.many(g, cac);
+    const bones = []; for (const b of a.bones) { const cx = Math.cos(b.a), sy = Math.sin(b.a);
+      bones.push([b.x, 0, b.y, 12, 10, 12, P.bone], [b.x + cx * 7, 3, b.y + sy * 7, 4, 3, 4, P.boneShade]); /* a skull, its jaw */
+      for (let k = 1; k <= 3; k++) bones.push([b.x - cx * (10 + k * 7), 0, b.y - sy * (10 + k * 7), cx * cx > 0.5 ? 3 : 18, 3, cx * cx > 0.5 ? 18 : 3, P.bone]); } /* three ribs behind it */
+    this.many(g, bones); },
   /* an area's far-end cairn (js/areas.js addFar): a heap of pale stones, smaller up to the top, a pole out of it and a little flag in its piece's colour */
   cairn(g, o) { const P = CFG.PAL, r = CFG.AREAS.cairnR, st = [];
     for (let k = 0; k < 4; k++) { const w = r * 2 * (1 - k * 0.2); st.push([o.x + (k % 2 ? 2 : -2), k * r * 0.5, o.y + (k % 2 ? -1 : 1), w, r * 0.55, w * 0.9, this.pick(P.rockSea, k * 5 + 1)]); }
@@ -194,10 +212,10 @@ const Stage = {
       for (let r = 0; r < V.rows; r++) { const ph = (t * V.speed / V.span + r / V.rows + i * 0.013) % 1, rise = Math.sin(ph * Math.PI), u = su + V.span * (1 - ph);
         o.position.set(World.xAt(a, u), -W.waterDrop + rise * V.height * 0.5, a.cy + v); o.scale.set(10 + rise * 10, Math.max(0.01, rise * V.height), V.foam * 0.95); o.updateMatrix(); w.swell.setMatrixAt(i * V.rows + r, o.matrix); } }
     w.foam.instanceMatrix.needsUpdate = true; w.swell.instanceMatrix.needsUpdate = true; },
-  /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, the City's lilac roofs, or grass green back to the forest) */
+  /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, the City's lilac roofs, the Desert's sand, or grass green back to the forest) */
   signpost(parent, o) { const P = CFG.PAL, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; parent.add(m);
     this.box(m, 7, 56, 7, P.sign, 0, 0, 0); this.box(m, 40, 16, 4, P.signBoard, 14, 36, 0); this.box(m, 10, 10, 4, P.signBoard, 38, 39, 0);
-    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : P.sea[0], 14, 42, 0); return m; },
+    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : o.to === 'desert' ? P.dune[1] : P.sea[0], 14, 42, 0); return m; },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
     this.box(o, r * 1.8, r * 1.1, r * 1.6, col, 0, 0, 0); this.box(o, r * 1.2, r * 0.7, r * 1.2, col, r * 0.2, r * 1.1, -r * 0.1);
     for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
@@ -233,6 +251,17 @@ const Stage = {
       for (const z of [-1, 1]) { this.box(body, 2, r * 0.5, 2, c, r * 0.5, r * 1.0, z * r * 0.3); this.box(body, 3, 3, 3, '#4a3a5a', r * 0.5, r * 1.5, z * r * 0.3); /* eyes on stalks */
         for (let k = 0; k < 3; k++) this.box(body, 3, r * 0.35, 3, c, (k - 1) * r * 0.4, 0, z * r * 1.15); } /* three legs a side */
       claw('clawL', -1); claw('clawR', 1); g.userData.claws = parts; }
+    else if (f.key === 'scorpion') { /* a low, segmented body, two claws in front, six legs, and a tail of segments rising behind it to a stinger, on a pivot so it can rear up over its back */
+      const cl = o.claw || c, tl = new this.T.Group(); this.box(body, r * 1.6, r * 0.6, r * 1.2, c, 0, r * 0.25, 0); this.box(body, r * 0.8, r * 0.5, r * 1.0, c, r * 0.9, r * 0.25, 0);
+      this.box(body, 3, 3, 3, '#4a3a5a', r * 1.3, r * 0.75, -r * 0.2); this.box(body, 3, 3, 3, '#4a3a5a', r * 1.3, r * 0.75, r * 0.2);
+      for (const z of [-1, 1]) { this.box(body, r * 0.9, r * 0.35, r * 0.35, cl, r * 1.5, r * 0.3, z * r * 0.55); this.box(body, r * 0.5, r * 0.35, r * 0.55, cl, r * 2.0, r * 0.35, z * r * 0.55);
+        for (let k = 0; k < 3; k++) this.box(body, 3, r * 0.3, 3, c, (k - 1) * r * 0.5, 0, z * r * 0.8); }
+      tl.position.set(-r * 0.8, r * 0.5, 0); body.add(tl); for (let k = 0; k < 4; k++) this.box(tl, r * 0.45, r * 0.45, r * 0.45, o.tail || c, -k * r * 0.25, k * r * 0.4, 0);
+      this.box(tl, r * 0.35, r * 0.5, r * 0.35, o.tip || '#b46aa8', r * 0.05, r * 1.7, 0); g.userData.tail = tl; }
+    else if (f.key === 'dust-wraith') { /* a funnel of dust widening upward, a hood on top with two eyes; the funnel spins */
+      const sw = new this.T.Group(); body.add(sw); for (let k = 0; k < 5; k++) { const w = r * (0.5 + k * 0.32); const m = this.box(sw, w, r * 0.42, w, k % 2 ? (o.dust || c) : c, 0, k * r * 0.42, 0); m.rotation.y = k * 0.5; }
+      this.box(body, r * 1.4, r * 1.1, r * 1.4, o.hood || c, 0, r * 2.1, 0); this.box(body, 2, 4, 4, o.eye || '#7a5f9a', r * 0.71, r * 2.5, -r * 0.25); this.box(body, 2, 4, 4, o.eye || '#7a5f9a', r * 0.71, r * 2.5, r * 0.25);
+      g.userData.swirl = sw; }
     else if (f.key === 'crystal-shard') { const m = this.box(body, r * 1.3, r * 2.2, r * 1.3, c, 0, r * 1.5, 0, this.glowMat(c, 0.35)); m.rotation.y = Math.PI / 4; }
     else { this.box(body, r * 2, r * 1.5, r * 2, c, 0, 0, 0); this.box(body, r * 1.3, r * 0.5, r * 1.3, o.shine || '#d8f8e2', -r * 0.1, r * 1.5, 0); /* a wobbling cube with a shine on top */
       this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, -r * 0.4); this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, r * 0.4); }
@@ -318,6 +347,10 @@ const Stage = {
       if (f.key === 'crab') { const C = g.userData.claws, up = o.crouchT > 0 ? 1.1 : o.lungeT > 0 ? 0.15 : 0.15 + Math.sin(Game.time * 5 + o.spin * 3) * 0.12; C.clawL.rotation.z = up; C.clawR.rotation.z = up; /* claws raised high: about to pinch */
         B.rotation.x = o.moving ? Math.sin(o.walk * 5) * 0.1 : 0; B.scale.set(fl, (o.crouchT > 0 ? 1.15 : 1) * fl, fl); continue; }
       if (f.key === 'crystal-shard') { B.rotation.y = Game.time * 6; B.scale.setScalar(fl); continue; } /* spinning as it circles */
+      if (f.key === 'scorpion') { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : o.slamAfter > 0 ? 1 : 0; g.userData.tail.rotation.z = -1.1 * k; /* the tail rears up and over its back: about to sting */
+        B.rotation.x = o.moving ? Math.sin(o.walk * 6) * 0.08 : 0; B.scale.setScalar(fl); continue; }
+      if (f.key === 'dust-wraith') { const wind = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; g.userData.swirl.rotation.y += 0.08 + wind * 0.6; /* the funnel spins, faster and wider as it winds up its gust */
+        B.scale.set(fl * (1 + wind * 0.35), fl, fl * (1 + wind * 0.35)); continue; }
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
         /* the ogre's slam: the club rises over its head while the ring shows, then is down in front of it for a moment */

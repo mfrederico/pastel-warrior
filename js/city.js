@@ -138,7 +138,9 @@ Object.assign(World, {
      let in, through the gate to the square and about it for cityStay seconds, then back out */
   botInCity(dt, a) { const p = this.player, B = CFG.BOT, C = CFG.CITY, g = a.gates[0]; this.botCityDone = true; this.botCityT += dt;
     if (this.guards.some(t => t.obj.thrustT > 0)) { p.useOn = null; p.target = { x: p.x, y: Math.max(p.y, g.y) + C.mouth * 2 }; return; } /* a spear lowered: back off down the road */
-    const pass = this.mayPass(g); if (this.botCityT > B.cityStay || (!pass && this.botTalks >= B.cityTalks && !p.useOn)) { p.useOn = null; p.target = this.cityExit(a); return; }
+    const pass = this.mayPass(g), desert = this.areas.find(x => x.kind === 'desert'); /* its stay up, once a run with the west gate open: out through it to the Desert (js/desert.js) */
+    if (this.botCityT > B.cityStay && desert && !this.botDesertDone && desert.from.gate.open && pass) { p.useOn = null; p.target = this.cityWest(a, desert); return; }
+    if (this.botCityT > B.cityStay || (!pass && this.botTalks >= B.cityTalks && !p.useOn)) { p.useOn = null; p.target = this.cityExit(a); return; }
     if (!pass) { if (p.useOn) return; const gd = this.nearest(this.guards, p, Infinity); if (!gd) return;
       if (this.t < this.botTalkAt) { p.target = { x: gd.obj.x, y: gd.obj.y + C.mouth }; return; } /* its patience: wait a little down the road */
       this.botTalks++; this.botTalkAt = this.t + gd.obj.talk_wait + B.begPad; p.target = { x: gd.obj.x, y: gd.obj.y }; p.useOn = gd; return; }

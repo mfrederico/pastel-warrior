@@ -74,6 +74,13 @@ const Render = {
   bagRect() { const k = this.hudK(); return { x: 20 * k, y: 118 * k, w: 120 * k, h: 40 * k }; },
   /* the QUESTS button, under the BAG button: opens the quest log by mouse or touch (Q on the keyboard) */
   questsRect() { const k = this.hudK(); return { x: 20 * k, y: 164 * k, w: 120 * k, h: 40 * k }; },
+  /* the player's statuses as round icons in a row: poison a green drop with the seconds left, desiccation a sand-coloured cracked sun
+     with the hit points it has taken off the most */
+  statusIcons(k) { const H = CFG.HUD; World.statusList().forEach((s, i) => { const x = (H.statusX + i * H.statusGap) * k, y = H.statusY * k, r = H.statusR * k, poison = s.kind === 'poison', dark = poison ? H.poisonDark : H.dryDark;
+      Draw.circle(x, y, r, poison ? H.poison : H.dry, '#ffffff', 2 * k);
+      if (poison) { Draw.circle(x, y + r * 0.2, r * 0.38, dark); Draw.ctx.fillStyle = dark; Draw.ctx.beginPath(); Draw.ctx.moveTo(x, y - r * 0.6); Draw.ctx.lineTo(x - r * 0.34, y + r * 0.1); Draw.ctx.lineTo(x + r * 0.34, y + r * 0.1); Draw.ctx.fill(); }
+      else { Draw.circle(x, y, r * 0.36, dark); Draw.ctx.strokeStyle = dark; Draw.ctx.lineWidth = 2 * k; for (let q = 0; q < 6; q++) { const a = q * Math.PI / 3; Draw.ctx.beginPath(); Draw.ctx.moveTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5); Draw.ctx.lineTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78); Draw.ctx.stroke(); } }
+      Draw.text(s.text, x, y + r + H.statusText * k, H.statusText * k, dark, 'center', 'bold'); }); },
   hud(c) { const k = this.hudK(), p = World.player;
     if (p) { const H = CFG.HUD, share = U.clamp(p.hp / p.max_hp, 0, 1); /* the hit point bar: a groove, its fill (darker when low) and "hp n / max" on it */
       Draw.roundRect(H.hpX * k, H.hpY * k, H.hpW * k, H.hpH * k, H.hpH / 2 * k, H.hpBack);
@@ -91,6 +98,7 @@ const Render = {
       const b = this.bagRect(), n = p.bag.filter(Boolean).length; Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'BAG ' + n + '/' + p.bag.length, n >= p.bag.length ? '#ffc6d6' : 'rgba(255,255,255,0.85)', '#6b5a86', Math.round(16 * k)); const qr = this.questsRect(), ready = World.questList().some(q => q.have >= q.need);
       Draw.button(qr.x + qr.w / 2, qr.y + qr.h / 2, qr.w, qr.h, 'QUESTS', ready ? '#d4f3df' : 'rgba(255,255,255,0.85)', '#6b5a86', Math.round(16 * k)); Controls.hud = [b, qr]; /* green while a quest can be handed in */
       Minimap.draw(c, k); /* the round map beside the HUD (js/minimap.js) */
+      this.statusIcons(k); /* poison and desiccation, right of the minimap (js/status.js) */
       /* the quests under way, top right: what each wants and how many the bag holds */
       World.questList().forEach((q, i) => { const y = (Input.touch ? CFG.QUEST.touchY : 0) + (34 + i * 24) * k; /* on a phone, below the kit's fullscreen and pause buttons */ Draw.text(q.title + '  ' + q.have + '/' + q.need, Game.W - 20 * k, y, 16 * k, q.have >= q.need ? CFG.QUEST.ready : '#7d6b99', 'right'); }); }
     this.fishHud(c, k); /* fishing's meter, or its reel and tension bars */
