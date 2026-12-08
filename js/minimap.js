@@ -1,6 +1,6 @@
 // The minimap: a flat, round map in the HUD beside the hit point bar, gold and BAG button. In the forest it shows the ground around the
 // player (grass, the river and bridge, the town square and its houses, the paths, the trees as dots, the cave mouth); in the cave it
-// shows the cave's chambers, passages, the way out and the boss door. It turns with the camera, so up on the map is up on the screen.
+// shows the cave's chambers, passages, the way out and the boss door; in an area (the Seaside) its grass, sand, sea, pier, rocks and signpost. It turns with the camera, so up on the map is up on the screen.
 // The big map (Tab) paints the same layers larger, the whole area at once (paint, bounds). Drawing only, no rules: it reads the generated world (World.cells, World.trees, World.rooms...) and CFG.MAP.
 const Minimap = {
   fogs: {}, // the forest's and the cave's fog picture (one pixel a cell, fog where unseen), redrawn when its grid's rev changes
@@ -21,16 +21,16 @@ const Minimap = {
   /* the turn that puts the world's screen-up direction (Stage.dir) up on the map */
   turn() { const yaw = CFG.STAGE.cam.yaw * Math.PI / 180; return -Math.PI / 2 - Math.atan2(-Math.cos(yaw), -Math.sin(yaw)); },
   draw(c, k) { const p = World.player; if (!p || !World.cells) return; const M = CFG.MAP, o = this.rect(k), cave = World.inCave();
-    c.save(); c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fillStyle = cave ? M.rock : M.edge; c.fill(); c.clip();
+    c.save(); c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fillStyle = cave ? M.rock : World.inArea() ? M.sea : M.edge; c.fill(); c.clip();
     this.paint(c, o.x, o.y, o.r * 2 / M.span, p.x, p.y, 1); c.restore();
     c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.lineWidth = M.border * k; c.strokeStyle = M.frame; c.stroke(); },
-  /* the area the player is in (the forest or the cave), turned like the screen, with the world point (fx, fy) at the canvas point (cx, cy),
+  /* the place the player is in (the forest, the cave or an area), turned like the screen, with the world point (fx, fy) at the canvas point (cx, cy),
      s canvas units per world unit: its layers, its fog and the player's dot (dot: how much bigger than the minimap's). The caller clips */
-  paint(c, cx, cy, s, fx, fy, dot) { const p = World.player, M = CFG.MAP, cave = World.inCave();
-    if (!cave && this.baseKey !== World.seed + ':' + World.n) this.build();
+  paint(c, cx, cy, s, fx, fy, dot) { const p = World.player, M = CFG.MAP, cave = World.inCave(), area = World.area(), where = World.placeOf(p.x, p.y);
+    if (!cave && !area && this.baseKey !== World.seed + ':' + World.n) this.build();
     c.save(); c.translate(cx, cy); c.rotate(this.turn()); c.scale(s, s); c.translate(-fx, -fy);
-    if (cave) this.drawCave(c, s); else this.drawForest(c, s);
-    if (World.fog) this.drawFog(c, cave ? 'cave' : 'forest', cave ? M.caveFog : M.fog);
+    if (cave) this.drawCave(c, s); else if (area) this.drawArea(c, s, area); else this.drawForest(c, s);
+    if (World.fog && World.fog[where]) this.drawFog(c, where, cave ? M.caveFog : M.fog);
     /* the player: a dot with a tick the way they face */
     const d = M.dot * dot / s; c.strokeStyle = M.player; c.lineWidth = M.tick * dot / s; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y);
     c.lineTo(p.x + Math.cos(p.face) * d * M.tickLen, p.y + Math.sin(p.face) * d * M.tickLen); c.stroke();
@@ -38,8 +38,8 @@ const Minimap = {
     c.restore(); },
   /* a world point where paint(c, cx, cy, s, fx, fy) put it on the canvas (for the big map's labels, drawn upright) */
   at(x, y, cx, cy, s, fx, fy) { const a = this.turn(), dx = (x - fx) * s, dy = (y - fy) * s; return { x: cx + dx * Math.cos(a) - dy * Math.sin(a), y: cy + dx * Math.sin(a) + dy * Math.cos(a) }; },
-  /* the area's extent in world units ({ x0, y0, x1, y1 }): the whole forest, or the cave's chambers and their walls */
-  bounds() { if (!World.inCave()) { const h = CFG.WORLD.size / 2; return { x0: -h, y0: -h, x1: h, y1: h }; } const g = World.fog.cave; return { x0: g.x0, y0: g.y0, x1: g.x0 + g.w * CFG.FOG.cell, y1: g.y0 + g.h * CFG.FOG.cell }; },
+  /* the place's extent in world units ({ x0, y0, x1, y1 }): the whole forest, the cave's chambers and their walls, or an area's ground */
+  bounds() { const a = World.area(); if (a) return { x0: a.x0, y0: a.y0, x1: a.x1, y1: a.y1 }; if (!World.inCave()) { const h = CFG.WORLD.size / 2; return { x0: -h, y0: -h, x1: h, y1: h }; } const g = World.fog.cave; return { x0: g.x0, y0: g.y0, x1: g.x0 + g.w * CFG.FOG.cell, y1: g.y0 + g.h * CFG.FOG.cell }; },
 
   /* the big map: the whole area the player is in, as large as the screen allows, with its places marked where they have been seen:
      in the forest Puddlebrook, the bridge, the cave mouth and each quest giver (a "!" with a quest to give, a "?" ready to hand in,
@@ -56,6 +56,8 @@ const Minimap = {
     const pin = (x, y, fill, mark) => { const q = pt(x, y), top = q.y - B.stem; Draw.ctx.strokeStyle = '#ffffff'; Draw.ctx.lineWidth = 2; Draw.ctx.beginPath(); Draw.ctx.moveTo(q.x, q.y); Draw.ctx.lineTo(q.x, top); Draw.ctx.stroke();
       Draw.circle(q.x, top, B.pin, fill, '#ffffff', 2); if (mark) Draw.text(mark, q.x, top + B.pin * 0.45, B.pin * 1.3, '#ffffff', 'center'); };
     if (cave) { const e = World.exit, r = World.rooms[World.rooms.length - 1]; if (e) label('Way out', e.x, e.y, B.caveLabel, B.pin * 1.5); if (r) label('The boss', r.x, r.y, M.boss); return; }
+    const ar = World.area(); if (ar) { label('To the forest', ar.way.x, ar.way.y, B.place, B.pin * 1.5); if (ar.pier) label('Pier', ar.pier.x, ar.pier.y, B.town, B.pin * 1.5); return; } /* an area: its way back and its pier */
+    for (const a of World.areas) if (a.from) label(a.name, a.from.x, a.from.y, B.place, B.pin * 1.5); /* the signposts to the areas, at the map's edge */
     label('Puddlebrook', 0, 0, B.town, -(CFG.WORLD.townR * s + B.label)); /* under the town: the givers' flags stand above it */
     if (World.bridge) label('Bridge', World.bridge.x, World.bridge.y, B.place, B.pin * 1.5);
     if (World.cave) label('Cave', World.cave.x, World.cave.y, B.place, CFG.WORLD.caveR * s + B.pin);
@@ -68,11 +70,27 @@ const Minimap = {
     if (f.rev !== g.rev) { const x = f.cv.getContext('2d'); x.clearRect(0, 0, g.w, g.h); x.fillStyle = col;
       for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) if (!g.cells[j * g.w + i]) x.fillRect(i, j, 1, 1); f.rev = g.rev; }
     const k = CFG.FOG.cell; c.imageSmoothingEnabled = true; c.drawImage(f.cv, g.x0, g.y0, g.w * k, g.h * k); },
-  /* the forest: the picture of the ground, the well, the cave mouth as a dark arch */
+  /* the forest: the picture of the ground, the well, the cave mouth as a dark arch, the signposts to the areas */
   drawForest(c, s) { const W = CFG.WORLD, M = CFG.MAP, h = W.size / 2;
     c.imageSmoothingEnabled = false; c.drawImage(this.base, -h, -h, W.size, W.size); c.imageSmoothingEnabled = true;
     c.fillStyle = M.well; c.beginPath(); c.arc(World.well.x, World.well.y, W.wellR * M.wellDot, 0, TAU); c.fill();
-    const v = World.cave; c.beginPath(); c.arc(v.x, v.y, W.caveR, 0, TAU); c.fillStyle = M.caveMouth; c.fill(); c.lineWidth = M.ring / s; c.strokeStyle = M.caveEdge; c.stroke(); },
+    const v = World.cave; c.beginPath(); c.arc(v.x, v.y, W.caveR, 0, TAU); c.fillStyle = M.caveMouth; c.fill(); c.lineWidth = M.ring / s; c.strokeStyle = M.caveEdge; c.stroke();
+    for (const a of World.areas) if (a.from) this.drawSign(c, s, a.from); }, /* the signposts to the areas */
+
+  /* an area (the Seaside): its ground drawn once per world into a small picture (grass, sand, wet sand, sea), then its pier, rocks and signpost */
+  drawArea(c, s, a) { const M = CFG.MAP, K = World.SEA, key = World.seed + ':' + a.key;
+    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
+      cv.width = a.n * px; cv.height = a.m * px; for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { g.fillStyle = col[a.cells[j * a.n + i]]; g.fillRect(i * px, j * px, px, px); }
+      a.pic = cv; a.picKey = key; }
+    const k = CFG.MAP.px / a.cell; /* only the area itself (its ground past the edges is only there to be seen in 3D) */
+    c.save(); c.beginPath(); c.rect(a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0); c.clip();
+    c.imageSmoothingEnabled = false; c.drawImage(a.pic, (a.x0 - a.gx0) * k, (a.y0 - a.gy0) * k, (a.x1 - a.x0) * k, (a.y1 - a.y0) * k, a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0); c.imageSmoothingEnabled = true;
+    const q = a.pier; c.fillStyle = M.pier; c.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0);
+    c.fillStyle = M.tree; for (const t of World.trees) if (World.areaAt(t.x, t.y) === a) { const r = CFG.WORLD.treeR * t.s * M.treeDot; c.fillRect(t.x - r, t.y - r, r * 2, r * 2); }
+    c.fillStyle = M.seaRock; for (const r of a.rocks) { c.beginPath(); c.arc(r.x, r.y, r.r, 0, TAU); c.fill(); }
+    this.drawSign(c, s, a.way); c.restore(); },
+  /* a signpost: a pink dot ringed in white */
+  drawSign(c, s, o) { const M = CFG.MAP; c.beginPath(); c.arc(o.x, o.y, (o.radius || CFG.AREAS.way) * M.wellDot, 0, TAU); c.fillStyle = M.sign; c.fill(); c.lineWidth = M.ring / s; c.strokeStyle = M.caveEdge; c.stroke(); },
 
   /* the cave: the chambers as discs joined by passages, the shaft of daylight (the way out), the boss door shut or open */
   drawCave(c, s) { const M = CFG.MAP, C = CFG.CAVE;

@@ -451,6 +451,30 @@
       "groups": [
         "ui"
       ]
+    },
+    "crab": {
+      "name": "Crab",
+      "about": "Crab: a coral crab on the Seaside's sand, a mild foe; it sidles at the player in a zigzag, raises both claws (a line shows where it will go), then darts in for a pinch; drops a coin now and then",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "signpost": {
+      "name": "Signpost",
+      "about": "Signpost: a post with a board pointing the way at the end of a path; the forest's, at the map's edge away from the bridge, leads to the Seaside, and the Seaside's leads back; walking into it takes the player there",
+      "groups": [
+        "prop",
+        "area"
+      ]
+    },
+    "pier": {
+      "name": "The pier",
+      "about": "The pier: the Seaside's wooden pier, running from the sand out over the water",
+      "groups": [
+        "prop",
+        "landmark",
+        "area"
+      ]
     }
   },
   "events": {
@@ -1308,6 +1332,10 @@
           "default": "strength"
         }
       }
+    },
+    "TakeWay": {
+      "about": "the player goes where the signpost points: into its area (the Seaside), or back to the forest",
+      "params": {}
     }
   },
   "state": {

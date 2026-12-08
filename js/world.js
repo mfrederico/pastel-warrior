@@ -23,7 +23,7 @@ const World = {
       const o = { x: Math.cos(h.a) * r, y: Math.sin(h.a) * r, face: h.a + Math.PI, home: h.a + Math.PI, walk: 0, moving: false }; this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); });
     for (let i = 0; i < W.folk; i++) { const a = Rng.rand(0, TAU), f = { x: Math.cos(a) * W.folkRoam * 0.5, y: Math.sin(a) * W.folkRoam * 0.5, face: a, walk: 0, moving: false, goal: null, wait: Rng.rand(0, W.folkWait), look: i % CFG.PAL.folk.length };
       this.folk.push(f); this.emit('spawn', 'passerby', {}, f); }
-    this.genLoot(); this.genCamps(); this.genLair(); this.genCaveArea(keep); this.genFog(keep); /* fog of war (js/fog.js) */ this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
+    this.genLoot(); this.genCamps(); this.genLair(); this.genCaveArea(keep); this.genAreas(); /* the Seaside (js/areas.js) */ this.genFog(keep); /* fog of war (js/fog.js) */ this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
     if (typeof Stage !== 'undefined' && Stage.ok) Stage.build(this);
   },
   emit(ev, key, facts, obj) { if (typeof Events !== 'undefined') Events.emit(ev, key, facts, obj); },
@@ -35,10 +35,10 @@ const World = {
   riverX(y) { return this.river.x + Math.sin(y * CFG.WORLD.riverFreq + this.river.ph) * this.river.amp; },
   inRiver(x, y, pad) { return Math.abs(x - this.riverX(y)) < CFG.WORLD.riverW / 2 + (pad || 0); },
   onBridge(x, y) { const b = this.bridge; return Math.abs(y - b.y) < b.w / 2 && Math.abs(x - b.x) < b.len / 2; },
-  wet(x, y) { return this.inRiver(x, y) && !this.onBridge(x, y); },
+  wet(x, y) { const a = this.areaAt(x, y); if (a) return this.seaAt(a, x, y); /* in an area (js/areas.js): its sea */ return this.inRiver(x, y) && !this.onBridge(x, y); },
   /* the sealed bridge (CFG.SEAL): shut while its guard lives; beyond it is the bridge's far part (from the gate on) and the far side of the river */
   sealed() { return !this.slain.includes(CFG.SEAL.guard); },
-  pastGate(x, y) { const b = this.bridge; return this.onBridge(x, y) ? (x - b.x) * this.river.side > b.len / 2 * CFG.SEAL.gate : Math.sign(x - this.riverX(y)) === this.river.side; },
+  pastGate(x, y) { const b = this.bridge; if (!this.inForest(x, y)) return false; /* the cave and the areas are off the river's map */ return this.onBridge(x, y) ? (x - b.x) * this.river.side > b.len / 2 * CFG.SEAL.gate : Math.sign(x - this.riverX(y)) === this.river.side; },
   /* may o step to (x, y)? Not into water, nor (while sealed) from this side of the gate past it; a wader goes anywhere. The player
      stopped at the gate makes the guard hear `guard` (at most every sayEvery seconds) */
   barred(o, x, y) { if (o.wades) return false; if (this.wet(x, y)) return true; if (!this.sealed() || this.pastGate(o.x, o.y) || !this.pastGate(x, y)) return false;
@@ -54,14 +54,16 @@ const World = {
 
   /* the cave mouth: out in the forest, not in the river, at a random bearing from town */
   genCave() { const W = CFG.WORLD; let x = 0, y = 0;
-    for (let i = 0; i < W.tries; i++) { const a = Rng.rand(0, TAU); x = Math.cos(a) * W.caveDist; y = Math.sin(a) * W.caveDist; if (!this.inRiver(x, y, W.caveClear)) break; }
+    const sp = this.seaPath(); /* not on the path to the Seaside either (js/areas.js) */
+    for (let i = 0; i < W.tries; i++) { const a = Rng.rand(0, TAU); x = Math.cos(a) * W.caveDist; y = Math.sin(a) * W.caveDist; if (!this.inRiver(x, y, W.caveClear) && this.segDist(x, y, sp) > W.caveClear + W.pathW) break; }
     this.cave = { x, y, face: Math.atan2(-y, -x) }; this.solid(x, y, W.caveR, 'cave'); },
 
-  /* the dirt paths: town to the bridge and on past it, and town to the cave (crossing the bridge when the cave is over the river) */
+  /* the dirt paths: town to the bridge and on past it, town to the cave (crossing the bridge when the cave is over the river), and town to the Seaside */
   genPaths() { const W = CFG.WORLD, b = this.bridge, s = this.river.side, far = b.x + s * (b.len / 2 + W.townR);
     this.paths = [[0, 0, b.x - s * b.len / 2, b.y], [b.x - s * b.len / 2, b.y, b.x + s * b.len / 2, b.y], [b.x + s * b.len / 2, b.y, far, b.y + Rng.rand(-W.townR, W.townR)]];
     const across = Math.sign(this.cave.x - this.riverX(this.cave.y)) === s;
-    this.paths.push(across ? [b.x + s * b.len / 2, b.y, this.cave.x, this.cave.y] : [0, 0, this.cave.x, this.cave.y]); },
+    this.paths.push(across ? [b.x + s * b.len / 2, b.y, this.cave.x, this.cave.y] : [0, 0, this.cave.x, this.cave.y]);
+    const sp = this.seaPath(); this.paths.push([0, 0, sp[0], sp[1]], sp); /* and out of town the other way, to the Seaside's signpost at the map's edge */ },
   nearPath(x, y, pad) { const r = CFG.WORLD.pathW / 2 + (pad || 0); for (const p of this.paths) if (this.segDist(x, y, p) < r) return true; return false; },
   segDist(x, y, p) { const [ax, ay, bx, by] = p, dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? U.clamp(((x - ax) * dx + (y - ay) * dy) / l, 0, 1) : 0; return Math.hypot(x - ax - dx * t, y - ay - dy * t); }, /* a path is [x1, y1, x2, y2] */
 
@@ -82,9 +84,9 @@ const World = {
     for (let g = 0; g < W.groves; g++) { const cx = Rng.rand(-h, h), cy = Rng.rand(-h, h);
       for (let k = 0; k < W.grovePer; k++) { const a = Rng.rand(0, TAU), r = Rng.rand(0, W.groveR), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; if (this.free(x, y, W.treeGap)) this.addTree(x, y); } }
     for (let k = 0; k < W.scatter; k++) { const x = Rng.rand(-h, h), y = Rng.rand(-h, h); if (this.free(x, y, W.treeGap)) this.addTree(x, y); }
-    /* rows of trees along the map's edge frame the world and keep the player in it */
-    for (let row = 0; row < W.border; row++) { const e = h - row * W.treeGap; for (let d = -e; d <= e; d += W.treeGap) for (const [x, y] of [[d, -e], [d, e], [-e, d], [e, d]]) {
-      const jx = x + Rng.rand(-W.cell, W.cell) * 0.5, jy = y + Rng.rand(-W.cell, W.cell) * 0.5; if (!this.inRiver(jx, jy, W.cell) && !this.near(jx, jy, W.treeGap * 0.5)) this.addTree(jx, jy); } } },
+    /* rows of trees along the map's edge frame the world and keep the player in it, but for the path to the Seaside */
+    const sp = this.seaPath(); for (let row = 0; row < W.border; row++) { const e = h - row * W.treeGap; for (let d = -e; d <= e; d += W.treeGap) for (const [x, y] of [[d, -e], [d, e], [-e, d], [e, d]]) {
+      const jx = x + Rng.rand(-W.cell, W.cell) * 0.5, jy = y + Rng.rand(-W.cell, W.cell) * 0.5; if (!this.inRiver(jx, jy, W.cell) && this.segDist(jx, jy, sp) > W.pathW && !this.near(jx, jy, W.treeGap * 0.5)) this.addTree(jx, jy); } } },
   genBushes() { const W = CFG.WORLD, h = W.size / 2 - W.cell * W.border;
     for (let k = 0; k < W.bushes; k++) for (let t = 0; t < W.tries; t++) { const x = Rng.rand(-h, h), y = Rng.rand(-h, h) * (t < W.tries / 2 ? 0.5 : 1);
       if (!this.free(x, y, W.bushGap, W.bushNearTown) || this.bushes.some(b => U.dist2(b.x, b.y, x, y) < W.bushGap * W.bushGap)) continue;
@@ -100,6 +102,7 @@ const World = {
   move(o, dx, dy, r) { const h = CFG.WORLD.size / 2 - r; /* a wader (the Bridge Ogre: its piece's wades) walks in the river too */
     if (!this.barred(o, o.x + dx, o.y)) o.x += dx; if (!this.barred(o, o.x, o.y + dy)) o.y += dy; /* water, and the sealed bridge's gate */
     this.eachNear(o.x, o.y, s => { const ddx = o.x - s.x, ddy = o.y - s.y, d = Math.hypot(ddx, ddy), m = s.r + r; if (d < m && d > 0) { const nx = o.x + ddx / d * (m - d), ny = o.y + ddy / d * (m - d); if (!this.barred(o, nx, ny)) { o.x = nx; o.y = ny; } } });
+    const ar = this.areaAt(o.x, o.y); if (ar) { o.x = U.clamp(o.x, ar.x0 + r, ar.x1 - r); o.y = U.clamp(o.y, ar.y0 + r, ar.y1 - r); return; } /* in an area (js/areas.js): kept inside its edges */
     if (this.cv && this.isCave(o.y)) { const cv = this.cv, c = CFG.CAVE.cell; o.x = U.clamp(o.x, cv.x0 + r, cv.x0 + cv.n * c - r); o.y = U.clamp(o.y, cv.y0 + r, cv.y0 + cv.m * c - r); return; } /* in the cave (js/cave.js): kept inside its blocks */
     o.x = U.clamp(o.x, -h, h); o.y = U.clamp(o.y, -h, h); },
 
@@ -107,7 +110,7 @@ const World = {
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
     this.updatePlayer(dt); this.updateFoes(dt); for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
-    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.fogStep();
+    if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.watchAreas(); this.fogStep();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
     for (let i = this.shaken.length - 1; i >= 0; i--) { const t = this.shaken[i]; t.wob = Math.max(0, t.wob - dt); if (t.wob <= 0) { this.shaken.splice(i, 1); Stage.shakeTree(t); } } /* the trees still shaking (Rustle) */
     this.fadeSays(dt);
@@ -195,7 +198,8 @@ const World = {
   things() { const out = [{ key: 'player', obj: this.player }]; for (const t of this.town) out.push(t); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
     for (const f of this.foes) out.push(f); for (const i of this.items) out.push(i); for (const s of this.shots) out.push(s);
     for (const c of this.chests) out.push({ key: 'chest', obj: c }); for (const r of this.runes) out.push({ key: 'rune', obj: r }); /* the cave's things (js/cave.js) */
-    if (this.door) out.push({ key: 'cavedoor', obj: this.door }); if (this.cave) out.push({ key: 'cave-mouth', obj: this.cave }); if (this.exit) out.push({ key: 'cave-exit', obj: this.exit }); return out; },
+    if (this.door) out.push({ key: 'cavedoor', obj: this.door }); if (this.cave) out.push({ key: 'cave-mouth', obj: this.cave }); if (this.exit) out.push({ key: 'cave-exit', obj: this.exit });
+    for (const w of this.ways) out.push({ key: 'signpost', obj: w }); return out; }, /* the signposts to the areas and back (js/areas.js) */
   /* what E or a click can use: the townsfolk, the well, the bushes, and in the cave the closed chests and the rune stones (things on the ground
      are picked up by walking over them) */
   usable() { const out = this.town.slice(); if (this.well) out.push({ key: 'well', obj: this.well }); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
@@ -234,6 +238,7 @@ const World = {
     if (ring) { const o = ring.obj, a = Math.atan2(p.y - o.slamY, p.x - o.slamX) || 0, r = o.slamR + p.radius * B.ringOut; p.target = { x: o.slamX + Math.cos(a) * r, y: o.slamY + Math.sin(a) * r }; p.useOn = null; return; }
     const room = this.bagFree() > 0, coin = this.nearest(this.items.filter(it => it.key === 'coin' || room), p, B.coinSeek); if (coin) { p.target = { x: coin.obj.x, y: coin.obj.y }; p.useOn = null; return; }
     if (this.inCave()) { this.botInCave(dt); return; } /* in the cave: bats, chests, the runes, the golem, then out (js/cave.js) */
+    if (this.inArea()) { this.botInArea(dt); return; } /* at the Seaside: crabs for a while, then back (js/areas.js) */
     /* the smith: for the sword first, then for whatever in the stock the bot can afford and has not got, or a sword it can forge */
     const smith = this.town.find(t => t.key === 'smith'), want = CFG.SHOP.stock.find(k => !this.owns(k) && p.gold >= Events.values(k).price), forge = p.gear.weapon && this.canForge();
     if (smith && (want && (!p.gear.weapon || room) || forge)) { if (p.useOn !== smith) { p.target = { x: smith.obj.x, y: smith.obj.y }; p.useOn = smith; } return; }
@@ -243,6 +248,7 @@ const World = {
     /* a giver with a quest to give ("!") or one whose things are in the bag ("?"): walk to them and talk (handing in walks back to town) */
     const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready'; });
     if (giver) { if (p.useOn !== giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; } return; }
+    if (this.botToSea()) return; /* once a run, armed: a visit to the Seaside (js/areas.js) */
     if (this.botToCave()) return; /* armed, with the elder's quest: off to the cave */
     if (!p.gear.weapon && this.botSlingForFame()) return; /* fame too low to beg: sling at slimes until it is back up */
     if (!p.gear.weapon) { if (p.useOn) return; /* on the way to someone: let the walk finish and the use happen */
@@ -253,7 +259,7 @@ const World = {
        crouching nearby first makes it step aside, out of the lunge's line. With no foe left, the bushes: swing at them for coins */
     const wolf = this.foes.find(f => f.obj.crouchT > 0 && Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < B.dodge);
     if (wolf) { const a = wolf.obj.lungeA + Math.PI / 2 * wolf.obj.spin; p.target = { x: p.x + Math.cos(a) * B.dodge * 0.5, y: p.y + Math.sin(a) * B.dodge * 0.5 }; p.useOn = null; return; }
-    const side = o => Math.sign(o.x - this.riverX(o.y)), mine = side(p), foe = this.nearest(this.foes.filter(f => side(f.obj) === mine), p, B.fightSeek);
+    const side = o => this.riverSide(o), mine = side(p), foe = this.nearest(this.foes.filter(f => side(f.obj) === mine), p, B.fightSeek);
     const goal = foe || this.nearest(this.targets().filter(t => !this.isFoe(t.key)), p, Infinity); if (!goal) return; this.botGoal = goal.obj; this.botAim = { x: goal.obj.x, y: goal.obj.y };
     const d = Math.hypot(goal.obj.x - p.x, goal.obj.y - p.y), reach = p.gear.weapon.reach + (goal.obj.radius || 0) * 0.5;
     /* a bush only gives so many coins: after bushTime in reach of one the bot moves on to the next */
@@ -262,7 +268,7 @@ const World = {
   /* a failed beg costs fame (js/pieces/group-folk.js): at or under CFG.BOT.fameFloor the unarmed bot leaves begging for a while and
      walks out to the nearest foe on its side of the river, slinging pebbles at it from slingAt; each kill earns fame back */
   botSlingForFame() { const p = this.player, B = CFG.BOT; if ((p.fame || 0) > B.fameFloor) return false;
-    const side = o => Math.sign(o.x - this.riverX(o.y)), foe = this.nearest(this.foes.filter(f => side(f.obj) === side(p) && !(f.obj.botSkip > this.t)), p, B.fightSeek); if (!foe) return false;
+    const side = o => this.riverSide(o), foe = this.nearest(this.foes.filter(f => side(f.obj) === side(p) && !(f.obj.botSkip > this.t)), p, B.fightSeek); if (!foe) return false;
     const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); p.useOn = null; this.botGoal = o; this.botAim = { x: o.x, y: o.y };
     p.target = d > B.slingAt * B.slingNear ? { x: o.x, y: o.y } : null; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } return true; },
   /* the last stand (only under a soak, Test.soak): from lastStand of the soak's seconds on, with a sword, walk at the nearest of the
@@ -271,7 +277,8 @@ const World = {
   botLastStand(dt) { const p = this.player, B = CFG.BOT, soak = typeof Test !== 'undefined' && Test.soak;
     if (!soak || !p.gear.weapon || Test.t < soak * B.lastStand) return false; const cave = this.inCave();
     if (cave) { p.useOn = null; this.botGo(this.exit, null); return true; } /* stumbled into the cave: out again (its bats do not end a run) */
-    const side = q => Math.sign(q.x - this.riverX(q.y)), open = this.foes.filter(f => f.obj.wades || !this.sealed() || side(f.obj) === side(p)); /* a foe over the sealed river is out of reach */
+    const ar = this.area(); if (ar) { p.useOn = null; p.target = { x: ar.way.x, y: ar.way.y }; return true; } /* at the Seaside: back to the forest (crabs are too mild to end a run) */
+    const side = q => this.riverSide(q), open = this.foes.filter(f => this.placeOf(f.obj.x, f.obj.y) === 'forest' && (f.obj.wades || !this.sealed() || side(f.obj) === side(p))); /* a foe over the sealed river is out of reach */
     const brave = open.filter(f => B.brave.includes(f.key)), foe = this.nearest(brave.length ? brave : open, p, Infinity); if (!foe) return false;
     const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); this.botAim = { x: o.x, y: o.y }; p.useOn = null; this.botGoal = o;
     if (!o.wades && this.botCross(o)) return true; /* across the river: by the bridge (the wading ogre is met where it stands) */
@@ -357,6 +364,8 @@ const World = {
     Events.action('OpenDoor', (ctx) => this.openDoor(ctx.target));
     Events.action('SpawnFoe', (ctx, a) => this.spawnNear(String(a.foe || 'bat'), Math.max(1, Math.round(+a.count || 1)), ctx.target));
     Events.action('Win', () => this.win());
+    /* the areas (js/areas.js): a signpost takes the player to its place */
+    Events.action('TakeWay', (ctx) => this.takeWay(ctx.target));
     Events.state('self.quest', (t) => this.questStage(t));
     Events.target('player', () => this.player ? [{ key: 'player', obj: this.player }] : []);
     Events.target('nearby', (ctx, a) => this.things().filter(t => t.obj !== ctx.target && Math.hypot(t.obj.x - ctx.x, t.obj.y - ctx.y) < a.radius));

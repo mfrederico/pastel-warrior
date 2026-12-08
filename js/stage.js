@@ -82,7 +82,8 @@ const Stage = {
     const cv = new this.T.Group(); cv.position.set(Wd.cave.x, 0, Wd.cave.y); cv.rotation.y = -Wd.cave.face; g.add(cv); const R = W.caveR;
     this.box(cv, R * 1.6, R * 0.9, R * 2, P.stone[0], -R * 0.3, 0, 0); this.box(cv, R * 1.1, R * 0.6, R * 1.4, P.stone[1], -R * 0.4, R * 0.9, 0); this.box(cv, R * 0.6, R * 0.4, R * 0.8, P.stone[0], -R * 0.5, R * 1.5, 0);
     this.box(cv, 6, R * 0.65, R * 0.8, P.cave, R * 0.5, 0, 0); this.box(cv, R * 0.5, R * 0.5, R * 0.6, P.stone[1], R * 0.1, 0, R * 1.1); this.box(cv, R * 0.4, R * 0.4, R * 0.5, P.stone[1], R * 0.2, 0, -R * 1.1);
-    this.buildCave(g, Wd);
+    this.buildCave(g, Wd); this.wave = null; for (const a of Wd.areas || []) this.buildArea(g, Wd, a); /* the Seaside (js/areas.js) */
+    for (const w of Wd.ways || []) w.mesh = this.signpost(g, w);
     /* the living things: each keeps its own group, moved by sync() */
     for (const bu of Wd.bushes) bu.mesh = this.bush(g, bu);
     Wd.player.mesh = this.figure(g, { tunic: P.tunic, legs: P.legs, patch: P.patch });
@@ -118,6 +119,36 @@ const Stage = {
     this.box(dm, 24, 110, w, d.stone || '#b7aed0', 0, 0, 0); this.box(dm, 30, 14, w + 10, P.rock[0], 0, 110, 0);
     for (let i = 0; i < 3; i++) this.box(dm, 28, 18, 18, P.glyph[i], 0, 66, (i - 1) * 30);
     d.mesh = dm; },
+  /* an area (the Seaside): its ground blocks (grass, sand, wet sand a little lower, the sea sunk below as the river is), the pier's planks
+     on posts, the rocks; then the waves' blocks, moved by waves() while the player is there */
+  buildArea(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
+    for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5));
+      if (k === K.sea) cells.push([x, -W.depth, y, c, W.depth - W.waterDrop, c, this.pick(P.sea, h)]);
+      else cells.push([x, -W.depth, y, c, W.depth - (k === K.wet ? 2 : 0), c, this.pick(k === K.grass ? P.grass : k === K.wet ? P.wetSand : P.sand, h)]); }
+    this.many(g, cells);
+    /* the pier: planks across it from up the sand out over the water, a post at each side every few planks, a low rail at its far end */
+    const q = a.pier, planks = []; let k = 0; for (let u = q.u0; u < q.u1; u += 14, k++) { const x = Wd.xAt(a, u + 7); planks.push([x, 0, q.y, 12, 5, S.pierW, this.pick(P.plank, k)]);
+      if (k % 5 === 0) for (const sd of [-1, 1]) planks.push([x, -W.waterDrop - 4, q.y + sd * (S.pierW / 2 - 3), 8, W.waterDrop + 14, 8, P.rail]); }
+    planks.push([Wd.xAt(a, q.u1 - 3), 5, q.y, 5, 10, S.pierW, P.rail]); this.many(g, planks);
+    /* rocks: a pale stone with a smaller one on top */
+    const rocks = []; for (const r of a.rocks) { const col = this.pick(P.rockSea, r.look * 7); rocks.push([r.x, 0, r.y, r.r * 2, r.r * 1.1, r.r * 1.8, col], [r.x + r.r * 0.2, r.r * 1.1, r.y - r.r * 0.1, r.r * 1.1, r.r * 0.6, r.r, this.pick(P.rockSea, r.look * 13 + 1)]); }
+    this.many(g, rocks);
+    /* the waves: foam washing up the sand at the shore, and rows of swells rolling in to it, one block every foam units along the shore */
+    const V = CFG.WAVES, v0 = a.gy0 - a.cy, n = Math.ceil((a.gy1 - a.gy0) / V.foam), foam = [], swell = [];
+    for (let i = 0; i < n; i++) { foam.push([0, 0, 0, 1, 1, 1, P.foam]); for (let r = 0; r < V.rows; r++) swell.push([0, 0, 0, 1, 1, 1, P.swell]); }
+    this.wave = { a, v0, n, foam: this.many(g, foam), swell: this.many(g, swell) }; this.waves(0); },
+  /* a step of the waves (after Fishmonger's lake, whose swell is a few sines): the foam runs up the sand and back, each swell rises as it
+     rolls in from span out at sea and sinks as it reaches the shore */
+  waves(t) { const w = this.wave; if (!w) return; const V = CFG.WAVES, W = CFG.WORLD, a = w.a, o = this.tmp || (this.tmp = new this.T.Object3D()); o.rotation.set(0, 0, 0);
+    for (let i = 0; i < w.n; i++) { const v = w.v0 + (i + 0.5) * V.foam, su = World.shoreU(a, v), k = 0.5 + 0.5 * Math.sin(t * V.washSpeed + v * 0.012), L = k * V.wash + 8;
+      o.position.set(World.xAt(a, su + 4 - L / 2), -1, a.cy + v); o.scale.set(L, 2, V.foam * 0.92); o.updateMatrix(); w.foam.setMatrixAt(i, o.matrix);
+      for (let r = 0; r < V.rows; r++) { const ph = (t * V.speed / V.span + r / V.rows + i * 0.013) % 1, rise = Math.sin(ph * Math.PI), u = su + V.span * (1 - ph);
+        o.position.set(World.xAt(a, u), -W.waterDrop + rise * V.height * 0.5, a.cy + v); o.scale.set(10 + rise * 10, Math.max(0.01, rise * V.height), V.foam * 0.95); o.updateMatrix(); w.swell.setMatrixAt(i * V.rows + r, o.matrix); } }
+    w.foam.instanceMatrix.needsUpdate = true; w.swell.instanceMatrix.needsUpdate = true; },
+  /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, or grass green back to the forest) */
+  signpost(parent, o) { const P = CFG.PAL, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; parent.add(m);
+    this.box(m, 7, 56, 7, P.sign, 0, 0, 0); this.box(m, 40, 16, 4, P.signBoard, 14, 36, 0); this.box(m, 10, 10, 4, P.signBoard, 38, 39, 0);
+    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : P.sea[0], 14, 42, 0); return m; },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
     this.box(o, r * 1.8, r * 1.1, r * 1.6, col, 0, 0, 0); this.box(o, r * 1.2, r * 0.7, r * 1.2, col, r * 0.2, r * 1.1, -r * 0.1);
     for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
@@ -147,6 +178,12 @@ const Stage = {
       this.box(body, 3, 6 * k, 6 * k, o.eye || '#fff3a0', 19 * k + 1, 82 * k, -7 * k, this.glowMat(o.eye || '#fff3a0', 0.9)); this.box(body, 3, 6 * k, 6 * k, o.eye || '#fff3a0', 19 * k + 1, 82 * k, 7 * k, this.glowMat(o.eye || '#fff3a0', 0.9));
       for (let i = 0; i < 4; i++) this.box(body, 12 * k, (18 + i * 6) * k, 12 * k, cr, -14 * k + (i % 2) * 8 * k, 72 * k, -18 * k + i * 12 * k); /* crystals growing out of its back */
       limb('armL', 0, -36 * k, 68 * k, 18 * k, 40 * k); limb('armR', 0, 36 * k, 68 * k, 18 * k, 40 * k); g.userData.parts = parts; }
+    else if (f.key === 'crab') { const parts = {}, cl = o.claw || '#ff8f8f', claw = (n, z) => { const piv = new this.T.Group(); piv.position.set(r * 0.5, r * 0.6, z * r * 0.75); body.add(piv);
+        this.box(piv, r * 0.9, r * 0.45, r * 0.45, cl, r * 0.45, 0, 0); this.box(piv, r * 0.55, r * 0.35, r * 0.6, cl, r * 1.0, r * 0.15, 0); parts[n] = piv; };
+      this.box(body, r * 1.3, r * 0.75, r * 2.1, c, 0, r * 0.25, 0); this.box(body, r * 0.9, r * 0.25, r * 1.5, o.shine || '#ffd6cf', 0, r * 1.0, 0); /* a flat, broad shell */
+      for (const z of [-1, 1]) { this.box(body, 2, r * 0.5, 2, c, r * 0.5, r * 1.0, z * r * 0.3); this.box(body, 3, 3, 3, '#4a3a5a', r * 0.5, r * 1.5, z * r * 0.3); /* eyes on stalks */
+        for (let k = 0; k < 3; k++) this.box(body, 3, r * 0.35, 3, c, (k - 1) * r * 0.4, 0, z * r * 1.15); } /* three legs a side */
+      claw('clawL', -1); claw('clawR', 1); g.userData.claws = parts; }
     else if (f.key === 'crystal-shard') { const m = this.box(body, r * 1.3, r * 2.2, r * 1.3, c, 0, r * 1.5, 0, this.glowMat(c, 0.35)); m.rotation.y = Math.PI / 4; }
     else { this.box(body, r * 2, r * 1.5, r * 2, c, 0, 0, 0); this.box(body, r * 1.3, r * 0.5, r * 1.3, o.shine || '#d8f8e2', -r * 0.1, r * 1.5, 0); /* a wobbling cube with a shine on top */
       this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, -r * 0.4); this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, r * 0.4); }
@@ -218,6 +255,8 @@ const Stage = {
     for (const f of Wd.foes) { const o = f.obj, g = f.mesh; if (!g) continue; const B = g.userData.body, fl = o.flashT > 0 ? 1 + o.flashT / CFG.FOE.flash * 0.25 : 1;
       g.position.set(o.x, o.z || 0, o.y); g.rotation.y = -o.face;
       if (f.key === 'bat') { const W = g.userData.wings, fl2 = Math.sin(Game.time * 22 + o.spin * 5) * 0.8; W.wingL.rotation.x = fl2; W.wingR.rotation.x = -fl2; B.scale.setScalar(fl); continue; } /* wings beating */
+      if (f.key === 'crab') { const C = g.userData.claws, up = o.crouchT > 0 ? 1.1 : o.lungeT > 0 ? 0.15 : 0.15 + Math.sin(Game.time * 5 + o.spin * 3) * 0.12; C.clawL.rotation.z = up; C.clawR.rotation.z = up; /* claws raised high: about to pinch */
+        B.rotation.x = o.moving ? Math.sin(o.walk * 5) * 0.1 : 0; B.scale.set(fl, (o.crouchT > 0 ? 1.15 : 1) * fl, fl); continue; }
       if (f.key === 'crystal-shard') { B.rotation.y = Game.time * 6; B.scale.setScalar(fl); continue; } /* spinning as it circles */
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
@@ -230,6 +269,7 @@ const Stage = {
     const d = Wd.door; if (d && d.mesh) { if (d.open) d.sink = Math.min(1, d.sink + 0.02); d.mesh.position.y = -d.sink * 124; d.mesh.visible = d.sink < 1; }
     const dark = Wd.inCave(); if (dark !== this.dark) { this.dark = dark; const col = dark ? CFG.PAL.caveSky : CFG.STAGE.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark; }
     for (const t of Wd.shaken) this.shakeTree(t);
+    if (this.wave && Wd.area && Wd.area() === this.wave.a) this.waves(Game.time); /* the Seaside's waves, while the player is there */
     for (const b of Wd.bushes) if (b.mesh) { const w = b.wob > 0 ? Math.sin(b.wob * 40) * b.wob * 0.6 : 0; b.mesh.rotation.z = w * 0.4; b.mesh.rotation.x = w * 0.3; b.mesh.scale.y = 1 + Math.abs(w) * 0.3; } },
   /* draws the scene from the fixed isometric camera, looking at focus */
   render(t) { if (!this.ok) return null; const dt = Math.min(0.05, Math.max(0, t - (this.lastT || t))); this.lastT = t; if (this.bits && this.bits.length) this.stepBits(dt); if (this.canvas.width !== Game.W || this.canvas.height !== CFG.H) this.resize(Game.W, CFG.H);

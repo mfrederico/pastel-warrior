@@ -1,6 +1,6 @@
 // The forest's enemies, as engine: the camps the generator places (harder further from town, CFG.CAMPS), each foe's movement by its
 // brain (hop: a slime's bursts; lunge: a wolf circling, crouching and lunging; archer: a goblin keeping its distance; swoop: a bat's
-// dashes; orbit: a shard circling its owner), its timer while
+// dashes; orbit: a shard circling its owner; scuttle: a crab's zigzag; any foe may crouch and lunge when its piece runs Lunge), its timer while
 // it hunts, touching the player, being hit (a flash), knock-backs, the shots foes throw (arrows) and the player's hurt. No rules here:
 // what a foe does on its timer, when touched, hit or killed is in its piece (js/pieces/slime.js, thornwolf.js, goblin.js) and the
 // enemies' group (js/pieces/group-enemy.js). A foe is { key, obj }; obj has the piece's values (speed, sight, max_hp...) and hp.
@@ -47,11 +47,13 @@ Object.assign(World, {
         o.hopA = o.state === 'chase' ? Math.atan2(dy, dx) + U.rand(-0.3, 0.3) : o.state === 'home' ? Math.atan2(o.home.y - o.y, o.home.x - o.x) : U.rand(0, TAU); }
       if (o.hopLeft > 0) { o.hopLeft -= dt; const sp = o.state === 'idle' ? o.hop_speed * F.stroll : o.hop_speed; vx = Math.cos(o.hopA) * sp; vy = Math.sin(o.hopA) * sp; o.face = o.hopA;
         o.z = Math.sin(Math.PI * (1 - Math.max(0, o.hopLeft) / o.hop_len)) * F.hopH; } else o.z = 0; }
-    else if (o.brain === 'lunge' && o.lungeT > 0) { o.lungeT -= dt; vx = Math.cos(o.lungeA) * o.lungeS; vy = Math.sin(o.lungeA) * o.lungeS; o.face = o.lungeA; }
-    else if (o.brain === 'lunge' && o.crouchT > 0) { o.crouchT -= dt; o.face = o.lungeA; if (o.crouchT <= 0) o.lungeT = o.lungeLen; } /* the crouch: still, low, aimed (the telegraph) */
+    else if (o.lungeT > 0) { /* a lunge under way (a wolf's, a crab's pinch) */ o.lungeT -= dt; vx = Math.cos(o.lungeA) * o.lungeS; vy = Math.sin(o.lungeA) * o.lungeS; o.face = o.lungeA; }
+    else if (o.crouchT > 0) { o.crouchT -= dt; o.face = o.lungeA; if (o.crouchT <= 0) o.lungeT = o.lungeLen; } /* the crouch: still, low, aimed (the telegraph) */
     else if (o.state === 'chase' && o.brain === 'lunge') { /* circles at circle_at, swinging round the player */
       const rad = U.clamp((d - o.circle_at) / o.circle_at, -1, 1), tx = -dy / d * o.spin, ty = dx / d * o.spin, mx = dx / d * rad + tx, my = dy / d * rad + ty, l = Math.hypot(mx, my) || 1;
       vx = mx / l * o.speed; vy = my / l * o.speed; o.face = Math.atan2(dy, dx); }
+    else if (o.state === 'chase' && o.brain === 'scuttle') { /* a crab: sidles at the player in a zigzag, off its straight line by up to zig (radians), facing it */
+      const a = Math.atan2(dy, dx) + Math.sin(this.t * o.zig_rate + o.spin * 2) * o.zig; vx = Math.cos(a) * o.speed; vy = Math.sin(a) * o.speed; o.face = Math.atan2(dy, dx); }
     else if (o.state === 'chase' && o.brain === 'swoop') { /* a bat: swoops in a straight dash for swoop_time, then picks a new one toward the player, off by up to swoop_spread */
       o.swoopT = (o.swoopT || 0) - dt; if (o.swoopT <= 0) { o.swoopT = o.swoop_time * U.rand(0.6, 1.2); o.swoopA = Math.atan2(dy, dx) + U.rand(-o.swoop_spread, o.swoop_spread); }
       vx = Math.cos(o.swoopA) * o.speed; vy = Math.sin(o.swoopA) * o.speed; o.face = o.swoopA; }
@@ -64,7 +66,7 @@ Object.assign(World, {
       if (!o.goal) { if ((o.wait -= dt) <= 0) { const a = U.rand(0, TAU), r = U.rand(0, CFG.CAMPS.spread); o.goal = { x: o.home.x + Math.cos(a) * r, y: o.home.y + Math.sin(a) * r }; } }
       else if (Math.hypot(o.goal.x - o.x, o.goal.y - o.y) < CFG.WALK.arrive) { o.goal = null; o.wait = U.rand(0.5, 1) * F.rest; }
       else toward(o.goal.x, o.goal.y, o.speed * F.stroll); }
-    if (o.state !== 'chase' && o.brain !== 'hop' && (vx || vy) && o.knockT <= 0) o.face = Math.atan2(vy, vx); /* strolling or going home: it looks where it walks */
+    if (o.state !== 'chase' && o.brain !== 'hop' && (vx || vy) && o.knockT <= 0 && o.lungeT <= 0) o.face = Math.atan2(vy, vx); /* strolling or going home: it looks where it walks */
     const was = { x: o.x, y: o.y }; if (vx || vy) this.move(o, vx * dt, vy * dt, o.radius);
     const td = Math.hypot(o.x, o.y), keep = W.townR + F.townPad; if (td < keep) { o.x = o.x / (td || 1) * keep; o.y = o.y / (td || 1) * keep; } /* no foe enters town */
     if (o.wades) o.z = this.wet(o.x, o.y) ? -CFG.WORLD.waterDrop : 0; /* a wader stands down in the water */

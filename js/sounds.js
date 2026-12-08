@@ -20,12 +20,15 @@ Object.assign(SFX.FALLBACK, {
   yelp: [{ w: 'sawtooth', f0: 700, f1: 1100, d: 0.06, v: 0.2 }, { w: 'sawtooth', f0: 1000, f1: 380, d: 0.2, v: 0.22, t: 50 }], // a thornwolf's yelp
   squawk: [{ w: 'square', f0: 520, f1: 760, d: 0.07, v: 0.2, crush: 1 }, { w: 'square', f0: 680, f1: 240, d: 0.18, v: 0.2, t: 70 }], // a goblin's squawk
   shatter: [{ w: 'noise', f0: 6000, f1: 2500, d: 0.2, v: 0.3 }, { w: 'triangle', f0: 2600, f1: 2200, d: 0.12, v: 0.2 }, { w: 'triangle', f0: 3300, f1: 2900, d: 0.1, v: 0.15, t: 50 }], // crystal breaks
+  crunch: [{ w: 'noise', f0: 2600, f1: 700, d: 0.12, v: 0.4, crush: 1 }, { w: 'square', f0: 300, f1: 110, d: 0.1, v: 0.2 }, { w: 'triangle', f0: 1300, f1: 1700, d: 0.06, v: 0.15, t: 70 }], // a crab's shell cracks
   // ---- foes' attacks ----
+  snip: [{ w: 'square', f0: 1500, f1: 2200, d: 0.03, v: 0.18 }, { w: 'noise', f0: 5000, f1: 3000, d: 0.04, v: 0.25, t: 60 }, { w: 'square', f0: 1700, f1: 2500, d: 0.03, v: 0.16, t: 120 }], // a crab clacks its claws: snip-snip
   lunge: [{ w: 'sawtooth', f0: 140, f1: 260, d: 0.18, v: 0.25, lfo: 40, depth: 30 }, { w: 'noise', f0: 700, f1: 2000, d: 0.15, v: 0.25 }], // a snarl and a leap
   arrow: [{ w: 'noise', f0: 3000, f1: 5000, d: 0.12, v: 0.2 }, { w: 'triangle', f0: 900, f1: 600, d: 0.04, v: 0.15 }], // a twang and a hiss
   slam: [{ w: 'sine', f0: 90, f1: 28, d: 0.5, v: 0.7 }, { w: 'noise', f0: 600, f1: 80, d: 0.4, v: 0.5 }, { w: 'square', f0: 70, f1: 40, d: 0.2, v: 0.3, crush: 1 }], // the ground shakes
   crash: [{ w: 'noise', f0: 900, f1: 100, d: 0.3, v: 0.5 }, { w: 'sine', f0: 120, f1: 40, d: 0.25, v: 0.5 }], // a boulder breaks
   boss: [{ w: 'sawtooth', f0: 110, f1: 55, d: 0.7, v: 0.35, lfo: 6, depth: 8 }, { w: 'square', f0: 165, f1: 82, d: 0.7, v: 0.2, t: 60 }, { w: 'noise', f0: 400, f1: 60, d: 0.6, v: 0.35 }], // a roar
+  travel: [{ w: 'noise', f0: 500, f1: 1800, d: 0.5, v: 0.25 }, { w: 'sine', f0: 330, f1: 495, d: 0.3, v: 0.2, t: 120 }, { w: 'sine', f0: 495, f1: 660, d: 0.3, v: 0.18, t: 300 }], // a gust of air and a rising two-note: off to another place
   // ---- the player ----
   hurt: [{ w: 'square', f0: 440, f1: 120, d: 0.22, v: 0.35, crush: 1 }, { w: 'noise', f0: 1800, f1: 300, d: 0.1, v: 0.3 }], // ouch
   die: [{ w: 'sawtooth', f0: 330, f1: 40, d: 1.2, v: 0.45 }, { w: 'triangle', f0: 494, f1: 60, d: 1.2, v: 0.3, t: 150 }, { w: 'noise', f0: 500, f1: 60, d: 0.8, v: 0.25 }], // a long fall

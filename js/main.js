@@ -19,6 +19,9 @@ const Scenes = {
       if (at === 'quests') { Game.go('play'); World.toQuests(); Game.go('quests'); return; } /* ?at=quests: the quest log with quests under way, one ready, one done */
       if (at === 'levelup') { Game.go('play'); World.toLevelUp(); Game.go('levelup'); return; } /* ?at=levelup: level 2 reached, its point to spend */
       if (at === 'food') { Game.go('play'); World.toFood(); Game.go('bag'); return; } /* ?at=food: the bag open on food, the player hurt */
+      if (at === 'seaside') { Game.go('play'); World.toSeaside(); return; } /* ?at=seaside: on the Seaside's sand with a sword */
+      if (at === 'seamap') { Game.go('play'); World.toSeaside(); Game.go('map'); return; } /* ?at=seamap: the big map at the Seaside */
+      if (at === 'pier') { Game.go('play'); World.toPier(); return; } /* ?at=pier: at the end of the Seaside's pier */
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
       if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
       if ((saved ? Controls.once('newrun') : Controls.once('confirm')) || Input.tapped(this.playRect())) { Game.go('play'); return; }
@@ -266,10 +269,10 @@ const Scenes = {
     update(dt) { this.t += dt; if (this.t < CFG.BIGMAP.wait) return;
       if (Object.keys(Input.pressed).length || Input.taps.length || Controls.btnOnce[0] || Controls.btnOnce[2]) Game.go('play_resume'); },
     draw(c) { Render.world(c); const B = CFG.BIGMAP; c.fillStyle = B.shade; c.fillRect(0, 0, Game.W, CFG.H);
-      Draw.text(World.inCave() ? 'MAP · THE CAVE' : 'MAP · THE FOREST', B.pad, this.top() - 22, 30, '#ff9fc4');
+      const ar = World.area(); Draw.text(ar ? ar.mapTitle : World.inCave() ? 'MAP · THE CAVE' : 'MAP · THE FOREST', B.pad, this.top() - 22, 30, '#ff9fc4');
       if (Input.touch) Draw.text('Tap to close', B.pad + 330, this.top() - 24, 18, '#f1e8ff'); else Draw.text('Any key or click closes', Game.W - B.pad, B.top - 24, 16, '#f1e8ff', 'right');
       Minimap.drawBig(c, this.rect());
-      Draw.text(World.inCave() ? 'You are the pink dot · the fog is what you have not seen' : 'You are the pink dot · ! a quest to take · ? ready to hand in · ✓ done · the fog is what you have not seen', Game.W / 2, CFG.H - B.foot / 2 + 6, 15, '#f1e8ff', 'center'); },
+      Draw.text(World.inCave() || ar ? 'You are the pink dot · the fog is what you have not seen' : 'You are the pink dot · ! a quest to take · ? ready to hand in · ✓ done · the fog is what you have not seen', Game.W / 2, CFG.H - B.foot / 2 + 6, 15, '#f1e8ff', 'center'); },
     /* the autopilot looks a moment (CFG.BOT.mapLook), then closes it */
     bot(dt) { if (this.t > CFG.BOT.mapLook) Input.tapKey('Tab'); },
   },
@@ -343,6 +346,7 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
   /* the landmarks rank after a thing that stands in front of them (the smith at the door of the smith's house) */
   World.houses.forEach((h, i) => { const who = World.TOWNSFOLK[i]; ring('house', h.x, h.y, Math.max(W.houseW, W.houseD) * 0.5, W.houseH * 0.5, 1, who ? { title: 'The ' + who + '\'s house' } : {}); });
   if (World.well) ring('well', World.well.x, World.well.y, W.wellR, W.wellR, 1);
+  for (const a of World.areas) if (a.pier) { const q = a.pier; ring('pier', (q.x0 + q.x1) / 2, q.y, Math.max(q.x1 - q.x0, q.y1 - q.y0) * 0.4, 0, 1); } /* the Seaside's pier (js/areas.js) */
   if (World.bridge) ring('bridge', World.bridge.x, World.bridge.y, World.bridge.len * 0.4, 0, 1);
   return out.sort((a, b) => a.rank - b.rank); };
 
@@ -360,6 +364,7 @@ Stage.ready(async () => {
     { id: 'bakery', label: 'The bakery', go: () => { Game.go('play'); World.toBakery(); Game.go('shop', { seller: 'baker' }); } },
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
+    { id: 'seaside', label: 'The Seaside', go: () => { Game.go('play'); World.toSeaside(); } }, { id: 'pier', label: 'The pier', go: () => { Game.go('play'); World.toPier(); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
     { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'levelup', label: 'Level up', go: () => { Game.go('play'); World.toLevelUp(); Game.go('levelup'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */

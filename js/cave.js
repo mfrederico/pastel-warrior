@@ -69,8 +69,8 @@ Object.assign(World, {
     const out = this.exit && this.inCave() && U.hit(p.x, p.y, p.radius, this.exit.x, this.exit.y, this.exit.radius); if (out && !this.atExit) this.emit('touch', 'cave-exit', { by: 'player' }, this.exit); this.atExit = out;
     if (this.winT > 0 && (this.winT -= dt) <= 0) Game.go('win');
     this.music(); },
-  /* the music of where the player is: town, forest, cave, the boss chamber (a song not yet written plays nothing) */
-  music() { if (typeof Music === 'undefined') return; if (this.inBoss() && this.foes.some(f => f.key === 'golem')) Music.start('boss'); else if (this.inCave()) Music.start('cave'); else if (this.inTown()) Music.start('town'); else Music.start('forest'); },
+  /* the music of where the player is: town, forest, cave, an area (the Seaside: sea), the boss chamber (a song not yet written plays nothing) */
+  music() { if (typeof Music === 'undefined') return; if (this.inBoss() && this.foes.some(f => f.key === 'golem')) Music.start('boss'); else if (this.inCave()) Music.start('cave'); else if (this.inArea()) Music.start(this.area().music); /* an area's own theme (js/areas.js) */ else if (this.inTown()) Music.start('town'); else Music.start('forest'); },
 
   /* ---- the cave's things ---- */
   /* the OpenChest function: the chest is open (and stays open in the saved run); false when it already was */
@@ -107,7 +107,7 @@ Object.assign(World, {
     const c = this.cave; p.useOn = null; if (this.botCross(c)) return true;
     p.target = { x: c.x + Math.cos(c.face) * CFG.WORLD.caveR, y: c.y + Math.sin(c.face) * CFG.WORLD.caveR }; return true; },
   /* when o is across the river from the player: walk to this end of the bridge, then over it (true: the walk is set) */
-  botCross(o) { const p = this.player, side = q => Math.sign(q.x - this.riverX(q.y)), b = this.bridge, mine = side(p);
+  botCross(o) { const p = this.player, side = q => this.riverSide(q), b = this.bridge, mine = side(p);
     if (mine === side(o) || this.onBridge(p.x, p.y)) return false;
     const near = { x: b.x + mine * (b.len / 2), y: b.y }; p.target = Math.hypot(p.x - near.x, p.y - near.y) > CFG.BOT.near ? near : { x: b.x - mine * b.len / 2, y: b.y }; return true; },
   /* inside: with the heart (or nothing left to do) it walks out; else the nearest foe it can reach, the closed chests, the runes in the
