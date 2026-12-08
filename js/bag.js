@@ -17,9 +17,11 @@ Object.assign(World, {
   owns(key) { const p = this.player; return this.SLOTS.some(s => p.gear[s] && p.gear[s].key === key) || p.bag.some(x => x && x.key === key); },
   itemAt(i) { const p = this.player; return i < this.SLOTS.length ? p.gear[this.SLOTS[i]] : p.bag[i - this.SLOTS.length]; },
   setAt(i, o) { const p = this.player; if (i < this.SLOTS.length) p.gear[this.SLOTS[i]] = o; else p.bag[i - this.SLOTS.length] = o; },
-  /* put an item away: worn at once when its gear slot is empty, else in the first free bag slot. 'gear', 'bag', or null (no room) */
-  stow(o) { const p = this.player, s = o.slot;
+  /* put an item away: worn at once when its gear slot is empty; a thing that stacks (gel, elements: its piece's stack) joins a bag
+     slot of its own kind with room for it; else the first free bag slot. 'gear', 'bag', or null (no room) */
+  stow(o) { const p = this.player, s = o.slot; o.count = o.count || 1;
     if (this.SLOTS.includes(s) && !p.gear[s]) { p.gear[s] = o; this.emit('equip', o.key, { by: 'player' }, o); return 'gear'; }
+    const pile = o.stack > 1 && p.bag.find(x => x && x.key === o.key && x.count + o.count <= o.stack); if (pile) { pile.count += o.count; return 'bag'; }
     const i = p.bag.indexOf(null); if (i < 0) return null; p.bag[i] = o; return 'bag'; },
   /* a new item for the player (bought, a reward); with no room the player hears `full` */
   giveItem(key) { const o = this.makeItem(key), where = this.stow(o); if (!where) this.emit('full', 'player', { item: key }, this.player); return where; },
@@ -39,8 +41,8 @@ Object.assign(World, {
   /* selling happens in town: the smith hears `sell` and pays (its piece) */
   inTown() { const p = this.player; return Math.hypot(p.x, p.y) < CFG.WORLD.townR; },
   sellAt(i) { const o = this.itemAt(i), smith = this.town.find(t => t.key === 'smith'); if (!o || !smith || !this.inTown()) return; this.emit('sell', 'smith', { item: o.key, price: o.price || 0, slot: i }, smith.obj); },
-  /* the TakeItem function: the item in slot i is gone from the player (sold, handed in) */
-  takeAt(i) { const o = this.itemAt(i); if (!o) return; this.setAt(i, null); if (i < this.SLOTS.length) this.emit('unequip', o.key, { by: 'player' }, o); },
+  /* the TakeItem function: the item in slot i is gone from the player (sold, handed in); of a stack, one goes */
+  takeAt(i) { const o = this.itemAt(i); if (!o) return; if (o.count > 1) { o.count--; return; } this.setAt(i, null); if (i < this.SLOTS.length) this.emit('unequip', o.key, { by: 'player' }, o); },
 
   /* ---- what the worn gear adds up to ---- */
   worn() { const p = this.player; return this.SLOTS.map(s => p.gear[s]).filter(Boolean); },

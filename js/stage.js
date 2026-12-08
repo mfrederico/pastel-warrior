@@ -84,7 +84,8 @@ const Stage = {
     for (const t of Wd.town) { const o = t.obj; o.mesh = this.figure(g, { tunic: o.tunic, legs: o.legs, hat: o.hat, hatH: o.hat_height, beard: o.beard ? P.beard : null, apron: o.apron });
       if (t.key === 'smith') { const a = o.home + Math.PI / 2, ax = o.x + Math.cos(a) * 34, ay = o.y + Math.sin(a) * 34;
         this.box(g, 16, 14, 16, P.anvil, ax, 0, ay); this.box(g, 30, 10, 18, P.anvil, ax, 14, ay); } }
-    for (const it of Wd.items) this.add(it); for (const sh of Wd.shots) this.add(sh);
+    for (const f of Wd.foes) f.mesh = this.foe(g, f);
+    for (const it of Wd.items) this.add(it); for (const sh of Wd.shots) this.add(sh); this.bits = [];
     this.sync(Wd);
   },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
@@ -92,20 +93,43 @@ const Stage = {
     for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
     return o; },
   /* a voxel person facing +x: legs and arms on pivots so they swing as it walks */
+  /* a foe, by its kind, facing +x; its colours are its piece's (color, thorn, hood, skin). parts it moves are in userData */
+  foe(parent, f) { const o = f.obj, g = new this.T.Group(), body = new this.T.Group(), r = o.radius || 16, c = o.color || '#a8ecc0'; parent.add(g); g.add(body); g.userData.body = body;
+    if (f.key === 'thornwolf') { const parts = {}, leg = (n, x, z) => { const piv = new this.T.Group(); piv.position.set(x, 14, z); body.add(piv); this.box(piv, 5, 14, 5, c, 0, -14, 0); parts[n] = piv; };
+      leg('legL', 11, -6); leg('legR', 11, 6); leg('armL', -11, -6); leg('armR', -11, 6); /* four legs: armL / armR are the hind pair, so pose() swings them too */
+      this.box(body, 34, 14, 16, c, 0, 12, 0); this.box(body, 15, 13, 13, c, 20, 18, 0); this.box(body, 9, 6, 8, c, 30, 18, 0); this.box(body, 3, 3, 4, '#4a3a5a', 35, 21, 0);
+      this.box(body, 4, 7, 4, c, 16, 31, -4); this.box(body, 4, 7, 4, c, 16, 31, 4); this.box(body, 2, 3, 3, '#4a3a5a', 27, 23, -5); this.box(body, 2, 3, 3, '#4a3a5a', 27, 23, 5);
+      this.box(body, 14, 5, 5, c, -22, 22, 0); for (let k = 0; k < 3; k++) this.box(body, 5, 6, 5, o.thorn || '#ff9fc4', -10 + k * 9, 26, 0); /* the tail and the thorns down its back */
+      g.userData.parts = parts; }
+    else if (f.key === 'goblin') { const m = this.figure(body, { tunic: o.hood || '#ffc6a5', legs: o.legs || '#b7a3c9', hat: o.hood || '#ffc6a5', skin: o.skin || '#c6e8a8' }); m.scale.setScalar(0.85);
+      this.box(m, 3, 30, 3, o.bow || '#d6a87c', 14, 18, -16); this.box(m, 2, 26, 2, '#ffffff', 12, 20, -16); /* the bow, strung */
+      g.userData.parts = m.userData.parts; }
+    else { this.box(body, r * 2, r * 1.5, r * 2, c, 0, 0, 0); this.box(body, r * 1.3, r * 0.5, r * 1.3, o.shine || '#d8f8e2', -r * 0.1, r * 1.5, 0); /* a wobbling cube with a shine on top */
+      this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, -r * 0.4); this.box(body, 2, r * 0.4, r * 0.3, '#4a3a5a', r + 1, r * 0.8, r * 0.4); }
+    g.position.set(o.x, 0, o.y); return g; },
+  /* a puff of little cubes (a foe gone, a hit), drawn only: they fly out, fall and vanish */
+  burst(x, y, color, n) { if (!this.ok || !this.root) return; for (let k = 0; k < n; k++) { const m = this.box(this.root, 6, 6, 6, color, 0, 0, 0), a = U.rand(0, TAU), sp = U.rand(60, 160);
+      m.position.set(x, 16, y); this.bits.push({ m, vx: Math.cos(a) * sp, vy: U.rand(120, 260), vz: Math.sin(a) * sp, t: U.rand(0.4, 0.7) }); } },
+  stepBits(dt) { for (let i = this.bits.length - 1; i >= 0; i--) { const b = this.bits[i]; b.t -= dt; b.vy -= 700 * dt; b.m.position.x += b.vx * dt; b.m.position.y = Math.max(3, b.m.position.y + b.vy * dt); b.m.position.z += b.vz * dt; b.m.scale.setScalar(Math.max(0.01, b.t / 0.7) * 6);
+      if (b.t <= 0) { this.root.remove(b.m); this.bits.splice(i, 1); } } },
   figure(parent, look) { const P = CFG.PAL, o = new this.T.Group(), parts = {}; parent.add(o);
     const limb = (name, z, y, h, w, col) => { const piv = new this.T.Group(); piv.position.set(0, y, z); o.add(piv); this.box(piv, w, h, w, col, 0, -h, 0); parts[name] = piv; };
     limb('legL', -5, 16, 16, 8, look.legs); limb('legR', 5, 16, 16, 8, look.legs);
     this.box(o, 13, 20, 20, look.tunic, 0, 16, 0); if (look.patch) { this.box(o, 2, 6, 6, look.patch, 7, 26, 4); this.box(o, 2, 5, 5, look.patch, 7, 19, -5); }
     limb('armL', -13, 34, 16, 6, look.tunic); limb('armR', 13, 34, 16, 6, look.tunic);
     if (look.apron) this.box(o, 2, 18, 14, look.apron, 7, 12, 0);
-    this.box(o, 18, 18, 18, P.skin, 0, 36, 0); this.box(o, 20, 6, 20, look.hat || P.hair, -1, 52, 0); this.box(o, 6, 10, 20, look.hat || P.hair, -8, 42, 0);
+    this.box(o, 18, 18, 18, look.skin || P.skin, 0, 36, 0); this.box(o, 20, 6, 20, look.hat || P.hair, -1, 52, 0); this.box(o, 6, 10, 20, look.hat || P.hair, -8, 42, 0);
     if (look.hatH) this.box(o, 16, look.hatH, 16, look.hat, -1, 58, 0); /* a tall hat: the baker's */
     if (look.beard) { this.box(o, 4, 10, 16, look.beard, 9.5, 28, 0); this.box(o, 4, 4, 8, look.beard, 9.5, 24, 0); }
     this.box(o, 2, 4, 3, '#4a3a5a', 9.5, 43, -4); this.box(o, 2, 4, 3, '#4a3a5a', 9.5, 43, 4); this.box(o, 2, 2, 4, '#ff9fb5', 9.5, 38, -6); this.box(o, 2, 2, 4, '#ff9fb5', 9.5, 38, 6);
     o.userData.parts = parts; return o; },
   /* a thing made during play (a coin, a pebble): its own small group in the world, taken away with remove() */
   add(t) { if (!this.ok || !this.root) return; const P = CFG.PAL, o = new this.T.Group(), r = t.obj.radius || 6; this.root.add(o);
-    if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
+    if (t.key === 'arrow') { this.box(o, 26, 2, 2, t.obj.color || '#d6a87c', 0, -1, 0); this.box(o, 5, 4, 4, '#ffffff', -12, -2, 0); this.box(o, 4, 3, 3, '#8f86a6', 14, -1.5, 0); } /* a shaft, white fletching, a grey tip, along +x */
+    else if (t.obj.shape === 'berry') { this.box(o, r * 1.6, r * 1.6, r * 1.6, t.obj.color || P.berry, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.5, '#9fdcb0', 0, r * 1.6, 0); }
+    else if (t.obj.shape === 'gem') { this.box(o, r * 1.2, r * 1.8, r * 1.2, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 0.6, r * 0.6, r * 0.6, '#ffffff', r * 0.2, r * 1.2, r * 0.2); }
+    else if (t.obj.shape === 'blob') { this.box(o, r * 1.8, r * 1.1, r * 1.8, t.obj.color || P.item, 0, 0, 0); this.box(o, r * 1.0, r * 0.5, r * 1.0, t.obj.color || P.item, 0, r * 1.1, 0); }
+    else if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
     else if (t.obj.slot) { const c = t.obj.color || P.item; /* a piece of gear on the ground: a little parcel of its colour with a white glint */
       this.box(o, r * 1.6, r * 1.1, r * 1.6, c, 0, 0, 0); this.box(o, r * 0.6, r * 0.6, r * 0.6, '#ffffff', 0, r * 1.1, 0); }
     else this.box(o, r * 2, r * 2, r * 2, t.obj.color || P.pebble, 0, -r, 0);
@@ -131,10 +155,18 @@ const Stage = {
       const bl = m.userData.blade; if (bl && wp) { if (p.swingT > 0) { const k = 1 - p.swingT / wp.swing_time, half = p.swingHalf;
           m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, -1.1); } }
     for (const it of Wd.items) if (it.mesh) { it.mesh.position.set(it.obj.x, it.obj.z + 6 + Math.sin(it.obj.spin) * 2, it.obj.y); it.mesh.rotation.y = it.obj.spin; }
-    for (const sh of Wd.shots) if (sh.mesh) sh.mesh.position.set(sh.obj.x, 22, sh.obj.y);
+    for (const sh of Wd.shots) if (sh.mesh) { sh.mesh.position.set(sh.obj.x, 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; }
+    /* the hurt player blinks while safe from another hurt */
+    if (m) m.visible = !(p.safeT > 0) || Math.sin(Game.time * CFG.FOE.hurtBlink * 2) > 0;
+    /* the foes: a slime squashes and stretches through its hop, a wolf drops low in its crouch (its warning), a hit one swells for a moment */
+    for (const f of Wd.foes) { const o = f.obj, g = f.mesh; if (!g) continue; const B = g.userData.body, fl = o.flashT > 0 ? 1 + o.flashT / CFG.FOE.flash * 0.25 : 1;
+      g.position.set(o.x, o.z || 0, o.y); g.rotation.y = -o.face;
+      if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
+      else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
+        const low = o.crouchT > 0 ? 0.62 : 1; B.scale.set(fl * (o.crouchT > 0 ? 1.1 : 1), low * fl, fl); B.rotation.z = o.crouchT > 0 ? -0.12 : o.lungeT > 0 ? 0.1 : 0; } }
     for (const b of Wd.bushes) if (b.mesh) { const w = b.wob > 0 ? Math.sin(b.wob * 40) * b.wob * 0.6 : 0; b.mesh.rotation.z = w * 0.4; b.mesh.rotation.x = w * 0.3; b.mesh.scale.y = 1 + Math.abs(w) * 0.3; } },
   /* draws the scene from the fixed isometric camera, looking at focus */
-  render(t) { if (!this.ok) return null; if (this.canvas.width !== Game.W || this.canvas.height !== CFG.H) this.resize(Game.W, CFG.H);
+  render(t) { if (!this.ok) return null; const dt = Math.min(0.05, Math.max(0, t - (this.lastT || t))); this.lastT = t; if (this.bits && this.bits.length) this.stepBits(dt); if (this.canvas.width !== Game.W || this.canvas.height !== CFG.H) this.resize(Game.W, CFG.H);
     const C = CFG.STAGE.cam, p = C.pitch * Math.PI / 180, y = C.yaw * Math.PI / 180, f = this.at(this.focus.x, this.focus.y);
     this.cam.position.set(f.x + Math.sin(y) * Math.cos(p) * C.dist, f.y + Math.sin(p) * C.dist, f.z + Math.cos(y) * Math.cos(p) * C.dist); this.cam.lookAt(f); this.cam.updateMatrixWorld();
     this.R.render(this.scene, this.cam); return this.canvas; },

@@ -2,13 +2,15 @@
 // begs for coins, throws pebbles with a sling and, once the smith has sold them one, swings a sword.
 
 // speed is how fast they walk (world units a second); max_hp is their full health in hearts; radius is how wide they are for bumping into things;
-// start_gold is the gold in their pockets when a run starts; sling_reload is the seconds between two pebbles.
-define('player', { speed: 230, max_hp: 5, radius: 14, start_gold: 0, sling_reload: 0.35 });
+// start_gold is the gold in their pockets when a run starts; sling_reload is the seconds between two pebbles; safe_time is how long
+// (seconds) after a hurt nothing can hurt them again (they blink); shake is how hard the screen shakes when they are hurt.
+define('player', { speed: 230, max_hp: 5, radius: 14, start_gold: 0, sling_reload: 0.35, safe_time: 0.9, shake: 6 });
 
-// When a run starts: full health, empty pockets, and a word about them.
+// When a run starts: full health, empty pockets, no fame yet, and a word about them.
 when('player', 'spawn', function (e) {
   this.hp = this.max_hp;
   this.gold = this.start_gold;
+  this.fame = 0;
   Events.run('Say', { text: 'My pockets are empty...' }, this);
 });
 
@@ -23,10 +25,14 @@ when('player', 'full', function (e) {
   Events.run('PlaySound', { sound: 'full' }, this);
 });
 
-// When something hits them: they lose that much health, less the share their worn armour takes off, and at 0 they die.
+// When something hurts them (a slime's touch, a wolf's bite, an arrow): they lose that much health, less the share their worn
+// armour takes off; the screen shakes, they blink for safe_time, and at 0 they die.
 when('player', 'hit', function (e) {
+  if (this.hp <= 0) return;
   const armour = Events.know('player.armour', this);
   this.hp = Math.max(0, this.hp - (e.amount || 1) * (1 - armour));
+  Events.run('Shield', { time: this.safe_time }, this);
+  Events.run('Shake', { amount: this.shake }, this);
   Events.run('PlaySound', { sound: 'hurt' }, this);
   if (this.hp <= 0) Events.fire('die', { by: e.source || 'harm' }, this);
 });

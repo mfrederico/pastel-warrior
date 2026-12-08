@@ -48,9 +48,9 @@ const CFG = {
   // the HUD (hearts, gold, what is in hand, the BAG button): how much bigger it is drawn on a touch screen
   HUD: { touch: 1.5 },
   // the player's walk: how near a clicked spot counts as reached, and how near a thing must be to use it with E (world units)
-  WALK: { arrive: 10, use: 70, pick: 2.2, stuck: 0.2, turn: 5, holdFire: 0.25, doubleTap: 0.28, tapMin: 0.5, tapSame: 0.7 }, // doubleTap: the most seconds between two taps of a direction that make a dash (Dash Boots); tapMin: how far the stick or keys must push to count as a tap; tapSame: how alike the two taps' directions must be (cosine); turn: how fast the townsfolk turn to face you; holdFire: how long the left mouse button is held before it starts slinging (a quick click walks); pick: how many of a thing's radii a click may land from it and still pick it; stuck: a walker that covers less than this share of its step gives up the walk
+  WALK: { reachIn: 0.7, arrive: 10, use: 70, pick: 2.2, stuck: 0.2, turn: 5, holdFire: 0.25, doubleTap: 0.28, tapMin: 0.5, tapSame: 0.7 }, // reachIn: how far into the sword's reach a click on a foe walks before it swings (a share of the reach); doubleTap: the most seconds between two taps of a direction that make a dash (Dash Boots); tapMin: how far the stick or keys must push to count as a tap; tapSame: how alike the two taps' directions must be (cosine); turn: how fast the townsfolk turn to face you; holdFire: how long the left mouse button is held before it starts slinging (a quick click walks); pick: how many of a thing's radii a click may land from it and still pick it; stuck: a walker that covers less than this share of its step gives up the walk
   // the autopilot (soak tests): how long it walks toward each waypoint before picking another, and how near counts as reached
-  BOT: { leg: 7, near: 40, useEvery: 0.8, coinSeek: 260, begWait: 10, slingAt: 300, bushTime: 2.5, bagEvery: 12 }, // coinSeek: how far it goes for a coin; begWait: how long before it asks the same person again; slingAt: how near a bush before it slings at it; bushTime: how long it swings at one bush; bagEvery: how often it opens the bag
+  BOT: { leg: 7, near: 40, useEvery: 0.8, coinSeek: 260, begWait: 10, slingAt: 300, bushTime: 2.5, bagEvery: 12, fightSeek: 2400, dodge: 260, stuck: 1.5, stuckMove: 24, skip: 8 }, // fightSeek: how far it goes for a foe; dodge: how near a crouching wolf before it steps aside; stuck: how often (seconds) it checks it is getting somewhere, stuckMove how far it must have gone, skip how long (seconds) it then leaves that target alone; coinSeek: how far it goes for a coin; begWait: how long before it asks the same person again; slingAt: how near a bush before it slings at it; bushTime: how long it swings at one bush; bagEvery: how often it opens the bag
   // coins and other pickups popping out of a thing: how far they hop (near to far), the spread of their fan (radians), how long a hop
   // takes and how high it goes, their fall, spin and how fast they roll to the player once inside their magnet
   DROP: { near: 30, far: 60, fan: 0.9, hop: 0.45, height: 40, gravity: 700, spin: 5, roll: 320 },
@@ -61,6 +61,17 @@ const CFG = {
   BAG: { slots: 8, armourCap: 0.8, tick: 1 },
   // lost gear lying in the forest at the start of a run: how many, how far from town at least, and what it may be
   LOOT: { count: 2, minDist: 700, lost: ['ring-of-mending', 'ring-of-sparks', 'dash-boots', 'shell-mail'] },
+  // the forest's enemy camps, placed anew each run: how many, how near town the nearest may be, the room between two camps, how far a
+  // camp's foes stand from its centre, and how far a foe follows the player from its camp before it turns back. Each tier's foes
+  // ([key, fewest, most]) are used from its dist (world units from town) outward: harder camps further from town
+  CAMPS: { count: 18, minDist: 430, gap: 240, spread: 70, leash: 420,
+    tiers: [{ dist: 0, foes: [['slime', 2, 3]] }, { dist: 750, foes: [['slime', 1, 2], ['thornwolf', 1, 2]] }, { dist: 1000, foes: [['thornwolf', 2, 3], ['goblin', 1, 2]] }] },
+  // how every foe moves (each foe's own speed, sight and timings are in its piece): lose is how many of its sight away the player
+  // must get before it gives up; homeNear is how near its camp counts as back home; stroll is the share of its speed it ambles at,
+  // rest the longest it stands about (seconds); townPad keeps foes this far outside the town; knock is how long a knock-back lasts
+  // (seconds); hopH is how high a slime's hop goes; flee is how much faster an archer runs away than it walks; strafe is the share
+  // of its speed it sidesteps at; flash is how long a hit foe flashes (seconds); hurtBlink is how fast the hurt player blinks
+  FOE: { lose: 1.6, homeNear: 40, stroll: 0.35, rest: 2.5, townPad: 50, knock: 0.18, hopH: 26, flee: 1.25, strafe: 0.45, flash: 0.15, hurtBlink: 18 },
   // the bindings: game code asks for an action, never a key. keys: keyboard codes; mouse: 0 left, 2 right; click: what a click
   // or tap does. Left click on the ground walks there (click to move); left click on a thing fires at it or uses it; right click attacks.
   CONTROLS: {

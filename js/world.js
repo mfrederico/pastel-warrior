@@ -23,7 +23,7 @@ const World = {
       const o = { x: Math.cos(h.a) * r, y: Math.sin(h.a) * r, face: h.a + Math.PI, home: h.a + Math.PI, walk: 0, moving: false }; this.town.push({ key, obj: o }); this.emit('spawn', key, {}, o); });
     for (let i = 0; i < W.folk; i++) { const a = Rng.rand(0, TAU), f = { x: Math.cos(a) * W.folkRoam * 0.5, y: Math.sin(a) * W.folkRoam * 0.5, face: a, walk: 0, moving: false, goal: null, wait: Rng.rand(0, W.folkWait), look: i % CFG.PAL.folk.length };
       this.folk.push(f); this.emit('spawn', 'passerby', {}, f); }
-    this.genLoot();
+    this.genLoot(); this.genCamps(); this.botSeen = { x: this.player.x, y: this.player.y, t: CFG.BOT.stuck };
     if (typeof Stage !== 'undefined' && Stage.ok) Stage.build(this);
   },
   emit(ev, key, facts, obj) { if (typeof Events !== 'undefined') Events.emit(ev, key, facts, obj); },
@@ -95,7 +95,7 @@ const World = {
 
   /* ---- a step of play ---- */
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
-    this.updatePlayer(dt); for (const f of this.folk) this.updateFolk(f, dt);
+    this.updatePlayer(dt); this.updateFoes(dt); for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
     this.updateItems(dt); this.updateShots(dt); this.updateGear(dt);
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
@@ -107,8 +107,9 @@ const World = {
     let dx = 0, dy = 0;
     if (a.x || a.y) { const d = Stage.dir(a.x, a.y); dx = d.x; dy = d.y; p.target = null; p.useOn = null; }
     else if (p.target) { if (p.useOn) { p.target.x = p.useOn.obj.x; p.target.y = p.useOn.obj.y; } /* walking to someone follows them as they stroll */
-      const tx = p.target.x - p.x, ty = p.target.y - p.y, d = Math.hypot(tx, ty), stop = p.useOn ? CFG.WALK.use * 0.5 : CFG.WALK.arrive;
-      if (d <= stop) { if (p.useOn) this.use(p.useOn); p.target = null; p.useOn = null; } else { dx = tx / d; dy = ty / d; } }
+      const foe = p.useOn && this.isFoe(p.useOn.key), tx = p.target.x - p.x, ty = p.target.y - p.y, d = Math.hypot(tx, ty), stop = foe ? p.gear.weapon.reach * CFG.WALK.reachIn : p.useOn ? CFG.WALK.use * 0.5 : CFG.WALK.arrive;
+      if (foe && p.useOn.obj.gone) { p.target = null; p.useOn = null; } /* the foe it walked to is gone */
+      else if (d <= stop) { if (foe) this.attack(p.useOn.obj); else if (p.useOn) this.use(p.useOn); p.target = null; p.useOn = null; } else { dx = tx / d; dy = ty / d; } }
     p.moving = !!(dx || dy); const sp = this.speedNow(); /* the walk speed with the worn gear's speed_bonus (boots) */
     if (p.dashT > 0) { p.dashT -= dt; this.move(p, Math.cos(p.dashA) * p.dashS * dt, Math.sin(p.dashA) * p.dashS * dt, p.radius); p.moving = true; p.walk += dt * p.dashS / p.radius; }
     else if (p.moving) { const was = { x: p.x, y: p.y }; this.move(p, dx * sp * dt, dy * sp * dt, p.radius); p.face = Math.atan2(dy, dx); p.walk += dt * sp / p.radius;
@@ -142,7 +143,8 @@ const World = {
     this.emit('spawn', key, { by: 'player' }, o); o.vx = Math.cos(a) * o.speed; o.vy = Math.sin(a) * o.speed;
     const s = { key, obj: o }; this.shots.push(s); p.face = a; p.reload = p.sling_reload; Stage.add(s); },
   updateShots(dt) { for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i], o = s.obj; o.age += dt; o.x += o.vx * dt; o.y += o.vy * dt;
-      if (!o.gone) for (const t of this.targets()) if (!o.hitSet.includes(t.obj) && U.hit(o.x, o.y, o.radius, t.obj.x, t.obj.y, t.obj.radius)) { o.hitSet.push(t.obj); o.struck = t; this.emit('strike', s.key, { what: t.key }, o); if (o.gone) break; }
+      if (!o.gone && o.foe) { const p = this.player; if (U.hit(o.x, o.y, o.radius, p.x, p.y, p.radius)) { o.struck = { key: 'player', obj: p }; this.emit('strike', s.key, { what: 'player' }, o); } }
+      else if (!o.gone) for (const t of this.targets()) if (!o.hitSet.includes(t.obj) && U.hit(o.x, o.y, o.radius, t.obj.x, t.obj.y, t.obj.radius)) { o.hitSet.push(t.obj); o.struck = t; this.emit('strike', s.key, { what: t.key }, o); if (o.gone) break; }
       if (!o.gone) this.eachNear(o.x, o.y, so => { if (Math.hypot(so.x - o.x, so.y - o.y) < so.r + o.radius) { o.struck = null; this.emit('strike', s.key, { what: so.kind }, o); return false; } });
       if (o.gone || o.age > o.life) { Stage.remove(s); this.shots.splice(i, 1); } } },
   /* the sword's swing: every target within its reach and arc toward (x, y) is hit with its damage */
@@ -151,12 +153,12 @@ const World = {
     const a = Math.atan2(at.y - p.y, at.x - p.x), half = w.arc * CFG.DEG / 2; p.face = a; p.swingFace = a; p.swingHalf = half; p.swingT = w.swing_time; p.target = null; p.useOn = null;
     this.emit('swing', w.key, { by: 'player' }, w);
     for (const t of this.targets()) { const dx = t.obj.x - p.x, dy = t.obj.y - p.y, d = Math.hypot(dx, dy); if (d > w.reach + t.obj.radius) continue;
-      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < t.obj.radius) this.emit('hit', t.key, { amount: w.damage, source: 'sword' }, t.obj); } },
+      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < t.obj.radius) this.hitThing(t, w.damage, 'sword'); } },
 
   /* ---- things on the ground: coins pop out with a hop, then roll to the player once they are near (each coin's magnet) ---- */
   drop(key, n, from) { const D = CFG.DROP, p = this.player;
     for (let k = 0; k < n; k++) { const a = Math.atan2(p.y - from.y, p.x - from.x) + U.rand(-D.fan, D.fan), r = U.rand(D.near, D.far);
-      const o = { x: from.x, y: from.y, z: D.height * 0.5, vz: D.height / D.hop * 2, hop: D.hop, gx: (Math.cos(a) * r) / D.hop, gy: (Math.sin(a) * r) / D.hop, spin: U.rand(0, TAU), met: false };
+      const o = { key, x: from.x, y: from.y, z: D.height * 0.5, vz: D.height / D.hop * 2, hop: D.hop, gx: (Math.cos(a) * r) / D.hop, gy: (Math.sin(a) * r) / D.hop, spin: U.rand(0, TAU), met: false };
       this.emit('spawn', key, {}, o); const it = { key, obj: o }; this.items.push(it); Stage.add(it); } },
   updateItems(dt) { const p = this.player, G = CFG.DROP.gravity;
     for (let i = this.items.length - 1; i >= 0; i--) { const it = this.items[i], o = it.obj; o.spin += dt * CFG.DROP.spin;
@@ -166,18 +168,21 @@ const World = {
       if (o.gone) { Stage.remove(it); this.items.splice(i, 1); } } },
 
   /* a click or tap on the screen: on a thing, walk to it and use it; on the ground, walk there */
-  /* a click on a target (a bush now, enemies later) fires the sling at it ("fire: click a target") */
+  /* a click on an enemy with a sword in hand walks into reach and swings ("attack: click an enemy"); a click on any other target
+     (a bush, or an enemy with no sword yet) fires the sling at it ("fire: click a target") */
   click(c) { const g = Stage.ground(c.x, c.y); if (!g) return; const p = this.player, t = this.thingAt(g.x, g.y);
+    if (t && this.isFoe(t.key) && p.gear.weapon) { p.target = { x: t.obj.x, y: t.obj.y }; p.useOn = t; return; }
     if (t && this.isTarget(t.key)) { if (p.reload <= 0) this.shoot(t.obj.x, t.obj.y); return; }
     p.target = { x: t ? t.obj.x : g.x, y: t ? t.obj.y : g.y }; p.useOn = t; },
   things() { const out = [{ key: 'player', obj: this.player }]; for (const t of this.town) out.push(t); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
-    for (const i of this.items) out.push(i); for (const s of this.shots) out.push(s); return out; },
+    for (const f of this.foes) out.push(f); for (const i of this.items) out.push(i); for (const s of this.shots) out.push(s); return out; },
   /* what E or a click can use: the townsfolk and the bushes (things on the ground are picked up by walking over them) */
   usable() { const out = this.town.slice(); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b }); return out; },
-  /* what a pebble or the sword can hit: bushes now (enemies join in later tasks) */
-  isTarget(key) { return key === 'bush'; },
-  targets() { return this.bushes.map(b => ({ key: 'bush', obj: b })); },
-  thingAt(x, y) { let best = null, bd = Infinity; for (const t of this.usable()) { const d = Math.hypot(t.obj.x - x, t.obj.y - y); if (d < t.obj.radius * CFG.WALK.pick && d < bd) { bd = d; best = t; } } return best; },
+  /* what a pebble or the sword can hit: the bushes and the foes */
+  isTarget(key) { return key === 'bush' || this.isFoe(key); },
+  targets() { return this.bushes.map(b => ({ key: 'bush', obj: b })).concat(this.foes); },
+  /* what a click lands on: a foe first (the thing a click on it is most likely for), else anything usable */
+  thingAt(x, y) { let best = null, bd = Infinity; for (const t of this.foes.concat(this.usable())) { const d = Math.hypot(t.obj.x - x, t.obj.y - y); if (d < t.obj.radius * CFG.WALK.pick && d < bd) { bd = d; best = t; } } return best; },
   nearestUsable(x, y, r) { let best = null, bd = r; for (const t of this.usable()) { const d = Math.hypot(t.obj.x - x, t.obj.y - y) - t.obj.radius; if (d < bd) { bd = d; best = t; } } return best; },
   use(t) { const p = this.player; p.face = Math.atan2(t.obj.y - p.y, t.obj.x - p.x); this.emit('use', t.key, { by: 'player' }, t.obj); },
 
@@ -187,7 +192,7 @@ const World = {
 
   /* ---- the autopilot: a beggar's day. With no sword it picks up coins, begs from whoever it has not asked lately and, with
      enough gold, walks to the smith and buys the Twig Sword (the shop's own bot buys). With a sword it walks out to the bushes,
-     swings at them and slings pebbles. It walks by setting a walk target and uses things on arrival, as a click would ---- */
+     goes for the nearest foe (stepping out of a crouching wolf's line), swings at it and slings pebbles; with no foe near, the bushes. It walks by setting a walk target and uses things on arrival, as a click would ---- */
   bot(dt) { const p = this.player, B = CFG.BOT; this.botT -= dt; this.botUse -= dt; this.botBag -= dt; this.botAim = null;
     /* a look in the bag now and then (the bag screen's own bot wears what it finds there, then closes it) */
     if (this.botBag <= 0) { this.botBag = B.bagEvery; Input.tapKey('KeyI'); return; }
@@ -198,13 +203,18 @@ const World = {
     if (!p.gear.weapon) { if (p.useOn) return; /* on the way to someone: let the walk finish and the use happen */
       const folk = this.town.filter(t => t.key !== 'smith').concat(this.folk.map(f => ({ key: 'passerby', obj: f }))), ready = folk.filter(t => this.t >= (this.botBeg.get(t.obj) || 0));
       const who = this.nearest(ready.length ? ready : folk, p, Infinity); if (who) { this.botBeg.set(who.obj, this.t + B.begWait); p.target = { x: who.obj.x, y: who.obj.y }; p.useOn = who; } return; }
-    /* armed: out to the nearest bushes, swinging when one is in reach and throwing a pebble at it now and then */
-    const bush = this.nearest(this.targets(), p, Infinity); if (!bush) return; this.botAim = { x: bush.obj.x, y: bush.obj.y };
-    const d = Math.hypot(bush.obj.x - p.x, bush.obj.y - p.y);
+    /* armed: out to the nearest foe on this side of the river, swinging when it is in reach and slinging pebbles on the way; a wolf
+       crouching nearby first makes it step aside, out of the lunge's line. With no foe left, the bushes: swing at them for coins */
+    this.botSeen.t -= dt; if (this.botSeen.t <= 0) { if (this.botGoal && p.target && Math.hypot(p.x - this.botSeen.x, p.y - this.botSeen.y) < B.stuckMove) this.botGoal.botSkip = this.t + B.skip; this.botSeen = { x: p.x, y: p.y, t: B.stuck }; }
+    const wolf = this.foes.find(f => f.obj.crouchT > 0 && Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < B.dodge);
+    if (wolf) { const a = wolf.obj.lungeA + Math.PI / 2 * wolf.obj.spin; p.target = { x: p.x + Math.cos(a) * B.dodge * 0.5, y: p.y + Math.sin(a) * B.dodge * 0.5 }; p.useOn = null; return; }
+    const side = o => Math.sign(o.x - this.riverX(o.y)), mine = side(p), foe = this.nearest(this.foes.filter(f => side(f.obj) === mine), p, B.fightSeek);
+    const goal = foe || this.nearest(this.targets().filter(t => !this.isFoe(t.key)), p, Infinity); if (!goal) return; this.botGoal = goal.obj; this.botAim = { x: goal.obj.x, y: goal.obj.y };
+    const d = Math.hypot(goal.obj.x - p.x, goal.obj.y - p.y), reach = p.gear.weapon.reach + (goal.obj.radius || 0) * 0.5;
     /* a bush only gives so many coins: after bushTime in reach of one the bot moves on to the next */
-    if (d < p.gear.weapon.reach) { p.target = null; if (p.swingT <= 0) Input.tapKey('KeyL'); if (this.botBush !== bush.obj) { this.botBush = bush.obj; this.botT = B.bushTime; } else if (this.botT <= 0) bush.obj.botDone = true; }
-    else { p.target = { x: bush.obj.x, y: bush.obj.y }; p.useOn = null; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } } },
-  nearest(list, p, max) { let best = null, bd = max; for (const t of list) { if (t.obj.botDone) continue; const d = Math.hypot(t.obj.x - p.x, t.obj.y - p.y); if (d < bd) { bd = d; best = t; } } return best; },
+    if (d < reach) { p.target = null; if (p.swingT <= 0) Input.tapKey('KeyL'); if (!foe) { if (this.botBush !== goal.obj) { this.botBush = goal.obj; this.botT = B.bushTime; } else if (this.botT <= 0) goal.obj.botDone = true; } }
+    else { p.target = { x: goal.obj.x, y: goal.obj.y }; p.useOn = null; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } } },
+  nearest(list, p, max) { let best = null, bd = max; for (const t of list) { if (t.obj.botDone || t.obj.botSkip > this.t) continue; const d = Math.hypot(t.obj.x - p.x, t.obj.y - p.y); if (d < bd) { bd = d; best = t; } } return best; },
 
   /* ---- what the pieces can do and ask (assets/events-vocab.json) ---- */
   wire() {
@@ -223,13 +233,24 @@ const World = {
     Events.action('OpenShop', (ctx) => Game.go('shop', { smith: ctx.target }));
     Events.action('Vanish', (ctx) => { ctx.target.gone = true; });
     /* a pebble (or any thing that struck something) deals a hit to what it struck */
-    Events.action('Damage', (ctx, a) => { const t = ctx.target.struck; if (t) this.emit('hit', t.key, { amount: +a.amount || 1, source: ctx.key || 'pebble' }, t.obj); });
-    Events.action('EndRun', () => { Game.score = Math.max(Game.score, 0); Game.setBest(); Game.go('gameover'); });
+    Events.action('Damage', (ctx, a) => { const t = ctx.target.struck; if (!t) return; if (t.key === 'player') this.harm(+a.amount || 1, ctx.key || 'arrow'); else this.hitThing(t, +a.amount || 1, ctx.key || 'pebble'); });
+    /* the run ends: the fame earned is the score, kept as the best when it beats it */
+    Events.action('EndRun', () => { Game.score = Math.max(0, (this.player && this.player.fame) || 0); Game.setBest(); Game.go('gameover'); });
+    /* the foes' functions (js/foes.js): hurt the player, be knocked back, lunge, shoot */
+    Events.action('Harm', (ctx, a) => this.harm(+a.amount || 1, ctx.key || 'harm'));
+    Events.action('Knock', (ctx, a) => this.knock(ctx.target, +a.force || 0));
+    Events.action('Lunge', (ctx, a) => this.lunge(ctx.target, +a.crouch, +a.speed, +a.time));
+    Events.action('ShootAt', (ctx, a) => this.foeShoot(ctx.target, String(a.item || 'arrow')));
+    Events.action('GiveFame', (ctx, a) => { const p = this.player, n = Math.round(+a.amount || 0); if (!p || !n) return; p.fame = (p.fame || 0) + n; Game.score = p.fame; Game.msg('+' + n + ' fame', '#c9a2ff'); });
+    Events.action('Shield', (ctx, a) => { if (this.player) this.player.safeT = +a.time || 0; });
+    Events.action('Shake', (ctx, a) => { Game.shake = Math.max(Game.shake, +a.amount || 0); });
+    Events.action('Burst', (ctx, a) => Stage.burst(ctx.target.x, ctx.target.y, String(a.color || ctx.target.color || '#ffffff'), Math.max(1, Math.round(+a.count || 1))));
     Events.state('player.hp', () => this.player ? this.player.hp : 0);
     Events.state('player.gold', () => this.player ? this.player.gold || 0 : 0);
     Events.state('player.armed', () => this.player && this.player.gear && this.player.gear.weapon ? 'yes' : 'no');
     Events.state('player.room', () => this.player && this.player.bag && this.bagFree() > 0 ? 'yes' : 'no');
     Events.state('player.armour', () => this.player && this.player.gear ? this.armourNow() : 0);
+    Events.state('player.fame', () => this.player ? this.player.fame || 0 : 0);
     Events.state('game.time', () => this.t);
     Events.target('player', () => this.player ? [{ key: 'player', obj: this.player }] : []);
     Events.target('nearby', (ctx, a) => this.things().filter(t => t.obj !== ctx.target && Math.hypot(t.obj.x - ctx.x, t.obj.y - ctx.y) < a.radius));

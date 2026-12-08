@@ -15,6 +15,7 @@ const Scenes = {
       Render.stage(c); c.fillStyle = 'rgba(255,240,250,0.35)'; c.fillRect(0, 0, Game.W, CFG.H);
       Draw.text('PASTEL WARRIOR', Game.W / 2, CFG.H / 2 - 70, 72, '#ff9fc4', 'center');
       Draw.text('From beggar to hero of Puddlebrook', Game.W / 2, CFG.H / 2 - 10, 22, '#7d6b99', 'center');
+      if (Game.best > 0) Draw.text('Best fame ' + Game.best, Game.W / 2, CFG.H / 2 + 30, 18, '#a48ad6', 'center');
       const r = this.playRect(); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, 'PLAY', '#c9b6ff', '#4a3a66');
       const s = this.soundRect(); Draw.button(s.x + s.w / 2, s.y + s.h / 2, s.w, s.h, Settings.data.sound ? 'SOUND ON' : 'SOUND OFF', 'rgba(255,255,255,0.7)', '#6b5a86', 15);
     },
@@ -94,7 +95,8 @@ const Scenes = {
       Draw.text('WORN', P.x + 36, P.y + 80, 18, '#a497b8'); Draw.text('BAG · ' + World.bagFree() + ' free of ' + p.bag.length, P.x + 36, P.y + 214, 18, '#a497b8');
       for (let i = 0; i < n; i++) { const r = this.cell(i), o = World.itemAt(i), on = i === this.sel;
         Draw.roundRect(r.x, r.y, r.w, r.h, 12, i < S.length ? '#f4eefc' : '#ffffff', on ? '#ff9fc4' : 'rgba(107,90,134,0.25)', on ? 5 : 2);
-        if (o) { Draw.roundRect(r.x + r.w / 2 - 20, r.y + 14, 40, 40, 8, o.color || CFG.PAL.item); Draw.text(o.title || o.key, r.x + r.w / 2, r.y + 76, 13, '#6b5a86', 'center'); }
+        if (o) { Draw.roundRect(r.x + r.w / 2 - 20, r.y + 14, 40, 40, 8, o.color || CFG.PAL.item); Draw.text(o.title || o.key, r.x + r.w / 2, r.y + 76, 13, '#6b5a86', 'center');
+          if (o.count > 1) Draw.text('x' + o.count, r.x + r.w - 8, r.y + 24, 16, '#6b5a86', 'right'); } /* a stack (gel, elements): how many */
         else if (i < S.length) Draw.text(S[i], r.x + r.w / 2, r.y + r.h / 2 + 6, 17, '#c2b6d6', 'center'); }
       /* the chosen item: its name, what it does, and what it would sell for */
       const o = World.itemAt(this.sel), dx = P.x + 480, smith = World.town.find(t => t.key === 'smith');
@@ -114,7 +116,9 @@ const Scenes = {
   gameover: {
     t: 0, enter() { this.t = 0; playButtons(false); },
     update(dt) { this.t += dt; if (this.t > 0.8 && (Controls.once('confirm') || Input.taps.length)) Game.go('play'); },
-    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.55)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('YOUR STORY ENDS HERE', Game.W / 2, CFG.H / 2, 56, '#ffb3c9', 'center'); },
+    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.55)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('YOUR STORY ENDS HERE', Game.W / 2, CFG.H / 2, 56, '#ffb3c9', 'center');
+      Draw.text('Fame ' + Game.score + '  ·  Best ' + Game.best, Game.W / 2, CFG.H / 2 + 50, 24, '#fff', 'center');
+      if (this.t > 0.8) Draw.text(Input.touch ? 'Tap to begin again' : 'Space to begin again', Game.W / 2, CFG.H / 2 + 92, 18, '#f1e8ff', 'center'); },
     bot(dt) { if (this.t > 1) Input.tapKey('Space'); },
   },
 };

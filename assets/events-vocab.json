@@ -150,6 +150,81 @@
       "groups": [
         "ui"
       ]
+    },
+    "slime": {
+      "name": "Slime",
+      "about": "Slime: a mint, wobbling cube near town that hops at the player in bursts and hurts on touch; drops gel",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "thornwolf": {
+      "name": "Thornwolf",
+      "about": "Thornwolf: a lilac voxel wolf with pink thorns, in packs in the deep forest; circles, crouches, then lunges in a straight line",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "goblin": {
+      "name": "Goblin archer",
+      "about": "Goblin archer: a small goblin in a peach hood in the far clearings; keeps its distance, shoots arrows, runs if you close in",
+      "groups": [
+        "enemy"
+      ]
+    },
+    "arrow": {
+      "name": "Arrow",
+      "about": "Arrow: what a goblin archer looses at the player; dodge it",
+      "groups": [
+        "shot",
+        "foe-shot"
+      ]
+    },
+    "gel": {
+      "name": "Gel",
+      "about": "Gel: a wobbly mint blob a slime leaves; the baker wants it, stacks 5 to a bag slot",
+      "groups": [
+        "item",
+        "material",
+        "pickup"
+      ]
+    },
+    "leafsteel": {
+      "name": "Leafsteel",
+      "about": "Leafsteel: a leaf-shaped sliver of green metal from thornwolves; an element for the forge",
+      "groups": [
+        "item",
+        "material",
+        "element",
+        "pickup"
+      ]
+    },
+    "ember-shard": {
+      "name": "Ember shard",
+      "about": "Ember shard: a warm peach crystal goblins carry; an element for the forge",
+      "groups": [
+        "item",
+        "material",
+        "element",
+        "pickup"
+      ]
+    },
+    "moonstone": {
+      "name": "Moonstone",
+      "about": "Moonstone: a pale lilac glowing stone, rarely carried by goblins; a rare element for the forge",
+      "groups": [
+        "item",
+        "material",
+        "element",
+        "pickup"
+      ]
+    },
+    "berry": {
+      "name": "Heart berry",
+      "about": "Heart berry: a plump pink berry foes drop now and then; walking over it heals",
+      "groups": [
+        "pickup"
+      ]
     }
   },
   "events": {
@@ -160,7 +235,8 @@
         "by": {
           "about": "who made it",
           "values": [
-            "player"
+            "player",
+            "foe"
           ]
         }
       }
@@ -179,7 +255,7 @@
     },
     "touch": {
       "say": "it is touched",
-      "about": "the player walked into it (once each time they enter it)",
+      "about": "the player and it met (once each time they meet): the player walked into a bush, or a foe bumped into the player",
       "fields": {
         "by": {
           "about": "who touched it",
@@ -195,7 +271,7 @@
     },
     "hit": {
       "say": "it is hit",
-      "about": "it took a blow: from a pebble or the sword",
+      "about": "it took a blow: a pebble, a bolt or the sword (a foe or a bush), or a foe's touch or an arrow (the player)",
       "fields": {
         "amount": {
           "kind": "number",
@@ -207,7 +283,11 @@
             "pebble",
             "bolt",
             "sword",
-            "harm"
+            "harm",
+            "arrow",
+            "slime",
+            "thornwolf",
+            "goblin"
           ]
         }
       }
@@ -247,7 +327,7 @@
     },
     "strike": {
       "say": "it strikes something",
-      "about": "a thrown thing (a pebble, a bolt) met a bush, a tree, a house or another solid thing",
+      "about": "a thrown thing (a pebble, a bolt, an arrow) met a foe, the player, a bush, a tree, a house or another solid thing",
       "fields": {
         "what": {
           "about": "what it met",
@@ -256,7 +336,11 @@
             "tree",
             "house",
             "well",
-            "cave"
+            "cave",
+            "player",
+            "slime",
+            "thornwolf",
+            "goblin"
           ]
         }
       }
@@ -369,7 +453,11 @@
             "ring-of-sparks",
             "ring-of-mending",
             "hopper-boots",
-            "dash-boots"
+            "dash-boots",
+            "gel",
+            "leafsteel",
+            "ember-shard",
+            "moonstone"
           ]
         }
       }
@@ -387,7 +475,11 @@
             "ring-of-sparks",
             "ring-of-mending",
             "hopper-boots",
-            "dash-boots"
+            "dash-boots",
+            "gel",
+            "leafsteel",
+            "ember-shard",
+            "moonstone"
           ]
         },
         "price": {
@@ -413,12 +505,16 @@
       }
     },
     "timer": {
-      "say": "a second passes while it is worn",
-      "about": "each second, every worn item hears this",
+      "say": "its timer comes round",
+      "about": "each second every worn item hears this; a foe hears it every think seconds while it hunts the player",
       "fields": {
         "n": {
           "kind": "number",
           "about": "how many seconds so far"
+        },
+        "dist": {
+          "kind": "number",
+          "about": "how far the player is (a foe's timer)"
         }
       }
     }
@@ -458,7 +554,12 @@
         "item": {
           "default": "coin",
           "values": [
-            "coin"
+            "coin",
+            "gel",
+            "leafsteel",
+            "ember-shard",
+            "moonstone",
+            "berry"
           ]
         },
         "count": {
@@ -550,6 +651,91 @@
           "default": 0.15
         }
       }
+    },
+    "Harm": {
+      "about": "the player is hurt for that much (not while they still blink from the last hurt)",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    },
+    "Knock": {
+      "about": "it is thrown back, away from the player (a lunge or a crouch is cut short)",
+      "params": {
+        "force": {
+          "kind": "number",
+          "default": 250
+        }
+      }
+    },
+    "Lunge": {
+      "about": "it crouches (a warning line shows where it will go), then dashes straight at where the player was",
+      "params": {
+        "crouch": {
+          "kind": "number",
+          "default": 0.6
+        },
+        "speed": {
+          "kind": "number",
+          "default": 560
+        },
+        "time": {
+          "kind": "number",
+          "default": 0.34
+        }
+      }
+    },
+    "ShootAt": {
+      "about": "it looses a shot at the player",
+      "params": {
+        "item": {
+          "default": "arrow",
+          "values": [
+            "arrow"
+          ]
+        }
+      }
+    },
+    "GiveFame": {
+      "about": "the player earns fame (the score)",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    },
+    "Shield": {
+      "about": "the player cannot be hurt for that many seconds (they blink)",
+      "params": {
+        "time": {
+          "kind": "number",
+          "default": 0.9
+        }
+      }
+    },
+    "Shake": {
+      "about": "the screen shakes",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 6
+        }
+      }
+    },
+    "Burst": {
+      "about": "a puff of little cubes flies out of it",
+      "params": {
+        "count": {
+          "kind": "number",
+          "default": 8
+        },
+        "color": {
+          "default": ""
+        }
+      }
     }
   },
   "state": {
@@ -575,6 +761,10 @@
     },
     "player.armour": {
       "about": "the share of each hit the worn armour takes off (0 to 1)",
+      "kind": "number"
+    },
+    "player.fame": {
+      "about": "the fame the player has earned this run (the score)",
       "kind": "number"
     }
   },

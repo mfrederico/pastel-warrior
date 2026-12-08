@@ -1,0 +1,76 @@
+// The forest's enemies, as engine: the camps the generator places (harder further from town, CFG.CAMPS), each foe's movement by its
+// brain (hop: a slime's bursts; lunge: a wolf circling, crouching and lunging; archer: a goblin keeping its distance), its timer while
+// it hunts, touching the player, being hit (a flash), knock-backs, the shots foes throw (arrows) and the player's hurt. No rules here:
+// what a foe does on its timer, when touched, hit or killed is in its piece (js/pieces/slime.js, thornwolf.js, goblin.js) and the
+// enemies' group (js/pieces/group-enemy.js). A foe is { key, obj }; obj has the piece's values (speed, sight, max_hp...) and hp.
+Object.assign(World, {
+  foes: [], camps: [],
+
+  /* ---- the camps: a few foes round a spot in the forest; which foes depends on how far the spot is from town ---- */
+  genCamps() { const C = CFG.CAMPS, W = CFG.WORLD, h = W.size / 2 - W.cell * W.border; this.foes = []; this.camps = [];
+    for (let k = 0; k < C.count; k++) for (let t = 0; t < W.tries; t++) { const x = Rng.rand(-h, h), y = Rng.rand(-h, h), d = Math.hypot(x, y);
+      if (d < C.minDist || !this.free(x, y, W.treeGap) || this.camps.some(c => U.dist2(c.x, c.y, x, y) < C.gap * C.gap)) continue;
+      const tier = C.tiers.filter(T => d >= T.dist).pop() || C.tiers[0], camp = { x, y, tier: C.tiers.indexOf(tier) }; this.camps.push(camp);
+      for (const [key, lo, hi] of tier.foes) { const n = Rng.randi(lo, hi); for (let i = 0; i < n; i++) { const a = Rng.rand(0, TAU), r = Rng.rand(0, C.spread);
+        let fx = x + Math.cos(a) * r, fy = y + Math.sin(a) * r; if (this.wet(fx, fy)) { fx = x; fy = y; } this.spawnFoe(key, fx, fy, camp); } }
+      break; } },
+  /* a foe comes to be: its piece gives its values and hp on `spawn` */
+  spawnFoe(key, x, y, camp) { const o = { x, y, face: Rng.rand(0, TAU), home: { x: camp.x, y: camp.y }, walk: 0, moving: false, z: 0, state: 'idle', thinkT: Rng.rand(0, 1), n: 0,
+      hopT: Rng.rand(0, 1), hopLeft: 0, hopA: 0, crouchT: 0, lungeT: 0, lungeA: 0, knockT: 0, kx: 0, ky: 0, flashT: 0, goal: null, wait: Rng.rand(0, CFG.FOE.rest), spin: Rng.next() < 0.5 ? 1 : -1, touching: false };
+    this.emit('spawn', key, {}, o); const f = { key, obj: o }; this.foes.push(f); return f; },
+  isFoe(key) { return this.foes.some(f => f.key === key); },
+  /* a hit on something the player can strike: a foe flashes and turns on the player; its piece decides what the hit does */
+  hitThing(t, amount, source) { if (t.obj.flashT !== undefined && t.obj.brain) { t.obj.flashT = CFG.FOE.flash; t.obj.state = 'chase'; } this.emit('hit', t.key, { amount, source }, t.obj); },
+  /* the player is hurt (a foe's touch, an arrow): not while still blinking from the last hurt, and only in play */
+  harm(amount, source) { const p = this.player; if (!p || p.safeT > 0 || p.hp <= 0 || Game.state !== 'play') return; this.emit('hit', 'player', { amount, source }, p); },
+
+  /* ---- a step of every foe ---- */
+  updateFoes(dt) { const p = this.player; p.safeT = Math.max(0, (p.safeT || 0) - dt);
+    for (let i = this.foes.length - 1; i >= 0; i--) { const f = this.foes[i]; if (!f.obj.gone) this.updateFoe(f, dt); if (f.obj.gone) { Stage.remove(f); this.foes.splice(i, 1); } } },
+  updateFoe(f, dt) { const o = f.obj, p = this.player, F = CFG.FOE, W = CFG.WORLD; o.flashT = Math.max(0, o.flashT - dt);
+    const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(o.x - o.home.x, o.y - o.home.y), inTown = Math.hypot(p.x, p.y) < W.townR, busy = o.crouchT > 0 || o.lungeT > 0;
+    /* who it is after: it notices the player within its sight, gives up when the player gets away, hides in town or it strays too far, then goes home */
+    if (o.state === 'idle' && d < o.sight && !inTown) o.state = 'chase';
+    else if (o.state === 'chase' && !busy && (d > o.sight * F.lose || far > CFG.CAMPS.leash || inTown)) o.state = 'home';
+    else if (o.state === 'home' && far < F.homeNear) o.state = 'idle';
+    let vx = 0, vy = 0; const lunging = o.lungeT > 0; /* (a lunge that starts this step has not moved yet) */ const toward = (x, y, sp) => { const ax = x - o.x, ay = y - o.y, l = Math.hypot(ax, ay) || 1; vx = ax / l * sp; vy = ay / l * sp; };
+    if (o.knockT > 0) { o.knockT -= dt; vx = o.kx; vy = o.ky; }
+    else if (o.brain === 'hop') { /* bursts: a hop every hop_time, toward the player when hunting */
+      o.hopT -= dt; if (o.hopT <= 0) { o.hopT = o.hop_time; o.hopLeft = o.hop_len;
+        o.hopA = o.state === 'chase' ? Math.atan2(dy, dx) + U.rand(-0.3, 0.3) : o.state === 'home' ? Math.atan2(o.home.y - o.y, o.home.x - o.x) : U.rand(0, TAU); }
+      if (o.hopLeft > 0) { o.hopLeft -= dt; const sp = o.state === 'idle' ? o.hop_speed * F.stroll : o.hop_speed; vx = Math.cos(o.hopA) * sp; vy = Math.sin(o.hopA) * sp; o.face = o.hopA;
+        o.z = Math.sin(Math.PI * (1 - Math.max(0, o.hopLeft) / o.hop_len)) * F.hopH; } else o.z = 0; }
+    else if (o.brain === 'lunge' && o.lungeT > 0) { o.lungeT -= dt; vx = Math.cos(o.lungeA) * o.lungeS; vy = Math.sin(o.lungeA) * o.lungeS; o.face = o.lungeA; }
+    else if (o.brain === 'lunge' && o.crouchT > 0) { o.crouchT -= dt; o.face = o.lungeA; if (o.crouchT <= 0) o.lungeT = o.lungeLen; } /* the crouch: still, low, aimed (the telegraph) */
+    else if (o.state === 'chase' && o.brain === 'lunge') { /* circles at circle_at, swinging round the player */
+      const rad = U.clamp((d - o.circle_at) / o.circle_at, -1, 1), tx = -dy / d * o.spin, ty = dx / d * o.spin, mx = dx / d * rad + tx, my = dy / d * rad + ty, l = Math.hypot(mx, my) || 1;
+      vx = mx / l * o.speed; vy = my / l * o.speed; o.face = Math.atan2(dy, dx); }
+    else if (o.state === 'chase' && o.brain === 'archer') { /* keeps its distance: runs when the player closes in, comes nearer when far, sidesteps between */
+      if (d < o.flee_at) toward(o.x - dx, o.y - dy, o.speed * F.flee); else if (d > o.keep_at) toward(p.x, p.y, o.speed); else { vx = -dy / d * o.spin * o.speed * F.strafe; vy = dx / d * o.spin * o.speed * F.strafe; }
+      o.face = Math.atan2(dy, dx); }
+    else if (o.state === 'chase') toward(p.x, p.y, o.speed);
+    else if (o.state === 'home') toward(o.home.x, o.home.y, o.speed);
+    else { /* idle: ambles round its camp, standing about between strolls */
+      if (!o.goal) { if ((o.wait -= dt) <= 0) { const a = U.rand(0, TAU), r = U.rand(0, CFG.CAMPS.spread); o.goal = { x: o.home.x + Math.cos(a) * r, y: o.home.y + Math.sin(a) * r }; } }
+      else if (Math.hypot(o.goal.x - o.x, o.goal.y - o.y) < CFG.WALK.arrive) { o.goal = null; o.wait = U.rand(0.5, 1) * F.rest; }
+      else toward(o.goal.x, o.goal.y, o.speed * F.stroll); }
+    if (o.state !== 'chase' && o.brain !== 'hop' && (vx || vy) && o.knockT <= 0) o.face = Math.atan2(vy, vx); /* strolling or going home: it looks where it walks */
+    const was = { x: o.x, y: o.y }; if (vx || vy) this.move(o, vx * dt, vy * dt, o.radius);
+    const td = Math.hypot(o.x, o.y), keep = W.townR + F.townPad; if (td < keep) { o.x = o.x / (td || 1) * keep; o.y = o.y / (td || 1) * keep; } /* no foe enters town */
+    const moved = Math.hypot(o.x - was.x, o.y - was.y); o.moving = moved > 0.01; o.walk += moved / (o.radius || 10);
+    if (lunging && o.lungeT > 0 && moved < o.lungeS * dt * CFG.WALK.stuck) o.lungeT = 0; /* a lunge into a tree stops there */
+    if (o.goal && moved < o.speed * F.stroll * dt * CFG.WALK.stuck) { o.goal = null; o.wait = F.rest; }
+    /* its timer, while it hunts: the piece decides (the wolf crouches to lunge, the goblin shoots) */
+    if (o.state === 'chase' && Game.state === 'play') { o.thinkT -= dt; if (o.thinkT <= 0) { o.thinkT = o.think; o.n++; this.emit('timer', f.key, { n: o.n, dist: Math.round(d) }, o); } }
+    /* touching the player: once each time they meet (a slime bumps, a wolf's lunge lands) */
+    const on = U.hit(p.x, p.y, p.radius, o.x, o.y, o.radius); if (on && !o.touching && !o.gone) this.emit('touch', f.key, { by: 'player' }, o); o.touching = on; },
+
+  /* ---- what a foe's piece can do ---- */
+  /* pushed back away from the player (a hit, a bump); a lunge or a crouch is cut short */
+  knock(o, force) { const p = this.player, a = Math.atan2(o.y - p.y, o.x - p.x); o.kx = Math.cos(a) * force; o.ky = Math.sin(a) * force; o.knockT = CFG.FOE.knock; o.lungeT = 0; o.crouchT = 0; },
+  /* the wolf's lunge: a crouch of `crouch` seconds aimed where the player is now, then a straight dash at `speed` for `time` seconds */
+  lunge(o, crouch, speed, time) { if (o.crouchT > 0 || o.lungeT > 0 || o.knockT > 0) return false; const p = this.player; o.lungeA = Math.atan2(p.y - o.y, p.x - o.x); o.crouchT = crouch; o.lungeS = speed; o.lungeLen = time; o.face = o.lungeA; return true; },
+  /* a foe throws a shot (an arrow) at the player; its speed, damage and life are the shot's piece's */
+  foeShoot(from, key) { const p = this.player, a = Math.atan2(p.y - from.y, p.x - from.x), o = { x: from.x + Math.cos(a) * from.radius, y: from.y + Math.sin(a) * from.radius, dir: a, age: 0, hitSet: [], foe: true };
+    this.emit('spawn', key, { by: 'foe' }, o); o.vx = Math.cos(a) * o.speed; o.vy = Math.sin(a) * o.speed; from.face = a; const s = { key, obj: o }; this.shots.push(s); Stage.add(s); },
+});
