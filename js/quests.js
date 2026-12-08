@@ -29,8 +29,16 @@ Object.assign(World, {
     for (const t of this.town) { const o = t.obj, q = this.quests[t.key]; if (!o.quest_item || !q) continue;
       const e = { key: t.key, title: o.quest_title || t.key, giver: t.key, want: name(o.quest_item), need: o.quest_count, have: Math.min(o.quest_count, this.countItem(o.quest_item)), gold: o.reward_gold || 0, fame: o.reward_fame || 0 };
       e.ready = e.have >= e.need; (q === 'done' ? done : active).push(e); }
-    return { active, done }; },
+    return { active, done, keys: this.player.keys.map(name) }; }, /* keys: the names of the key items carried (the key to the city) */
   questList() { const out = []; for (const t of this.town) if (this.quests[t.key] === 'active') { const o = t.obj; out.push({ title: o.quest_title || t.key, have: Math.min(o.quest_count, this.countItem(o.quest_item)), need: o.quest_count }); } return out; },
+
+  /* ---- gifts: a giver's piece may hand the player a key item (its gift_item) once a foe is slain (its gift_after): the baker's key to the
+     city once the ogre is dead. A key item (its piece's slot 'key') takes no bag slot: it is kept in player.keys, listed in the quest log
+     and saved with the run. What the giver says, and what the key does on being got, are in their pieces (group-quest.js, city-key.js) ---- */
+  /* where a giver's gift stands: none (no gift), waiting (its foe still lives), ready (a "!" over them), given */
+  giftStage(o) { if (!o || !o.gift_item || !this.player) return 'none'; if (this.player.keys.includes(o.gift_item)) return 'given'; return this.slain.includes(o.gift_after) ? 'ready' : 'waiting'; },
+  /* the GiveKey function: the key item is the player's (once), its piece hears `got`, and the run is saved */
+  giveKey(key) { const p = this.player; if (!key || !p || p.keys.includes(key)) return; p.keys.push(key); this.emit('got', key, { by: 'player' }, this.makeItem(key)); this.save(); },
 
   /* ---- the Bridge Ogre: wades in the river just below the bridge, on the town's half of the water ---- */
   genLair() { if (this.slain.includes('ogre')) return; const L = CFG.LAIR, b = this.bridge, y = b.y + b.w / 2 + L.below, x = this.riverX(y) - this.river.side * CFG.WORLD.riverW * L.toBank;
@@ -62,10 +70,10 @@ Object.assign(World, {
   watchTown() { const inT = this.inTown(); if (inT && !this.wasInTown && this.save()) Game.msg('Run saved', CFG.QUEST.saved); this.wasInTown = inT; },
   save() { const p = this.player; if (!p || p.hp <= 0 || typeof Save === 'undefined') return false; const it = o => o ? { key: o.key, count: o.count || 1 } : null;
     return Save.write({ seed: this.seed, gold: p.gold || 0, fame: p.fame || 0, hp: p.hp, max_hp: p.max_hp, xp: p.xp || 0, level: p.level || 1, kills: Object.assign({}, p.kills), points: p.points || 0, attrs: Object.fromEntries(this.ATTRS.map(k => [k, this.attr(k)])), gear: Object.fromEntries(this.SLOTS.map(s => [s, it(p.gear[s])])), bag: p.bag.map(it),
-      quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen, fog: this.fogSave() }); }, /* opened: the cave's chests opened; door: the boss door open; fog: what has been seen (js/fog.js) */
+      keys: p.keys.slice(), quests: Object.assign({}, this.quests), slain: this.slain.slice(), taken: this.taken.slice(), opened: this.opened.slice(), door: this.doorOpen, fog: this.fogSave() }); }, /* opened: the cave's chests opened; door: the boss door open; fog: what has been seen (js/fog.js) */
   /* the saved run's player: gold, fame, experience, level and kills of each kind, attributes and unspent points, hit points (and the most it had), the bag and the worn gear (each item a fresh copy of its piece) */
   applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
-    p.gold = d.gold || 0; p.fame = d.fame || 0; p.xp = d.xp || 0; p.level = d.level || 1; p.kills = Object.assign({}, d.kills); p.points = d.points || 0; for (const k of this.ATTRS) p[k] = (d.attrs && d.attrs[k]) || 1; if (d.max_hp) p.max_hp = d.max_hp; /* levels raised it */ p.hp = d.max_hp ? U.clamp(Math.round(d.hp) || p.max_hp, 1, p.max_hp) : p.max_hp; /* a save from before hit points (hearts, no max_hp) comes back at full health */ Game.score = p.fame;
+    p.gold = d.gold || 0; p.fame = d.fame || 0; p.xp = d.xp || 0; p.level = d.level || 1; p.kills = Object.assign({}, d.kills); p.points = d.points || 0; p.keys = (d.keys || []).slice(); /* the key items carried */ for (const k of this.ATTRS) p[k] = (d.attrs && d.attrs[k]) || 1; if (d.max_hp) p.max_hp = d.max_hp; /* levels raised it */ p.hp = d.max_hp ? U.clamp(Math.round(d.hp) || p.max_hp, 1, p.max_hp) : p.max_hp; /* a save from before hit points (hearts, no max_hp) comes back at full health */ Game.score = p.fame;
     for (const s of this.SLOTS) p.gear[s] = make(d.gear && d.gear[s]); (d.bag || []).slice(0, p.bag.length).forEach((s, i) => { p.bag[i] = make(s); }); },
   /* the Studio's jump (and ?at=tree): a Twig Sword in hand, just south of a forest tree that has just been shaken, berries at its foot */
   toTree() { const p = this.player, J = CFG.TREE_JUMP, t = this.trees.find(t => Math.hypot(t.x, t.y) > J.away && !this.trees.some(o => o !== t && Math.hypot(o.x - t.x, o.y - t.y) < J.clear)) || this.trees.find(t => Math.hypot(t.x, t.y) > J.away); if (!t) return; p.gear.weapon = p.gear.weapon || this.makeItem('twig-sword');

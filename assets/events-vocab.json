@@ -23,7 +23,7 @@
     },
     "baker": {
       "name": "The baker",
-      "about": "The baker: stands at the bakery door in a tall white hat; kind, so a beg often gets a coin; gives the gel quest (bring 5 gels), and once it is done sells healing food at THE BAKERY",
+      "about": "The baker: stands at the bakery door in a tall white hat; kind, so a beg often gets a coin; gives the gel quest (bring 5 gels), and once it is done sells healing food at THE BAKERY; once the Bridge Ogre is dead, hands over the key to the city",
       "groups": [
         "folk",
         "quest"
@@ -533,6 +533,15 @@
       "groups": [
         "fishing",
         "treasure"
+      ]
+    },
+    "city-key": {
+      "name": "Key to the city",
+      "about": "Key to the city: a brass key the baker hands over once the Bridge Ogre is dead; a key item, takes no bag slot, listed in the quest log; the City's guards ask for it",
+      "groups": [
+        "item",
+        "quest-item",
+        "key"
       ]
     }
   },
@@ -1080,6 +1089,18 @@
           "about": "the cast's power, 0 to 1"
         }
       }
+    },
+    "got": {
+      "say": "it is got",
+      "about": "the player got this key item (it takes no bag slot): the key to the city from the baker",
+      "fields": {
+        "by": {
+          "about": "who got it",
+          "values": [
+            "player"
+          ]
+        }
+      }
     }
   },
   "actions": {
@@ -1466,6 +1487,17 @@
     "StartFishing": {
       "about": "the player starts fishing at the pier's end: the power meter sweeps, and E (or Space, or a click) casts",
       "params": {}
+    },
+    "GiveKey": {
+      "about": "the player gets a key item, kept without a bag slot and listed in the quest log (once; the run is saved)",
+      "params": {
+        "item": {
+          "default": "city-key",
+          "values": [
+            "city-key"
+          ]
+        }
+      }
     }
   },
   "state": {
@@ -1543,6 +1575,15 @@
     "player.charisma": {
       "about": "the player's charisma (1 at the start of a run): begs land more often; guards are more lenient",
       "kind": "number"
+    },
+    "self.gift": {
+      "about": "where its gift stands: none (no gift), waiting (its foe still lives), ready (a \"!\" over them), given",
+      "values": [
+        "none",
+        "waiting",
+        "ready",
+        "given"
+      ]
     }
   },
   "targets": {

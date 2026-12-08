@@ -248,8 +248,8 @@ const World = {
     /* the bakery (its quest done): armed, with no food in the bag, room for some and gold for the cheapest, walk to the baker and buy */
     const baker = this.town.find(t => t.key === 'baker' && this.questStage(t.obj) === 'done'), cheap = Math.min(...CFG.BAKERY.stock.map(k => Events.values(k).price || 0));
     if (baker && p.gear.weapon && room && p.gold >= cheap && !p.bag.some(o => this.isFood(o))) { if (p.useOn !== baker) { p.target = { x: baker.obj.x, y: baker.obj.y }; p.useOn = baker; } return; }
-    /* a giver with a quest to give ("!") or one whose things are in the bag ("?"): walk to them and talk (handing in walks back to town) */
-    const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready'; });
+    /* a giver with a quest or a gift to give ("!") or one whose things are in the bag ("?"): walk to them and talk (handing in walks back to town) */
+    const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready' || this.giftStage(t.obj) === 'ready'; });
     if (giver) { if (p.useOn !== giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; } return; }
     if (this.botToSea()) return; /* once a run, armed: a visit to the Seaside (js/areas.js) */
     if (this.botToCave()) return; /* armed, with the elder's quest: off to the cave */
@@ -372,6 +372,9 @@ const World = {
     /* fishing (js/fishing.js): at the pier's end, the power meter starts */
     Events.action('StartFishing', (ctx) => this.startFishing(ctx.target));
     Events.state('self.quest', (t) => this.questStage(t));
+    Events.state('self.gift', (t) => this.giftStage(t));
+    /* the gifts (js/quests.js): a key item, kept without a bag slot */
+    Events.action('GiveKey', (ctx, a) => this.giveKey(String(a.item)));
     Events.target('player', () => this.player ? [{ key: 'player', obj: this.player }] : []);
     Events.target('nearby', (ctx, a) => this.things().filter(t => t.obj !== ctx.target && Math.hypot(t.obj.x - ctx.x, t.obj.y - ctx.y) < a.radius));
   },

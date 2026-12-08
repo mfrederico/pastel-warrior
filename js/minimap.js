@@ -61,7 +61,7 @@ const Minimap = {
     label('Puddlebrook', 0, 0, B.town, -(CFG.WORLD.townR * s + B.label)); /* under the town: the givers' flags stand above it */
     if (World.bridge) label('Bridge', World.bridge.x, World.bridge.y, B.place, B.pin * 1.5);
     if (World.cave) label('Cave', World.cave.x, World.cave.y, B.place, CFG.WORLD.caveR * s + B.pin);
-    for (const t of World.town) { const st = World.questStage(t.obj); if (st === 'none') continue;
+    for (const t of World.town) { const st = World.giftStage(t.obj) === 'ready' ? 'offer' : World.questStage(t.obj); if (st === 'none') continue; /* a gift to give is a "!" too */
       if (st === 'offer') pin(t.obj.x, t.obj.y, Q.offer, '!'); else if (st === 'ready') pin(t.obj.x, t.obj.y, Q.ready, '?'); else pin(t.obj.x, t.obj.y, st === 'active' ? B.active : B.done, st === 'done' ? '✓' : ''); }
     /* the player again on top of the markers, ringed so the eye finds it */
     const me = pt(p.x, p.y); Draw.circle(me.x, me.y, M.dot * B.dot * 1.8, null, M.player, 2); },

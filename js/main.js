@@ -255,6 +255,8 @@ const Scenes = {
         Draw.roundRect(r.x, r.y, r.w, r.h, 12, '#f4eefc', 'rgba(107,90,134,0.2)', 2);
         Draw.text('✓ ' + q.title, r.x + 14, r.y + 31, 17, '#6b5a86'); Draw.text('★ ' + q.fame, r.x + r.w - 14, r.y + 31, 15, '#a48ad6', 'right'); });
       if (!L.done.length) Draw.text('None yet.', P.x + 532, P.y + 134, 20, '#c2b6d6');
+      /* the key items carried (no bag slot: the key to the city), along the foot of the panel */
+      if (L.keys.length) Draw.text('KEYS · ' + L.keys.join(' · '), P.x + 150, P.y + P.h - 26, 17, '#c99a2e');
       if (this.most() > 0) { const u = this.upRect(), d = this.downRect(); Draw.button(u.x + u.w / 2, u.y + u.h / 2, u.w, u.h, '▲', 'rgba(255,255,255,0.9)', '#6b5a86', 15); Draw.button(d.x + d.w / 2, d.y + d.h / 2, d.w, d.h, '▼', 'rgba(255,255,255,0.9)', '#6b5a86', 15); }
       const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#6b5a86', 17);
       if (!Input.touch) Draw.text('up / down scroll · Q close', P.x + P.w - 36, P.y + P.h - 26, 14, '#a497b8', 'right'); },

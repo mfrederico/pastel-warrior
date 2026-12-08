@@ -8,7 +8,7 @@ Object.assign(World, {
   gearT: 0, gearN: 0, tapT: -1, tapDir: null, axisOn: false,
 
   /* a new run: an empty bag and nothing worn */
-  newBag() { const p = this.player; p.bag = new Array(CFG.BAG.slots).fill(null); p.gear = { weapon: null, armour: null, ring: null, boots: null }; this.gearT = 0; this.gearN = 0; this.tapT = -1; },
+  newBag() { const p = this.player; p.bag = new Array(CFG.BAG.slots).fill(null); p.gear = { weapon: null, armour: null, ring: null, boots: null }; p.keys = []; /* key items (the key to the city): no bag slot, js/quests.js */ this.gearT = 0; this.gearN = 0; this.tapT = -1; },
   /* a fresh copy of an item piece (it hears `spawn` and gets its values) */
   makeItem(key) { const o = { key }; this.emit('spawn', key, { by: 'player' }, o); return o; },
   isItem(key) { return typeof Events !== 'undefined' && !!Events.values(key).slot; },
