@@ -5,7 +5,7 @@
 // then reads copy.speed and the rest, and emits what happens (`use`, `touch`) for the piece to answer.
 // World.reset(seed) starts a run; World.update(dt) steps it; World.bot(dt) plays it for soak tests.
 const World = {
-  t: 0, seed: 0, player: null, folk: [], town: [], items: [], shots: [], bushes: [], trees: [], houses: [], solids: [], buckets: new Map(), says: [],
+  t: 0, seed: 0, player: null, folk: [], town: [], items: [], shots: [], bushes: [], trees: [], shaken: [], houses: [], solids: [], buckets: new Map(), says: [],
   river: null, bridge: null, cave: null, well: null, paths: [], cells: null, n: 0, botT: 0, botUse: 0, botBeg: new Map(), botAim: null, botBag: 0,
   TOWNSFOLK: ['smith', 'baker', 'miller', 'elder'], // who stands at the door of each of the first houses round the square
   KIND: Object.fromEntries(['grass', 'path', 'plaza', 'water'].map((k, i) => [k, i])), // what each ground cell is (cells holds one number per cell)
@@ -13,7 +13,7 @@ const World = {
   /* ---- a run: a new seed builds a new world around the same central town ---- */
   reset(seed, keep) { /* keep: a saved run being continued (js/quests.js): its quests, bosses slain, lost gear found and player */
     const W = CFG.WORLD; this.quests = Object.assign({}, keep && keep.quests); this.slain = (keep && keep.slain || []).slice(); this.taken = (keep && keep.taken || []).slice(); this.wasInTown = true; this.t = 0; this.seed = seed != null ? seed : Math.floor(Math.random() * W.seeds); Rng.seed(this.seed);
-    this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.bushes = []; this.trees = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
+    this.folk = []; this.town = []; this.items = []; this.shots = []; this.botBeg = new Map(); this.botAim = null; this.botBag = CFG.BOT.bagEvery; this.bushes = []; this.trees = []; this.shaken = []; this.houses = []; this.solids = []; this.buckets = new Map(); this.says = [];
     if (typeof Events !== 'undefined') Events.reset('game');
     this.genRiver(); this.genTown(); this.genCave(); this.genPaths(); this.genCells(); this.genTrees(); this.genBushes();
     this.player = { x: 0, y: W.plazaR * 0.5, face: Math.PI / 2, walk: 0, moving: false, target: null, useOn: null, touching: null, reload: 0, dashT: 0, swingT: 0, swingFace: 0, swingHalf: 0 };
@@ -68,7 +68,8 @@ const World = {
     if (Math.abs(x) > h || Math.abs(y) > h) return false; if (Math.hypot(x, y) < W.townR + (nearTown || 0)) return false;
     if (this.inRiver(x, y, W.cell) || this.nearPath(x, y, W.cell * 0.5)) return false; if (Math.hypot(x - this.cave.x, y - this.cave.y) < W.caveClear) return false;
     return !this.near(x, y, gap); },
-  addTree(x, y) { const W = CFG.WORLD, s = Rng.rand(W.treeSize[0], W.treeSize[1]); this.trees.push({ x, y, s, look: Rng.next() }); this.solid(x, y, W.treeR * s, 'tree'); },
+  /* a tree: its trunk is a solid that remembers the tree, so a pebble or the sword that meets it shakes it (the tree piece) */
+  addTree(x, y) { const W = CFG.WORLD, s = Rng.rand(W.treeSize[0], W.treeSize[1]), t = { x, y, s, look: Rng.next(), radius: W.treeR * s, wob: 0 }; t.i = this.trees.length; this.trees.push(t); this.solid(x, y, t.radius, 'tree', t); },
   genTrees() { const W = CFG.WORLD, h = W.size / 2 - W.cell;
     for (let g = 0; g < W.groves; g++) { const cx = Rng.rand(-h, h), cy = Rng.rand(-h, h);
       for (let k = 0; k < W.grovePer; k++) { const a = Rng.rand(0, TAU), r = Rng.rand(0, W.groveR), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; if (this.free(x, y, W.treeGap)) this.addTree(x, y); } }
@@ -82,7 +83,7 @@ const World = {
       const b = { x, y, wob: 0, look: Rng.next() }; this.bushes.push(b); this.emit('spawn', 'bush', {}, b); break; } },
 
   /* ---- solid things (trees, houses, the well, the cave), bucketed so a test looks only at the few nearby ---- */
-  solid(x, y, r, kind) { const s = { x, y, r, kind }; this.solids.push(s); const k = this.bucketKey(x, y); if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(s); return s; },
+  solid(x, y, r, kind, obj) { const s = { x, y, r, kind, obj }; this.solids.push(s); const k = this.bucketKey(x, y); if (!this.buckets.has(k)) this.buckets.set(k, []); this.buckets.get(k).push(s); return s; },
   bucketKey(x, y) { const c = CFG.WORLD.solidCell; return Math.floor(x / c) + ',' + Math.floor(y / c); },
   eachNear(x, y, fn) { const c = CFG.WORLD.solidCell, bx = Math.floor(x / c), by = Math.floor(y / c);
     for (let j = by - 1; j <= by + 1; j++) for (let i = bx - 1; i <= bx + 1; i++) { const L = this.buckets.get(i + ',' + j); if (L) for (const s of L) if (fn(s) === false) return; } },
@@ -100,6 +101,7 @@ const World = {
     for (const t of this.town) this.updateStander(t.obj, dt);
     this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.fogStep();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
+    for (let i = this.shaken.length - 1; i >= 0; i--) { const t = this.shaken[i]; t.wob = Math.max(0, t.wob - dt); if (t.wob <= 0) { this.shaken.splice(i, 1); Stage.shakeTree(t); } } /* the trees still shaking (Rustle) */
     this.fadeSays(dt);
     const p = this.player, k = U.damp(CFG.STAGE.cam.follow, dt); Stage.focus.x += (p.x - Stage.focus.x) * k; Stage.focus.y += (p.y - Stage.focus.y) * k; },
 
@@ -146,7 +148,7 @@ const World = {
   updateShots(dt) { for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i], o = s.obj; o.age += dt; o.x += o.vx * dt; o.y += o.vy * dt;
       if (!o.gone && o.foe) { const p = this.player; if (U.hit(o.x, o.y, o.radius, p.x, p.y, p.radius)) { o.struck = { key: 'player', obj: p }; this.emit('strike', s.key, { what: 'player' }, o); } }
       else if (!o.gone) for (const t of this.targets()) if (!o.hitSet.includes(t.obj) && U.hit(o.x, o.y, o.radius, t.obj.x, t.obj.y, t.obj.radius)) { o.hitSet.push(t.obj); o.struck = t; this.emit('strike', s.key, { what: t.key }, o); if (o.gone) break; }
-      if (!o.gone) this.eachNear(o.x, o.y, so => { if (Math.hypot(so.x - o.x, so.y - o.y) < so.r + o.radius) { o.struck = null; this.emit('strike', s.key, { what: so.kind }, o); return false; } });
+      if (!o.gone) this.eachNear(o.x, o.y, so => { if (Math.hypot(so.x - o.x, so.y - o.y) < so.r + o.radius) { o.struck = so.obj ? { key: so.kind, obj: so.obj } : null; this.emit('strike', s.key, { what: so.kind }, o); return false; } });
       if (o.gone || o.age > o.life) { Stage.remove(s); this.shots.splice(i, 1); } } },
   /* the sword's swing: every target within its reach and arc toward (x, y) is hit with its damage */
   attack(at) { const p = this.player, w = p.gear.weapon; if (p.swingT > 0) return;
@@ -154,7 +156,11 @@ const World = {
     const a = Math.atan2(at.y - p.y, at.x - p.x), half = w.arc * CFG.DEG / 2; p.face = a; p.swingFace = a; p.swingHalf = half; p.swingT = w.swing_time; p.target = null; p.useOn = null;
     this.emit('swing', w.key, { by: 'player' }, w);
     for (const t of this.targets()) { const dx = t.obj.x - p.x, dy = t.obj.y - p.y, d = Math.hypot(dx, dy); if (d > w.reach + t.obj.radius) continue;
-      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < t.obj.radius) this.hitThing(t, w.damage, 'sword'); } },
+      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < t.obj.radius) this.hitThing(t, w.damage, 'sword'); }
+    /* the trees in the swing's reach and arc are shaken (their trunks are solids, found near the player) */
+    const trees = []; this.eachNear(p.x, p.y, so => { if (so.kind === 'tree' && so.obj) trees.push(so.obj); });
+    for (const o of trees) { const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy); if (d > w.reach + o.radius) continue;
+      let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) <= half || d < o.radius) this.hitThing({ key: 'tree', obj: o }, w.damage, 'sword'); } },
 
   /* ---- things on the ground: coins pop out with a hop, then roll to the player once they are near (each coin's magnet) ---- */
   drop(key, n, from) { const D = CFG.DROP, p = this.player;
@@ -275,7 +281,7 @@ const World = {
     Events.clock = () => this.t;
     Events.action('Say', (ctx, a) => this.say(ctx.target, String(a.text)));
     Events.action('Tell', (ctx, a) => Game.msg(String(a.text), CFG.PAL.tell)); /* a line for the player: the message log, and the bag screen shows the newest */
-    Events.action('Rustle', (ctx, a) => { ctx.target.wob = +a.time; });
+    Events.action('Rustle', (ctx, a) => { const o = ctx.target; o.wob = +a.time; if (o.i !== undefined && this.trees[o.i] === o && !this.shaken.includes(o)) this.shaken.push(o); });
     /* coins (or any pickup) pop out of the thing toward the player */
     Events.action('Drop', (ctx, a) => this.drop(String(a.item || 'coin'), Math.max(0, Math.round(+a.count || 1)), ctx.target));
     Events.action('GiveGold', (ctx, a) => { this.player.gold = Math.max(0, (this.player.gold || 0) + Math.round(+a.amount || 0)); });

@@ -42,6 +42,10 @@ const Stage = {
   many(parent, list) { if (!list.length) return null; const T = this.T, im = new T.InstancedMesh(this.unit, new T.MeshLambertMaterial({ color: '#ffffff' }), list.length), o = new T.Object3D(), c = new T.Color();
     list.forEach((b, i) => { o.position.set(b[0], b[1] + b[4] / 2, b[2]); o.scale.set(b[3], b[4], b[5]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.set(b[6])); });
     im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; parent.add(im); return im; },
+  /* a shaken tree (World.shaken, its wob the seconds left): its two canopy blocks lean and sway back and forth, dying away; at wob 0
+     they stand as built. CFG.STAGE.treeShake: freq how fast it sways, lean how far it tips (radians), sway how far it shifts sideways */
+  shakeTree(t) { if (!this.ok || !this.treeIm || !this.treeIm[0]) return; const S = CFG.STAGE.treeShake, w = t.wob > 0 ? Math.sin(t.wob * S.freq) * Math.min(1, t.wob) : 0, o = this.tmp || (this.tmp = new this.T.Object3D());
+    this.treeIm.forEach((im, k) => { const b = this.treeBox[k][t.i]; if (!b) return; o.position.set(b[0] + w * S.sway * (k + 1), b[1] + b[4] / 2, b[2] - w * S.sway * (k + 1) * 0.5); o.rotation.set(w * S.lean, 0, w * S.lean * 1.3); o.scale.set(b[3], b[4], b[5]); o.updateMatrix(); im.setMatrixAt(t.i, o.matrix); im.instanceMatrix.needsUpdate = true; }); },
   /* a steady pick from a list by a number, so the same world is painted the same way */
   pick(list, n) { return list[Math.abs(Math.floor(n)) % list.length]; },
 
@@ -61,7 +65,7 @@ const Stage = {
     for (const t of Wd.trees) { const s = t.s, col = this.pick(P.leaves, t.look * 97), th = 30 * s;
       trunks.push([t.x, 0, t.y, 12 * s, th, 12 * s, this.pick(P.trunk, t.look * 13)]);
       low.push([t.x, th, t.y, 46 * s, 30 * s, 46 * s, col]); top.push([t.x, th + 30 * s, t.y, 30 * s, 20 * s, 30 * s, col]); }
-    this.many(g, trunks); this.many(g, low); this.many(g, top);
+    this.treeBox = [low, top]; this.treeIm = [this.many(g, trunks), this.many(g, low), this.many(g, top)].slice(1); /* the canopies, kept to shake a tree */
     /* the town: houses with stepped roofs and a door facing the square, and the well */
     for (const h of Wd.houses) { const o = new this.T.Group(); o.position.set(h.x, 0, h.y); o.rotation.y = -h.a + Math.PI; g.add(o); /* the house's +x faces the square */
       const wl = this.pick(P.wall, h.look), rf = this.pick(P.roof, h.look);
@@ -225,6 +229,7 @@ const Stage = {
     for (const o of Wd.runes) if (o.glyphMesh) o.glyphMesh.material = o.lit ? this.glowMat(o.glyphCol, 0.8) : this.mat(o.glyphCol);
     const d = Wd.door; if (d && d.mesh) { if (d.open) d.sink = Math.min(1, d.sink + 0.02); d.mesh.position.y = -d.sink * 124; d.mesh.visible = d.sink < 1; }
     const dark = Wd.inCave(); if (dark !== this.dark) { this.dark = dark; const col = dark ? CFG.PAL.caveSky : CFG.STAGE.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark; }
+    for (const t of Wd.shaken) this.shakeTree(t);
     for (const b of Wd.bushes) if (b.mesh) { const w = b.wob > 0 ? Math.sin(b.wob * 40) * b.wob * 0.6 : 0; b.mesh.rotation.z = w * 0.4; b.mesh.rotation.x = w * 0.3; b.mesh.scale.y = 1 + Math.abs(w) * 0.3; } },
   /* draws the scene from the fixed isometric camera, looking at focus */
   render(t) { if (!this.ok) return null; const dt = Math.min(0.05, Math.max(0, t - (this.lastT || t))); this.lastT = t; if (this.bits && this.bits.length) this.stepBits(dt); if (this.canvas.width !== Game.W || this.canvas.height !== CFG.H) this.resize(Game.W, CFG.H);

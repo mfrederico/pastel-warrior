@@ -11,7 +11,8 @@ const CFG = {
   STAGE: { sky: '#f6eefb', fogNear: 2200, fogFar: 4200, cam: { pitch: 35, yaw: 45, dist: 2000, view: 600, follow: 6 },
     // the sword held at rest: how far down a blade tilts at most (radians), how high over the ground its tip stays (world units); a
     // blade this long or longer (a greatsword) rests on the shoulder instead, tilted up and back this much (radians)
-    sword: { restDown: 1.1, clear: 26, shoulderAt: 56, shoulder: 2.1 } },
+    sword: { restDown: 1.1, clear: 26, shoulderAt: 56, shoulder: 2.1 },
+    treeShake: { freq: 34, lean: 0.16, sway: 5 } }, // a shaken tree's canopy: how fast it sways, how far it tips (radians) and shifts sideways (world units)
   // the pastel palette every voxel is painted from (the Art direction: mint grass, lilac trunks, peach rooftops, baby-blue water)
   PAL: {
     fameLow: '#e07a9a', // fame below zero in the HUD, and a fame loss's message
@@ -105,6 +106,7 @@ const CFG = {
   // the Bridge Ogre's lair: how far downstream of the bridge it stands in the river, and how far from the river's middle toward the
   // town's bank (a share of the river's width), so it can be reached from the bank and the bridge
   LAIR: { below: 40, toBank: 0.25, stand: 90 }, // stand: how far up the bank the Studio's jump to the ogre puts the player
+  TREE_JUMP: { away: 500, clear: 140, stand: 46, berries: 2 }, // the Studio's jump "A shaken tree" (and ?at=tree): how far from town the tree is at least, how far its nearest other tree (a lone tree, so the player is not hidden in a grove), how far south of it the player stands, and the berries that fall
   WELL_JUMP: { hp: 2, gold: 7, fame: -2, stand: 50 }, // the Studio's jump "The well" (and ?at=well): the player's health, gold and fame (below zero, to show it), and how far south of the well they stand
   FOOD_JUMP: { hp: 2, foods: ['bread', 'bread', 'honey-bun', 'berry-pie'] }, // the Studio's jump "Food in the bag" (and ?at=food): the player's health and the food put in the bag
   WOLF_JUMP: { stand: 220 }, // how far from the nearest thornwolf the Studio's jump (and ?at=wolf) puts the player: inside its lunge range, outside its circling

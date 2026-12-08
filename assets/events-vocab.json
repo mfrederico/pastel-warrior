@@ -224,8 +224,10 @@
     },
     "berry": {
       "name": "Heart berry",
-      "about": "Heart berry: a plump pink berry foes drop now and then; walking over it heals",
+      "about": "Heart berry: a plump pink berry that foes and shaken trees drop now and then; it goes in the bag and heals when eaten",
       "groups": [
+        "item",
+        "food",
         "pickup"
       ]
     },
@@ -420,6 +422,13 @@
         "item",
         "food",
         "pickup"
+      ]
+    },
+    "tree": {
+      "name": "Tree",
+      "about": "Tree: a forest tree, a lilac trunk under pastel leaves; a sword's swing or a pebble shakes it, and it may drop heart berries",
+      "groups": [
+        "prop"
       ]
     }
   },

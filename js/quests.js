@@ -48,6 +48,9 @@ Object.assign(World, {
   applySave(d) { const p = this.player, make = s => { if (!s || !s.key) return null; const o = this.makeItem(s.key); o.count = s.count || 1; return o; };
     p.gold = d.gold || 0; p.fame = d.fame || 0; p.hp = U.clamp(d.hp || p.max_hp, 0.5, p.max_hp); Game.score = p.fame;
     for (const s of this.SLOTS) p.gear[s] = make(d.gear && d.gear[s]); (d.bag || []).slice(0, p.bag.length).forEach((s, i) => { p.bag[i] = make(s); }); },
+  /* the Studio's jump (and ?at=tree): a Twig Sword in hand, just south of a forest tree that has just been shaken, berries at its foot */
+  toTree() { const p = this.player, J = CFG.TREE_JUMP, t = this.trees.find(t => Math.hypot(t.x, t.y) > J.away && !this.trees.some(o => o !== t && Math.hypot(o.x - t.x, o.y - t.y) < J.clear)) || this.trees.find(t => Math.hypot(t.x, t.y) > J.away); if (!t) return; p.gear.weapon = p.gear.weapon || this.makeItem('twig-sword');
+    p.x = t.x; p.y = t.y + J.stand; p.face = -Math.PI / 2; Stage.focus.x = p.x; Stage.focus.y = p.y; this.hitThing({ key: 'tree', obj: t }, 1, 'sword'); this.drop('berry', J.berries, t); },
   /* the Studio's jump (and ?at=well): the player hurt, with gold for a drink and fame below zero, just south of the well */
   toWell() { const p = this.player, J = CFG.WELL_JUMP; p.hp = J.hp; p.gold = J.gold; p.fame = J.fame; Game.score = p.fame; p.x = this.well.x; p.y = this.well.y + J.stand; p.face = -Math.PI / 2; Stage.focus.x = p.x; Stage.focus.y = p.y; },
   /* the Studio's jump (and ?at=bakery): the baker's quest done (the bakery open), gold in hand, the player in front of the baker */
