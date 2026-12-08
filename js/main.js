@@ -180,12 +180,32 @@ Scenes.win = {
   bot(dt) { if (this.t > 1.5) Input.tapKey('Space'); },
 };
 
-/* the Studio's inspect: what is under a point of the canvas, nearest first (each ring at least 22 px as the Studio shows it) */
+/* the Studio's inspect: what is under a point of the canvas, nearest first (each ring at least 22 px as the Studio shows it).
+   On a screen (the shop, the bag, the title, the victory) it is the part of the screen under the point: an item's card or slot is that item, a button
+   or the panel is the screen itself. In play it is the things of the world, and the town's landmarks: a house, the well, the bridge. */
 window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
+  const part = (key, r, title, kind, about) => ({ key, title, kind, about: about || '', rect: { x: r.x, y: r.y, w: r.w, h: r.h }, x: r.x + r.w / 2, y: r.y + r.h / 2, r: Math.max(r.w, r.h) / 2, rank: 0 });
+  const inside = r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h, name = k => Events.values(k).title || k, sc = Game.scene;
+  if (sc === Scenes.shop) { const out = [], forge = sc.tab === 'forge';
+    sc.list().forEach((k, i) => { const r = sc.card(i); if (inside(r)) out.push(part(k, r, name(k), forge ? 'a sword to forge' : 'an item for sale', forge ? 'Its card on the smith\'s forge: what it needs and what it costs.' : 'Its card in the smith\'s shop: what it is and its price.')); });
+    ['buy', 'forge'].forEach((t, j) => { const r = sc.tabRect(j); if (inside(r)) out.push(part('screen:shop', r, t === 'buy' ? 'The SHOP tab' : 'The FORGE tab', 'a tab')); });
+    if (inside(sc.buyRect())) out.push(part('screen:shop', sc.buyRect(), forge ? 'The FORGE button' : 'The BUY button', 'a button'));
+    if (inside(sc.leaveRect())) out.push(part('screen:shop', sc.leaveRect(), 'The LEAVE button', 'a button'));
+    const P = { x: Game.W / 2 - 330, y: CFG.H / 2 - 270, w: 660, h: 490 }; if (inside(P)) out.push(part('screen:shop', P, 'The smith\'s shop', 'a screen')); return out; }
+  if (sc === Scenes.bag) { const out = [];
+    for (let i = 0; i < sc.count(); i++) { const r = sc.cell(i), o = World.itemAt(i); if (inside(r) && o) out.push(part(o.key, r, name(o.key), i < World.SLOTS.length ? 'worn: ' + World.SLOTS[i] : 'in the bag')); }
+    if (inside(sc.closeRect())) out.push(part('screen:bag', sc.closeRect(), 'The close button', 'a button'));
+    if (inside(sc.panel())) out.push(part('screen:bag', sc.panel(), 'The bag', 'a screen')); return out; }
+  if (sc === Scenes.title) return [part('screen:title', { x: 0, y: 0, w: Game.W, h: CFG.H }, 'The title screen', 'a screen')];
+  if (sc === Scenes.win) return [part('screen:win', { x: 0, y: 0, w: Game.W, h: CFG.H }, 'The victory screen', 'a screen')];
   let shown = Game.canvas.getBoundingClientRect().width / Game.canvas.width; try { if (window.frameElement) shown *= window.frameElement.getBoundingClientRect().width / innerWidth; } catch (e) {}
-  const px = CFG.H / CFG.STAGE.cam.view, out = [];
-  for (const t of World.things()) { const o = t.obj, s = Stage.project(o.x, o.y, (o.radius || 20) * 1.2), r = Math.max(22 / shown, (o.radius || 20) * px * 1.6), d = Math.hypot(s.x - x, s.y - y);
-    if (d < r) out.push({ key: t.key, x: s.x, y: s.y, r, hp: o.hp, maxhp: o.max_hp, rank: d / r }); }
+  const px = CFG.H / CFG.STAGE.cam.view, out = [], W = CFG.WORLD;
+  const ring = (key, wx, wy, rad, lift, far, extra) => { const s = Stage.project(wx, wy, lift), r = Math.max(22 / shown, rad * px * 1.6), d = Math.hypot(s.x - x, s.y - y); if (d < r) out.push(Object.assign({ key, x: s.x, y: s.y, r, rank: d / r + far }, extra)); };
+  for (const t of World.things()) { const o = t.obj; ring(t.key, o.x, o.y, o.radius || 20, (o.radius || 20) * 1.2, 0, { hp: o.hp, maxhp: o.max_hp }); }
+  /* the landmarks rank after a thing that stands in front of them (the smith at the door of the smith's house) */
+  World.houses.forEach((h, i) => { const who = World.TOWNSFOLK[i]; ring('house', h.x, h.y, Math.max(W.houseW, W.houseD) * 0.5, W.houseH * 0.5, 1, who ? { title: 'The ' + who + '\'s house' } : {}); });
+  if (World.well) ring('well', World.well.x, World.well.y, W.wellR, W.wellR, 1);
+  if (World.bridge) ring('bridge', World.bridge.x, World.bridge.y, World.bridge.len * 0.4, 0, 1);
   return out.sort((a, b) => a.rank - b.rank); };
 
 /* the boot waits for three.js (index.html's module script), builds the stage, reads the events and the pieces, then starts */

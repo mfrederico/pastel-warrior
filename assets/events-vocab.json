@@ -370,6 +370,30 @@
       "groups": [
         "ui"
       ]
+    },
+    "house": {
+      "name": "House",
+      "about": "House: a home on the square of Puddlebrook; the smith, the baker, the miller and the elder each stand at the door of theirs",
+      "groups": [
+        "prop",
+        "landmark"
+      ]
+    },
+    "well": {
+      "name": "The well",
+      "about": "The well: the stone well in the middle of the town square",
+      "groups": [
+        "prop",
+        "landmark"
+      ]
+    },
+    "bridge": {
+      "name": "The bridge",
+      "about": "The bridge: the wooden bridge over the river, on the way from the town to the forest; the Bridge Ogre lives under it",
+      "groups": [
+        "prop",
+        "landmark"
+      ]
     }
   },
   "events": {
