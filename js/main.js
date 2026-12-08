@@ -18,6 +18,7 @@ const Scenes = {
       if (at === 'map') { Game.go('play'); World.toMap(); Game.go('map'); return; } /* ?at=map: the big map, quests marked, the paths and the cave mouth seen */
       if (at === 'quests') { Game.go('play'); World.toQuests(); Game.go('quests'); return; } /* ?at=quests: the quest log with quests under way, one ready, one done */
       if (at === 'levelup') { Game.go('play'); World.toLevelUp(); Game.go('levelup'); return; } /* ?at=levelup: level 2 reached, its point to spend */
+      if (at === 'items') { Game.go('play'); World.toItems(); return; } /* ?at=items: one of each item lying on the ground beside the player (T45) */
       if (at === 'names') { Game.go('play'); World.toNames(); Game.go('bag'); return; } /* ?at=names: the bag open on the longest names */
       if (at === 'food') { Game.go('play'); World.toFood(); Game.go('bag'); return; } /* ?at=food: the bag open on food, the player hurt */
       if (at === 'seaside') { Game.go('play'); World.toSeaside(); return; } /* ?at=seaside: on the Seaside's sand with a sword */
@@ -449,6 +450,7 @@ Stage.ready(async () => {
     { id: 'palacein', label: 'The throne hall', go: () => { Game.go('play'); World.toPalaceIn(); } }, { id: 'emperor', label: 'The Emperor', go: () => { Game.go('play'); World.toEmperor(); } },
     { id: 'emperortalk', label: "The Emperor's challenge", go: () => { Game.go('play'); World.toEmperorTalk(); } },
     { id: 'catacombs', label: 'Down in the catacomb', go: () => { Game.go('play'); World.toCatacombs(); } }, { id: 'king', label: 'The Skeleton King', go: () => { Game.go('play'); World.toKing(); } },
+    { id: 'items', label: 'Items on the ground', go: () => { Game.go('play'); World.toItems(); } },
     { id: 'kingdrop', label: "The Skeleton King's drops", go: () => { Game.go('play'); World.toKingDrop(); } },
     { id: 'lakebed', label: 'The old lakebed', go: () => { Game.go('play'); World.toLakebed(); } }, { id: 'scabbard', label: 'The scabbard and the armourer', go: () => { Game.go('play'); World.toScabbard(); } },
     { id: 'citygates', label: 'The opened gates', go: () => { Game.go('play'); World.toCityGates(); } }, { id: 'cairn', label: 'The Seaside cairn', go: () => { Game.go('play'); World.toCairn(); } },

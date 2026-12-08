@@ -127,6 +127,12 @@ const CFG = {
   // coins and other pickups popping out of a thing: how far they hop (near to far), the spread of their fan (radians), how long a hop
   // takes and how high it goes, their fall, spin and how fast they roll to the player once inside their magnet
   // the name tag over a thing on the ground (hovered, or the one E would pick up): how high above it, its font, padding, height, corner and colours
+  // How gear looks as a thing of its own (on the ground, later in the bag): a sword is its piece's length x sword and width x swordWide,
+  // its grip hilt long (pommel the knob's size); a ring is ring x the item's radius tall, in a band of colour band, its stone stone x the
+  // ring's height and glowing stoneGlow; armour is a chestpiece chest x the radius, its shoulders, belt and collar trim (a piece's trim
+  // wins); boots are a pair set apart, their cuffs cuff and soles sole; glint is the white spark on a stone or plate
+  ITEM_LOOK: { sword: 0.55, swordWide: 0.8, hilt: 7, pommel: 3.5, ring: 0.9, band: '#e9c46a', stone: 0.75, stoneGlow: 0.35, chest: 1.0, trim: '#a77b5c',
+    collar: '#6d5b8f', cuff: '#fff4e6', sole: '#6d5b4a', apart: 0.6, glint: '#ffffff' },
   ITEM_TAG: { h: 34, font: 'bold 14px "Trebuchet MS", sans-serif', pad: 8, tall: 22, round: 8, ink: '#ffffff', hover: 'rgba(107,90,134,0.85)', reach: 'rgba(214,107,150,0.9)' },
   // selling from the bag: besides anywhere in the town or the City, within near of a smith or an armourer
   SELL: { near: 220 },
@@ -183,6 +189,10 @@ const CFG = {
   LAIR: { below: 40, toBank: 0.25, stand: 90 }, // stand: how far up the bank the Studio's jump to the ogre puts the player
   TREE_JUMP: { away: 500, clear: 140, stand: 46, berries: 2 }, // the Studio's jump "A shaken tree" (and ?at=tree): how far from town the tree is at least, how far its nearest other tree (a lone tree, so the player is not hidden in a grove), how far south of it the player stands, and the berries that fall
   WELL_JUMP: { hp: 12, gold: 7, fame: -2, stand: 50 }, // the Studio's jump "The well" (and ?at=well): the player's health, gold and fame (below zero, to show it), and how far south of the well they stand
+  // the Studio's jump "Items on the ground" (and ?at=items): one of each look laid out on the Seaside's sand in rows of cols beside the player, gap apart, to see
+  // every item's own model (T45)
+  ITEMS_JUMP: { items: ['twig-sword', 'ember-edge', 'moon-greatsword', 'sheathed-oldguard-blade', 'ring-of-mending', 'ring-of-sparks', 'ring-of-the-dead-king',
+    'quilted-vest', 'knight-plate', 'hopper-boots', 'wind-greaves', 'bread', 'berry-pie', 'sea-bream', 'odd-scabbard', 'sealed-scroll', 'war-banner', 'city-key'], cols: 6, gap: 46, ahead: 170 },
   NAMES_JUMP: { items: ['ring-of-the-dead-king', 'odd-scabbard', 'sheathed-oldguard-blade', 'war-banner', 'bread', 'bread'] }, // the Studio's jump "Long names in the bag" (and ?at=names): the things with the longest names and notes, to see the bag screen keep them in their slots
   FOOD_JUMP: { hp: 12, foods: ['bread', 'bread', 'honey-bun', 'berry-pie'] }, // the Studio's jump "Food in the bag" (and ?at=food): the player's health and the food put in the bag
   PIER_JUMP: { back: 30 }, // the Studio's jump "The pier" (and ?at=pier): how far back from the pier's end the player stands, facing the sea

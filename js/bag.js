@@ -51,6 +51,9 @@ Object.assign(World, {
   isFood(o) { return !!o && o.slot === 'bag' && +o.heal > 0; },
   eatAt(i) { const o = this.itemAt(i), p = this.player; if (!this.isFood(o)) return false; this.emit('eat', o.key, { slot: i, full: p.hp >= p.max_hp }, o); return true; },
   /* the Studio's jump (and ?at=names): the things with the longest names in the bag, to see the bag screen fit them */
+  /* ?at=items: one of each look lying still on the Seaside's open sand in rows east of the player (CFG.ITEMS_JUMP), for a shot of their models */
+  toItems() { this.toSeaside(); const J = CFG.ITEMS_JUMP, p = this.player; J.items.forEach((key, i) => { const o = { key, x: p.x + J.ahead + (i % J.cols) * J.gap, y: p.y + Math.floor(i / J.cols) * J.gap - J.gap,
+    z: 0, vz: 0, hop: 0, gx: 0, gy: 0, spin: 0, met: true }; this.emit('spawn', key, {}, o); const it = { key, obj: o }; this.items.push(it); Stage.add(it); }); },
   toNames() { CFG.NAMES_JUMP.items.forEach(k => this.giveItem(k)); },
   /* the Studio's jump (and ?at=food): food in the bag and the player hurt, so eating shows at once */
   toFood() { const J = CFG.FOOD_JUMP; J.foods.forEach(k => this.giveItem(k)); this.player.hp = J.hp; },
