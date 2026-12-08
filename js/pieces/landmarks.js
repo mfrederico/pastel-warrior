@@ -122,3 +122,14 @@ define('reeds', {});
 // A broken pillar of the drowned shrine: a pale stone column, snapped off at some height, green with moss, round the shrine's platform.
 // Solid. Its size is CFG.MARSH.pillarR.
 define('shrine-pillar', {});
+
+// A pine of the Frostpine Pass: a dark trunk under tiers of blue-green boughs, each tier capped with snow, framing and dotting the Pass.
+// Solid. Its size is CFG.PASS.pineR.
+define('pine', {});
+
+// A snowy rock of the Frostpine Pass: a grey-lilac outcrop with snow on top. Solid. Its size is set when the Pass is made (CFG.PASS.rockR).
+define('snow-rock', {});
+
+// The ruined watchtower of the northern watch: a broken stone tower at the back of the Frost Troll's lair, its top fallen in, snow in its
+// gaps, a dark doorway and a bare flagpole where the War Banner flew. Solid. Its size is CFG.PASS.towerR.
+define('watchtower', {});

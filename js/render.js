@@ -14,7 +14,7 @@ const Render = {
     for (const f of World.foes) { const o = f.obj;
       if (o.crouchT > 0) { const L = o.lungeS * o.lungeLen, a = Stage.project(o.x, o.y), b = Stage.project(o.x + Math.cos(o.lungeA) * L, o.y + Math.sin(o.lungeA) * L);
         c.save(); c.globalAlpha = 0.5 + 0.3 * Math.sin(Game.time * 30); c.strokeStyle = '#ff7fa8'; c.lineWidth = 9; c.lineCap = 'round'; c.setLineDash([14, 12]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore(); }
-      if (o.slamT > 0) this.ring(c, o.slamX, o.slamY, o.slamR, 1 - o.slamT / o.slamWarn); /* the slam's ring: where the club will land */
+      if (o.slamT > 0) this.ring(c, o.slamX, o.slamY, o.slamR, 1 - o.slamT / o.slamWarn, o.ring_color, o.ring_edge); /* the slam's ring: where the club will land (in the foe's own colours, if it has them: the Frost Troll's ice) */
       if (o.aimT > 0) { const k = 1 - o.aimT / o.aimWarn, L = o.range || 400, a = Stage.project(o.x, o.y), b = Stage.project(o.x + Math.cos(o.aimA) * L, o.y + Math.sin(o.aimA) * L); /* a skeleton's drawn bow: a dotted line where the arrow will fly, brighter as it looses */
         c.save(); c.globalAlpha = 0.3 + 0.5 * k; c.strokeStyle = '#ff7fa8'; c.lineWidth = 5; c.lineCap = 'round'; c.setLineDash([3, 11]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore(); }
       if (o.hp > 0 && o.hp < o.max_hp) { const s = Stage.project(o.x, o.y, (o.radius || 16) * 2.4 + 12), w = 36;
@@ -58,8 +58,8 @@ const Render = {
     bar(y - H.gap * k, F.line, H.line, 'LINE'); c.save(); c.translate(shake, 0); bar(y, F.tension, F.tension > 0.7 ? H.snap : H.tension, 'TENSION'); c.restore();
     Draw.text(surge ? "IT'S PULLING! Let go!" : 'Hold ' + key + ' to reel in', Game.W / 2, y + h + 26 * k, (surge ? 22 : 17) * k, surge ? H.snap : H.text, 'center', 'bold'); },
   /* a slam's warning on the ground: a ring of radius r round (x, y), its inside filling as the blow comes (k from 0 to 1) */
-  ring(c, x, y, r, k) { c.save(); c.beginPath(); for (let i = 0; i <= 32; i++) { const a = i / 32 * TAU, s = Stage.project(x + Math.cos(a) * r, y + Math.sin(a) * r); if (i) c.lineTo(s.x, s.y); else c.moveTo(s.x, s.y); }
-    c.globalAlpha = 0.18 + 0.32 * k; c.fillStyle = '#ff7fa8'; c.fill(); c.globalAlpha = 0.6 + 0.3 * Math.sin(Game.time * 24); c.strokeStyle = '#ff5f92'; c.lineWidth = 5; c.stroke(); c.restore(); },
+  ring(c, x, y, r, k, fill, edge) { c.save(); c.beginPath(); for (let i = 0; i <= 32; i++) { const a = i / 32 * TAU, s = Stage.project(x + Math.cos(a) * r, y + Math.sin(a) * r); if (i) c.lineTo(s.x, s.y); else c.moveTo(s.x, s.y); }
+    c.globalAlpha = 0.18 + 0.32 * k; c.fillStyle = fill || '#ff7fa8'; c.fill(); c.globalAlpha = 0.6 + 0.3 * Math.sin(Game.time * 24); c.strokeStyle = edge || '#ff5f92'; c.lineWidth = 5; c.stroke(); c.restore(); },
   /* a rounded speech bubble over a thing's head, fading out at the end */
   bubble(c, s) { const at = Stage.project(s.obj.x, s.obj.y, 70), size = CFG.SAY.size; c.save(); c.font = `bold ${size}px "Trebuchet MS", sans-serif`;
     const w = c.measureText(s.text).width + 22, h = size + 14; c.globalAlpha = Math.min(1, s.t * 2);

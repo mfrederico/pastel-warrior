@@ -78,7 +78,7 @@ const Stage = {
     const cv = new this.T.Group(); cv.position.set(Wd.cave.x, 0, Wd.cave.y); cv.rotation.y = -Wd.cave.face; g.add(cv); const R = W.caveR;
     this.box(cv, R * 1.6, R * 0.9, R * 2, P.stone[0], -R * 0.3, 0, 0); this.box(cv, R * 1.1, R * 0.6, R * 1.4, P.stone[1], -R * 0.4, R * 0.9, 0); this.box(cv, R * 0.6, R * 0.4, R * 0.8, P.stone[0], -R * 0.5, R * 1.5, 0);
     this.box(cv, 6, R * 0.65, R * 0.8, P.cave, R * 0.5, 0, 0); this.box(cv, R * 0.5, R * 0.5, R * 0.6, P.stone[1], R * 0.1, 0, R * 1.1); this.box(cv, R * 0.4, R * 0.4, R * 0.5, P.stone[1], R * 0.2, 0, -R * 1.1);
-    this.buildCave(g, Wd); this.wave = null; this.mists = []; for (const a of Wd.areas || []) { this.buildArea(g, Wd, a); if (a.far) this.cairn(g, a.far); } /* the Seaside and the City (js/areas.js), and each area's far-end cairn */
+    this.buildCave(g, Wd); this.wave = null; this.mists = []; this.snow = null; for (const a of Wd.areas || []) { this.buildArea(g, Wd, a); if (a.far) this.cairn(g, a.far); } /* the Seaside and the City (js/areas.js), and each area's far-end cairn */
     for (const w of Wd.ways || []) w.mesh = this.signpost(g, w);
     for (const t of Wd.guards || []) t.obj.mesh = this.guard(g, t.obj); /* the City's spear guards (js/city.js) */
     /* the living things: each keeps its own group, moved by sync() */
@@ -133,7 +133,7 @@ const Stage = {
     d.mesh = dm; },
   /* an area (the Seaside): its ground blocks (grass, sand, wet sand a little lower, the sea sunk below as the river is), the pier's planks
      on posts, the rocks; then the waves' blocks, moved by waves() while the player is there */
-  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } if (a.kind === 'catacomb') { this.buildCatacomb(g, Wd, a); return; } if (a.kind === 'marsh') { this.buildMarsh(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
+  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } if (a.kind === 'catacomb') { this.buildCatacomb(g, Wd, a); return; } if (a.kind === 'marsh') { this.buildMarsh(g, Wd, a); return; } if (a.kind === 'pass') { this.buildPass(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5));
       if (k === K.sea) cells.push([x, -W.depth, y, c, W.depth - W.waterDrop, c, this.pick(P.sea, h)]);
       else cells.push([x, -W.depth, y, c, W.depth - (k === K.wet ? 2 : 0), c, this.pick(k === K.grass ? P.grass : k === K.wet ? P.wetSand : P.sand, h)]); }
@@ -235,6 +235,42 @@ const Stage = {
     const bl = new this.T.Group(); bl.position.set(0, 33, 0); al.add(bl); const gl = this.glowMat('#e8eef5', 0.3); this.box(bl, 4, 46, 9, '#e8eef5', 0, 0, 0, gl); this.box(bl, 6, 4, 26, '#c9a96a', 0, 46, 0); this.box(bl, 5, 14, 5, '#8d7b8f', 0, 50, 0); this.box(bl, 7, 6, 7, '#c9a96a', 0, 64, 0); /* the Oldguard Blade, point-down in the stone: blade, crossguard, grip, pommel */
     s.bladeMesh = bl; bl.visible = !s.open;
     this.mistPatches(g, a, M); },
+  /* the Frostpine Pass (js/pass.js): its ground blocks (deep snow rising and falling in soft drifts, the packed track a little lower, the
+     ice sunk below with streaks of shine), past its edges one slab; pines (a trunk under four tiers of boughs, snow on each), snowy rocks,
+     the ruined watchtower at the back of the lair, and the snow that falls round the player (snowStep) */
+  buildPass(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, S = CFG.PASS, K = Wd.PASSK, c = a.cell, cells = [];
+    for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
+      if (x < a.x0 - c * 3 || x > a.x1 + c * 3 || y < a.y0 - c * 3 || y > a.y1 + c * 3) continue; /* past its edges: the slab below */
+      if (k === K.ice) { cells.push([x, -W.depth, y, c, W.depth - S.iceSink, c, this.pick(P.ice, h)]); if (h % 7 === 0) cells.push([x + 4, -S.iceSink, y - 6, 18, 0.6, 4, P.iceShine]); continue; } /* sunk a little, a streak of shine here and there */
+      const drift = k === K.snow ? S.drift * (0.5 + 0.5 * Math.sin(x * 0.006 + Math.cos(y * 0.004) * 2) * Math.cos(y * 0.005 - x * 0.002)) : 0; /* soft swells of deep snow */
+      cells.push([x, -W.depth, y, c, W.depth + drift, c, this.pick(k === K.track ? P.track : P.snow, h)]); }
+    this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.snow[1], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2);
+    const bits = [], R = S.pineR;
+    for (const t of a.pines) { const hh = 16 * t.h, col = this.pick(P.pine, t.look * 7); bits.push([t.x, 0, t.y, R * 0.8, hh, R * 0.8, P.pineWood]); /* the trunk, */
+      for (let k = 0; k < 4; k++) { const w = R * (4 - k * 0.85) * t.h, y0 = hh + k * 17 * t.h; bits.push([t.x, y0, t.y, w, 14 * t.h, w, k % 2 ? col : this.pick(P.pine, t.look * 7 + 1)], [t.x, y0 + 14 * t.h, t.y, w * 0.78, 4, w * 0.78, P.snow[0]]); } /* a tier of boughs, snow on it */
+      bits.push([t.x, hh + 68 * t.h, t.y, R * 0.5, 12 * t.h, R * 0.5, P.snow[0]]); } /* a snowy tip */
+    for (const q of a.rocks) { const r = q.r; bits.push([q.x, 0, q.y, r * 2, r * 0.9, r * 1.7, this.pick(P.snowRock, q.look * 5)], [q.x + r * 0.2, r * 0.9, q.y - r * 0.1, r * 1.4, r * 0.6, r * 1.2, this.pick(P.snowRock, q.look * 5 + 1)], [q.x + r * 0.15, r * 1.5, q.y - r * 0.1, r * 1.2, 5, r * 1.0, P.snow[0]], [q.x, r * 0.9, q.y + r * 0.35, r * 1.7, 4, r * 0.8, P.snow[2]]); } /* an outcrop, snow on its ledges */
+    this.many(g, bits); this.watchtower(g, a.tower);
+    /* the falling snow: flakes in a box round the player (moved by snowStep while the player is there) */
+    const sg = new this.T.Group(), mat = this.glowMat('#ffffff', 0.6), list = []; g.add(sg); sg.visible = false;
+    for (let k = 0; k < S.snow; k++) { const m = this.box(sg, 4, 4, 4, '#ffffff', 0, 0, 0, mat); list.push({ m, x: U.rand(0, S.snowBox[0]), z: U.rand(0, S.snowBox[0]), y: U.rand(0, S.snowBox[1]), ph: U.rand(0, TAU) }); }
+    this.snow = { a, g: sg, list }; },
+  /* the ruined watchtower of the northern watch (js/pass.js), at (o.x, o.y): a square stone tower, its back wall standing tall, its sides
+     broken off lower, its front (south, toward the camera) a stub either side of a dark doorway, snow on every top, fallen blocks about,
+     and a bare flagpole beside it where the War Banner flew */
+  watchtower(g, o) { const P = CFG.PAL, R = CFG.PASS.towerR, m = new this.T.Group(), t = 18; m.position.set(o.x, 0, o.y); g.add(m);
+    this.box(m, R * 2, 4, R * 2, P.towerDark, 0, 0, 0); /* the dark floor inside */
+    const wall = (w, h, d, x, z, col) => { this.box(m, w, h, d, col, x, 0, z); this.box(m, w + 2, 5, d + 2, P.snow[0], x, h, z); }; /* a stretch of wall, snow along its top */
+    wall(R * 2, 190, t, 0, -R + t / 2, P.tower[0]); /* the back wall, still tall */
+    wall(t, 120, R * 1.2, -R + t / 2, -R * 0.4, P.tower[1]); wall(t, 70, R * 0.8, -R + t / 2, R * 0.6, P.tower[2]); /* the west wall, broken lower toward the front */
+    wall(t, 150, R, R - t / 2, -R * 0.5, P.tower[2]); wall(t, 45, R, R - t / 2, R * 0.5, P.tower[1]); /* the east wall */
+    wall(R * 0.6, 60, t, -R * 0.7, R - t / 2, P.tower[1]); wall(R * 0.6, 85, t, R * 0.7, R - t / 2, P.tower[0]); /* the front: a stub either side of the doorway */
+    for (let k = 0; k < 4; k++) this.box(m, 26, 26, 26, P.tower[k % 3], R * 0.95 * Math.cos(k * 1.7 + 0.4) + R * 0.4, 0, R * 1.1 + 14 * (k % 2), null); /* fallen blocks before it */
+    for (let k = 0; k < 3; k++) this.box(m, 14, 30 - k * 8, 14, P.tower[(k + 1) % 3], -R * 0.2 + k * 8, 190, -R + t / 2); /* merlons left on the back wall */
+    this.box(m, 6, 230, 6, P.pineWood, R + 34, 0, -R * 0.2); this.box(m, 14, 6, 14, P.pineWood, R + 34, 230, -R * 0.2); this.box(m, 3, 40, 3, '#d9d3e4', R + 37, 180, -R * 0.2 + 4); }, /* the bare flagpole, its cut rope */
+  /* the Pass's snow falling, while the player is there: each flake falls through its box round the camera's focus and comes round again */
+  snowStep(t, on) { const N = this.snow; if (!N) return; N.g.visible = on; if (!on) return; const S = CFG.PASS, B = S.snowBox[0], H = S.snowBox[1], f = this.focus, wrap = (v, n) => ((v % n) + n) % n;
+    for (const q of N.list) q.m.position.set(f.x + wrap(q.x - f.x, B) - B / 2 + Math.sin(t * 1.3 + q.ph) * S.sway, H - wrap(q.y + t * S.fall * (0.7 + 0.3 * Math.sin(q.ph)), H), f.y + wrap(q.z - f.y, B) - B / 2); },
   /* the catacomb's entrance (js/graveyard.js): a small stone crypt behind its doorway (the doorway at the piece's spot, facing face), a stepped
      roof, two pillars either side of the dark doorway, steps leading down inside, an old iron grate across it and a skull over it */
   crypt(g, o) { const P = CFG.PAL, R = CFG.GRAVEYARD.cryptR, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; g.add(m);
@@ -319,7 +355,7 @@ const Stage = {
   /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, the City's lilac roofs, the Desert's sand, the Graveyard's grey stone, or grass green back to the forest) */
   signpost(parent, o) { const P = CFG.PAL, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; parent.add(m);
     this.box(m, 7, 56, 7, P.sign, 0, 0, 0); this.box(m, 40, 16, 4, P.signBoard, 14, 36, 0); this.box(m, 10, 10, 4, P.signBoard, 38, 39, 0);
-    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : o.to === 'desert' ? P.dune[1] : o.to === 'graveyard' ? P.headstone[1] : o.to === 'marsh' ? P.willow[0] : P.sea[0], 14, 42, 0); return m; },
+    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : o.to === 'desert' ? P.dune[1] : o.to === 'graveyard' ? P.headstone[1] : o.to === 'marsh' ? P.willow[0] : o.to === 'frostpine' ? P.pine[0] : P.sea[0], 14, 42, 0); return m; },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
     this.box(o, r * 1.8, r * 1.1, r * 1.6, col, 0, 0, 0); this.box(o, r * 1.2, r * 0.7, r * 1.2, col, r * 0.2, r * 1.1, -r * 0.1);
     for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
@@ -327,15 +363,22 @@ const Stage = {
   /* a voxel person facing +x: legs and arms on pivots so they swing as it walks */
   /* a foe, by its kind, facing +x; its colours are its piece's (color, thorn, hood, skin). parts it moves are in userData */
   foe(parent, f) { const o = f.obj, g = new this.T.Group(), body = new this.T.Group(), r = o.radius || 16, c = o.color || '#a8ecc0'; parent.add(g); g.add(body); g.userData.body = body;
-    if (f.key === 'thornwolf') { const parts = {}, leg = (n, x, z) => { const piv = new this.T.Group(); piv.position.set(x, 14, z); body.add(piv); this.box(piv, 5, 14, 5, c, 0, -14, 0); parts[n] = piv; };
+    if (f.key === 'thornwolf' || f.key === 'ice-wolf') { const parts = {}, leg = (n, x, z) => { const piv = new this.T.Group(); piv.position.set(x, 14, z); body.add(piv); this.box(piv, 5, 14, 5, c, 0, -14, 0); parts[n] = piv; };
       leg('legL', 11, -6); leg('legR', 11, 6); leg('armL', -11, -6); leg('armR', -11, 6); /* four legs: armL / armR are the hind pair, so pose() swings them too */
       this.box(body, 34, 14, 16, c, 0, 12, 0); this.box(body, 15, 13, 13, c, 20, 18, 0); this.box(body, 9, 6, 8, c, 30, 18, 0); this.box(body, 3, 3, 4, '#4a3a5a', 35, 21, 0);
       this.box(body, 4, 7, 4, c, 16, 31, -4); this.box(body, 4, 7, 4, c, 16, 31, 4); this.box(body, 2, 3, 3, '#4a3a5a', 27, 23, -5); this.box(body, 2, 3, 3, '#4a3a5a', 27, 23, 5);
-      this.box(body, 14, 5, 5, c, -22, 22, 0); for (let k = 0; k < 3; k++) this.box(body, 5, 6, 5, o.thorn || '#ff9fc4', -10 + k * 9, 26, 0); /* the tail and the thorns down its back */
+      this.box(body, 14, 5, 5, c, -22, 22, 0); for (let k = 0; k < 3; k++) this.box(body, 5, 6, 5, o.thorn || o.icicles || '#ff9fc4', -10 + k * 9, 26, 0); /* the tail and the thorns (an ice wolf's icicles) down its back */
       g.userData.parts = parts; }
     else if (f.key === 'goblin') { const m = this.figure(body, { tunic: o.hood || '#ffc6a5', legs: o.legs || '#b7a3c9', hat: o.hood || '#ffc6a5', skin: o.skin || '#c6e8a8' }); m.scale.setScalar(0.85);
       this.box(m, 3, 30, 3, o.bow || '#d6a87c', 14, 18, -16); this.box(m, 2, 26, 2, '#ffffff', 12, 20, -16); /* the bow, strung */
       g.userData.parts = m.userData.parts; }
+    else if (f.key === 'frost-troll') { /* a hulking troll: pale blue hide, shaggy white hair and a frosty beard, a broad belly, an icicle club in his right fist, and the
+        block of ice he heaves over his head (shown only while he aims a throw) */
+      const m = this.figure(body, { tunic: c, legs: o.skin || '#cfe2f5', hat: o.hair || '#f4f8ff', skin: o.skin || '#cfe2f5', beard: o.hair || '#f4f8ff' }); m.scale.setScalar(o.size || 2);
+      this.box(m, 15, 9, 22, c, 0, 0, 0); this.box(m, 12, 6, 24, o.hair || '#f4f8ff', -4, 30, 0); /* a broad belly; a shaggy mane over his shoulders */
+      const ice = this.glowMat(o.club || '#cfeaff', 0.25); this.box(m.userData.parts.armR, 8, 26, 8, o.club || '#cfeaff', 0, -40, 0, ice); this.box(m.userData.parts.armR, 4, 8, 4, '#ffffff', 0, -48, 0, ice); /* the icicle club */
+      const held = new this.T.Group(); held.position.set(0, (o.size || 2) * 66, 0); body.add(held); this.box(held, 40, 34, 40, o.ice || '#e3f4ff', 0, 0, 0, this.glowMat(o.ice || '#e3f4ff', 0.2)); this.box(held, 14, 14, 14, '#ffffff', 10, 22, 8);
+      held.visible = false; g.userData.held = held; g.userData.parts = m.userData.parts; }
     else if (f.key === 'ogre') { const m = this.figure(body, { tunic: c, legs: o.legs || '#a99aae', hat: o.hair || '#8f7a96', skin: o.skin || '#e9c6cf' }); m.scale.setScalar(o.size || 2);
       this.box(m, 15, 8, 22, c, 0, 0, 0); /* a broad belly over the belt */ this.box(m, 2, 6, 2, o.tusk || '#fffaf0', 10, 36, -5); this.box(m, 2, 6, 2, o.tusk || '#fffaf0', 10, 36, 5); /* two tusks jutting up */
       this.box(m.userData.parts.armR, 9, 22, 9, o.club || '#b48a6a', 0, -36, 0); this.box(m.userData.parts.armR, 4, 6, 4, '#8f7a96', 0, -18, 0); /* the club in its right fist */
@@ -424,6 +467,7 @@ const Stage = {
   /* a thing made during play (a coin, a pebble): its own small group in the world, taken away with remove() */
   add(t) { if (!this.ok || !this.root) return; const P = CFG.PAL, o = new this.T.Group(), r = t.obj.radius || 6; this.root.add(o);
     if (t.key === 'boulder') { const c = t.obj.color || '#dccbf5'; this.box(o, r * 1.8, r * 1.8, r * 1.8, c, 0, -r * 0.6, 0); this.box(o, r * 0.8, r * 0.8, r * 0.8, '#ffd1e0', r * 0.4, r * 0.9, r * 0.3); } /* a block of crystal with a pink facet */
+    else if (t.key === 'ice-block') { const c = t.obj.color || '#d6efff'; this.box(o, r * 2, r * 2, r * 2, c, 0, -r, 0, this.glowMat(c, 0.2)); this.box(o, r * 0.8, r * 0.8, r * 0.8, '#ffffff', r * 0.5, r * 0.3, r * 0.5); } /* a tumbling block of ice, a white facet */
     else if (t.key === 'bone') { const c = t.obj.color || '#f4efe6'; this.box(o, 22, 4, 4, c, 0, -2, 0); for (const x of [-11, 11]) for (const z of [-3, 3]) this.box(o, 6, 6, 5, c, x, -3, z); } /* a long bone, knobbed at both ends (it spins as it flies) */
     else if (t.key === 'arrow') { this.box(o, 26, 2, 2, t.obj.color || '#d6a87c', 0, -1, 0); this.box(o, 5, 4, 4, '#ffffff', -12, -2, 0); this.box(o, 4, 3, 3, '#8f86a6', 14, -1.5, 0); } /* a shaft, white fletching, a grey tip, along +x */
     else if (t.obj.shape === 'berry') { this.box(o, r * 1.6, r * 1.6, r * 1.6, t.obj.color || P.berry, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.5, '#9fdcb0', 0, r * 1.6, 0); }
@@ -439,6 +483,7 @@ const Stage = {
     else if (t.obj.shape === 'flask') { const c = t.obj.color || P.item; this.box(o, r * 1.4, r * 1.2, r * 1.4, c, 0, 0, 0); this.box(o, r * 0.5, r * 0.7, r * 0.5, '#f4f6fb', 0, r * 1.2, 0); this.box(o, r * 0.6, r * 0.3, r * 0.6, '#c9a27c', 0, r * 1.9, 0); } /* a round flask: the potion, a glass neck, a cork */
     else if (t.obj.shape === 'book') { const c = t.obj.color || P.item; this.box(o, r * 1.8, r * 0.5, r * 1.4, c, 0, 0, 0); this.box(o, r * 1.6, r * 0.3, r * 0.2, '#fff6ee', 0, r * 0.1, r * 0.7); this.box(o, r * 0.3, r * 0.6, r * 0.3, '#ffe58a', r * 0.7, r * 0.1, 0); } /* a closed book: the cover, the page edges, a gold clasp */
     else if (t.obj.shape === 'scabbard') { const c = t.obj.color || P.item, tr = t.obj.trim || '#e9c46a'; this.box(o, r * 3.4, r * 0.5, r * 0.6, c, 0, 0, 0); this.box(o, r * 0.5, r * 0.6, r * 0.8, tr, r * 1.7, 0, 0); this.box(o, r * 0.4, r * 0.55, r * 0.75, tr, -r * 1.6, 0, 0); this.box(o, r * 0.3, r * 0.55, r * 0.7, tr, r * 0.2, 0, 0); } /* a long sheath lying flat, brass at its mouth, its tip and a band */
+    else if (t.obj.shape === 'banner') { const c = t.obj.color || P.item; this.box(o, r * 0.35, r * 0.35, r * 4, '#9a8a8f', 0, 0, 0); this.box(o, r * 2.2, r * 0.25, r * 2.6, c, r * 1.1, r * 0.35, -r * 0.4); this.box(o, r * 0.8, r * 0.3, r * 0.8, t.obj.trim || '#ffd86b', r * 1.1, r * 0.5, -r * 0.4); } /* a banner lying furled out on its broken pole, its gold star */
     else if (t.obj.shape === 'scroll') { const c = t.obj.color || P.item; this.box(o, r * 2.4, r * 0.8, r * 0.8, c, 0, 0, 0); this.box(o, r * 0.3, r * 0.9, r * 0.9, '#d9c9a3', r * 1.2, 0, 0); this.box(o, r * 0.3, r * 0.9, r * 0.9, '#d9c9a3', -r * 1.2, 0, 0); this.box(o, r * 0.6, r * 0.5, r * 0.3, t.obj.seal || '#5b4a73', 0, r * 0.3, r * 0.4); } /* a rolled scroll, its ends darker, a wax seal on it */
     else if (t.obj.shape === 'can') { const c = t.obj.color || P.item; this.box(o, r * 1.1, r * 1.5, r * 1.1, c, 0, 0, 0); this.box(o, r * 1.2, r * 0.2, r * 1.2, '#e0d6c8', 0, r * 1.5, 0); } /* a tin can, its rim paler */
     else if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
@@ -479,7 +524,8 @@ const Stage = {
       const bl = m.userData.blade; if (bl && wp) { if (p.swingT > 0) { const k = 1 - p.swingT / (p.swingDur || wp.swing_time), half = p.swingHalf;
           m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, bl.userData.rest); } }
     for (const it of Wd.items) if (it.mesh) { it.mesh.position.set(it.obj.x, it.obj.z + 6 + Math.sin(it.obj.spin) * 2, it.obj.y); it.mesh.rotation.y = it.obj.spin; }
-    for (const sh of Wd.shots) if (sh.mesh) { const rolls = sh.key === 'boulder'; sh.mesh.position.set(sh.obj.x, rolls ? sh.obj.radius : 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; if (rolls) sh.mesh.rotation.z = -sh.obj.age * sh.obj.speed / sh.obj.radius; if (sh.key === 'bone') sh.mesh.rotation.y = -sh.obj.dir + sh.obj.age * 16; } /* a boulder rolls along the floor */
+    for (const sh of Wd.shots) if (sh.mesh) { const rolls = sh.key === 'boulder'; sh.mesh.position.set(sh.obj.x, rolls ? sh.obj.radius : 22, sh.obj.y); sh.mesh.rotation.y = -sh.obj.dir; if (rolls) sh.mesh.rotation.z = -sh.obj.age * sh.obj.speed / sh.obj.radius; if (sh.key === 'bone') sh.mesh.rotation.y = -sh.obj.dir + sh.obj.age * 16;
+      if (sh.key === 'ice-block') { sh.mesh.position.y = 26 + Math.sin(Math.min(1, sh.obj.age / sh.obj.life) * Math.PI) * (sh.obj.arc || 0); sh.mesh.rotation.z = -sh.obj.age * 7; } } /* a block of ice arcs up and down as it tumbles */ /* a boulder rolls along the floor */
     /* the hurt player blinks while safe from another hurt */
     if (m) m.visible = !(p.safeT > 0) || Math.sin(Game.time * CFG.FOE.hurtBlink * 2) > 0;
     /* the foes: a slime squashes and stretches through its hop, a wolf drops low in its crouch (its warning), a hit one swells for a moment */
@@ -506,7 +552,8 @@ const Stage = {
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
         /* the ogre's slam: the club rises over its head while the ring shows, then is down in front of it for a moment */
-        if (P && (f.key === 'ogre' || f.key === 'golem' || f.key === 'skeleton-king') && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
+        if (P && (f.key === 'ogre' || f.key === 'golem' || f.key === 'skeleton-king' || f.key === 'frost-troll') && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
+        if (g.userData.held) { const up = o.aimT > 0; g.userData.held.visible = up; if (up) { const k = Math.min(1, (1 - o.aimT / o.aimWarn) * 3); P.armR.rotation.z = 3 * k; P.armL.rotation.z = 3 * k; } } /* the Frost Troll heaving his block of ice up over his head: about to throw */
         const low = o.crouchT > 0 ? 0.62 : 1; B.scale.set(fl * (o.crouchT > 0 ? 1.1 : 1), low * fl, fl); B.rotation.z = o.crouchT > 0 ? -0.12 : o.lungeT > 0 ? 0.1 : 0; } }
     /* the cave: open chests' lids up, lit runes glowing, the boss door sinking once open; and in the cave the dark beyond its walls */
     for (const o of Wd.chests) if (o.lidMesh) { o.lid = o.open ? Math.min(1, o.lid + 0.08) : 0; o.lidMesh.rotation.x = -o.lid * 1.9; }
@@ -517,10 +564,10 @@ const Stage = {
     for (const o of Wd.runes) if (o.glyphMesh) o.glyphMesh.material = o.lit ? this.glowMat(o.glyphCol, 0.8) : this.mat(o.glyphCol);
     const d = Wd.door; if (d && d.mesh) { if (d.open) d.sink = Math.min(1, d.sink + 0.02); d.mesh.position.y = -d.sink * 124; d.mesh.visible = d.sink < 1; }
     /* the cave's dark beyond its walls; the Graveyard's dusk and the Marsh's green haze: a greyer (greener) sky, the mist drawn nearer and the light dimmer (after Fishmonger's dusk, which greys its sky and fog) */
-    const ar = Wd.area && Wd.area(), dark = Wd.inCave() || !!(ar && ar.dark), /* the catacomb is dark beyond its walls too */ S = CFG.STAGE, G = ar && ar.kind === 'graveyard' ? CFG.GRAVEYARD : ar && ar.kind === 'marsh' ? CFG.MARSH : null; /* the Graveyard's dusk, the Marsh's green haze */
+    const ar = Wd.area && Wd.area(), dark = Wd.inCave() || !!(ar && ar.dark), /* the catacomb is dark beyond its walls too */ S = CFG.STAGE, G = ar && ar.kind === 'graveyard' ? CFG.GRAVEYARD : ar && ar.kind === 'marsh' ? CFG.MARSH : ar && ar.kind === 'pass' ? CFG.PASS : null; /* the Graveyard's dusk, the Marsh's green haze, the Pass's white haze */
     if (dark !== this.dark || G !== this.misty) { this.dark = dark; this.misty = G; const col = dark ? (ar && ar.dark ? CFG.PAL.cataSky : CFG.PAL.caveSky) : G ? G.sky : S.sky; this.scene.background.set(col); this.scene.fog.color.set(col); if (this.outer) this.outer.visible = !dark;
       this.scene.fog.near = G ? G.fogNear : S.fogNear; this.scene.fog.far = G ? G.fogFar : S.fogFar; this.hemi.intensity = G ? G.light : this.hemiBase; }
-    if (G) this.mistStep(Game.time, ar);
+    if (G) this.mistStep(Game.time, ar); this.snowStep(Game.time, !!ar && ar.kind === 'pass'); /* the Pass's falling snow */
     for (const a of Wd.areas || []) if (a.shrine && a.shrine.bladeMesh) a.shrine.bladeMesh.visible = !a.shrine.open; /* the Marsh's shrine: its blade gone from the altar once taken */
     for (const t of Wd.shaken) this.shakeTree(t);
     if (this.wave && Wd.area && Wd.area() === this.wave.a) this.waves(Game.time); /* the Seaside's waves, while the player is there */

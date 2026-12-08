@@ -70,7 +70,7 @@ Object.assign(World, {
     if (this.winT > 0 && (this.winT -= dt) <= 0) Game.go('win');
     this.music(); },
   /* the music of where the player is: town, forest, cave, an area (the Seaside: sea), the boss chamber (a song not yet written plays nothing) */
-  music() { if (typeof Music === 'undefined') return; if ((this.inBoss() && this.foes.some(f => f.key === 'golem')) || this.inKingHall()) Music.start('boss'); /* the golem's chamber or the Skeleton King's hall (js/catacomb.js) */ else if (this.inCave()) Music.start('cave'); else if (this.inArea()) Music.start(this.area().music); /* an area's own theme (js/areas.js) */ else if (this.inTown()) Music.start('town'); else Music.start('forest'); },
+  music() { if (typeof Music === 'undefined') return; if ((this.inBoss() && this.foes.some(f => f.key === 'golem')) || this.inKingHall() || this.inLair()) Music.start('boss'); /* the golem's chamber, the Skeleton King's hall (js/catacomb.js) or the Frost Troll's lair (js/pass.js) */ else if (this.inCave()) Music.start('cave'); else if (this.inArea()) Music.start(this.area().music); /* an area's own theme (js/areas.js) */ else if (this.inTown()) Music.start('town'); else Music.start('forest'); },
 
   /* ---- the cave's things ---- */
   /* the OpenChest function: the chest is open (and stays open in the saved run); false when it already was */

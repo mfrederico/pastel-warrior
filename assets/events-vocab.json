@@ -969,6 +969,64 @@
         "prop",
         "marsh"
       ]
+    },
+    "ice-wolf": {
+      "name": "Ice wolf",
+      "about": "Ice wolf: a pale frost-white wolf with icicles down its back, in packs in the Frostpine Pass; bigger and quicker than the thornwolf, it circles, crouches while a line shows where it will go (its warning), then lunges straight",
+      "groups": [
+        "enemy",
+        "pass"
+      ]
+    },
+    "frost-troll": {
+      "name": "Frost Troll",
+      "about": "Frost Troll: the Frostpine Pass's boss, a hulking pale-blue troll with shaggy white hair and an icicle club, before the ruined watchtower; from afar he heaves a block of ice over his head while a dotted line shows where it will fly, then throws it; up close he raises his club while an icy ring shows on the ground and slams; at half health he roars and two ice wolves come; drops the War Banner of the northern watch and gold",
+      "groups": [
+        "enemy",
+        "boss",
+        "pass"
+      ]
+    },
+    "ice-block": {
+      "name": "Block of ice",
+      "about": "Block of ice: what the Frost Troll throws, tumbling in an arc along the line he showed; it shatters on what it meets; step aside",
+      "groups": [
+        "shot",
+        "foe-shot"
+      ]
+    },
+    "war-banner": {
+      "name": "War Banner",
+      "about": "War Banner: the lost banner of the northern watch, blue with a gold star, kept by the Frost Troll; one of the three things the Palace asks for; a quest item, cannot be sold",
+      "groups": [
+        "item",
+        "quest-item",
+        "pickup"
+      ]
+    },
+    "pine": {
+      "name": "Pine",
+      "about": "Pine: a snowy pine of the Frostpine Pass, tiers of blue-green boughs each capped with snow, framing and dotting the Pass (solid)",
+      "groups": [
+        "prop",
+        "pass"
+      ]
+    },
+    "snow-rock": {
+      "name": "Snowy rock",
+      "about": "Snowy rock: a grey-lilac outcrop with snow on its ledges, in the Frostpine Pass (solid)",
+      "groups": [
+        "prop",
+        "pass"
+      ]
+    },
+    "watchtower": {
+      "name": "Ruined watchtower",
+      "about": "Ruined watchtower: the broken stone tower of the northern watch at the back of the Frost Troll's lair, a dark doorway, snow on its walls and a bare flagpole where the War Banner flew (solid)",
+      "groups": [
+        "prop",
+        "pass"
+      ]
     }
   },
   "events": {

@@ -127,9 +127,11 @@ const World = {
       if (foe && p.useOn.obj.gone) { p.target = null; p.useOn = null; } /* the foe it walked to is gone */
       else if (d <= stop) { if (foe) this.attack(p.useOn.obj); else if (p.useOn) this.use(p.useOn); p.target = null; p.useOn = null; } else { dx = tx / d; dy = ty / d; } }
     p.moving = !!(dx || dy); const sp = this.speedNow(); /* the walk speed with the worn gear's speed_bonus (boots) */
-    if (p.dashT > 0) { p.dashT -= dt; this.move(p, Math.cos(p.dashA) * p.dashS * dt, Math.sin(p.dashA) * p.dashS * dt, p.radius); p.moving = true; p.walk += dt * p.dashS / p.radius; }
-    else if (p.moving) { const was = { x: p.x, y: p.y }; this.move(p, dx * sp * dt, dy * sp * dt, p.radius); p.face = Math.atan2(dy, dx); p.walk += dt * sp / p.radius;
+    if (p.dashT > 0) { p.dashT -= dt; this.move(p, Math.cos(p.dashA) * p.dashS * dt, Math.sin(p.dashA) * p.dashS * dt, p.radius); p.moving = true; p.walk += dt * p.dashS / p.radius; p.vx = Math.cos(p.dashA) * p.dashS; p.vy = Math.sin(p.dashA) * p.dashS; }
+    else if (this.onIce(p.x, p.y)) this.slide(p, dx, dy, sp, dt); /* on the Frostpine Pass's ice: a slide (js/pass.js) */
+    else if (p.moving) { const was = { x: p.x, y: p.y }; this.move(p, dx * sp * dt, dy * sp * dt, p.radius); p.face = Math.atan2(dy, dx); p.walk += dt * sp / p.radius; p.vx = dx * sp; p.vy = dy * sp; /* (the speed it carries onto ice) */
       if (p.target && Math.hypot(p.x - was.x, p.y - was.y) < sp * dt * CFG.WALK.stuck) { p.target = null; p.useOn = null; } }
+    else { p.vx = 0; p.vy = 0; }
     if (Controls.once('use')) { const t = this.nearestUsable(p.x, p.y, CFG.WALK.use); if (t) this.use(t); }
     /* the sling: fire held (Space / J, the FIRE button, or the left mouse button held down) throws pebbles toward the pointer */
     p.reload -= dt; p.swingT = Math.max(0, p.swingT - dt);
