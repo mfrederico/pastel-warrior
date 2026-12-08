@@ -1,0 +1,27 @@
+{
+  "subjects": {
+    "player": { "name": "The beggar", "about": "The beggar, the player: a nobody in a patched tunic who walks the pastel forest, begs, and one day fights", "groups": ["player"] },
+    "passerby": { "name": "Passer-by", "about": "Passer-by: a townsperson strolling round Puddlebrook's square, who chats when spoken to (and, later, can be begged from)", "groups": ["folk"] },
+    "bush": { "name": "Berry bush", "about": "Berry bush: a round pastel bush in the forest that rustles when walked into (later, a swing may shake a coin out of it)", "groups": ["prop"] }
+  },
+  "events": {
+    "spawn": { "say": "it appears", "about": "the thing is made, at the start of a run" },
+    "use": { "say": "it is used", "about": "the player pressed use (E) beside it, or clicked it and walked up to it", "fields": { "by": { "about": "who used it", "values": ["player"] } } },
+    "touch": { "say": "it is touched", "about": "the player walked into it (once each time they enter it)", "fields": { "by": { "about": "who touched it", "values": ["player"] } }, "doer": { "target": "player", "as": "touches" } },
+    "hit": { "say": "it is hit", "about": "it took a blow", "fields": { "amount": { "kind": "number", "about": "how much damage" }, "source": { "about": "what hit it" } } },
+    "die": { "say": "it dies", "about": "its health ran out", "fields": { "by": { "about": "what killed it" } } }
+  },
+  "actions": {
+    "Say": { "about": "a speech bubble over its head", "params": { "text": { "default": "Hello!" } } },
+    "Rustle": { "about": "it shakes and wobbles for a moment", "params": { "time": { "kind": "number", "default": 0.5 } } },
+    "EndRun": { "about": "the run is over: the game over screen" },
+    "PlaySound": { "about": "play a sound", "params": { "sound": { "default": "tab" } } }
+  },
+  "state": {
+    "player.hp": { "about": "the player's health now", "kind": "number" }
+  },
+  "targets": {
+    "player": { "about": "the player" },
+    "nearby": { "about": "things near it", "params": { "radius": { "kind": "number", "default": 150 } } }
+  }
+}

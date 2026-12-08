@@ -1,13 +1,13 @@
-// The 2.5D stage (three.js, vendored in js/vendor): the game is played on a flat plane (world.js: x east, y south), and drawn
-// in 3D from a fixed isometric camera (orthographic, CFG.STAGE.cam: pitch and yaw), as Ninja Mirage and Centipede's overworld
-// are. A renderer draws into its own canvas, which Render copies onto the kit's canvas each frame, so the HUD and the screens
-// draw on top as in any kit game. It starts empty: a sky, a floor and light. Stage.at(x, y) is a plane point in 3D.
-// The builder adds the game's things here (with Models.make for the 3D cast, Poses for their moves: ../../kit/AGENTS.md).
+// The 2.5D stage (three.js, vendored in js/vendor): the game is played on a flat plane (world.js: x east, y south), drawn in
+// 3D as pastel voxels from a fixed isometric camera (orthographic, CFG.STAGE.cam: pitch and yaw). A renderer draws into its own
+// canvas, which Render copies onto the kit's canvas each frame, so the HUD and the screens draw on top as in any kit game.
+// Stage.build(World) turns a generated world into blocks (instanced where there are many: ground cells, trees); Stage.sync
+// moves the living things each frame. Stage.at(x, y) is a plane point in 3D; Stage.project and Stage.ground go between the
+// plane and the screen; Stage.dir turns a screen-direction (up is away from the camera) into a plane direction.
 const Stage = {
-  ok: false,
+  ok: false, focus: { x: 0, y: 0 }, mats: {}, root: null,
   ready(fn) { if (window.THREE) fn(); else window.addEventListener('three-ready', fn, { once: true }); },
-  focus: { x: 0, y: 0 }, // the plane point the camera looks at (the game moves it to follow the player)
-  /* the renderer, the isometric camera, a sky light and a sun. Without WebGL, ok stays false and Render draws a plain backdrop */
+  /* the renderer, the isometric camera, a soft sky light and a sun. Without WebGL, ok stays false and Render draws a plain backdrop */
   init() {
     const T = THREE; this.T = T;
     try { this.canvas = document.createElement('canvas'); this.R = new T.WebGLRenderer({ canvas: this.canvas, antialias: true }); }
@@ -15,19 +15,95 @@ const Stage = {
     this.R.setPixelRatio(1);
     const sc = this.scene = new T.Scene(); sc.background = new T.Color(CFG.STAGE.sky); sc.fog = new T.Fog(CFG.STAGE.sky, CFG.STAGE.fogNear, CFG.STAGE.fogFar);
     this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 8000); // sized in resize(): CFG.STAGE.cam.view world units from top to bottom
-    sc.add(new T.HemisphereLight('#c9d6ff', '#3a3550', 1.6));
-    const sun = new T.DirectionalLight('#ffffff', 1.8); sun.position.set(300, 600, 200); sc.add(sun);
-    const floor = new T.Mesh(new T.PlaneGeometry(CFG.STAGE.floor, CFG.STAGE.floor), new T.MeshLambertMaterial({ color: CFG.STAGE.ground })); floor.rotation.x = -Math.PI / 2; sc.add(floor);
-    const grid = new T.GridHelper(CFG.STAGE.floor, CFG.STAGE.floor / 50, '#6a6390', '#4a4568'); grid.position.y = 0.5; sc.add(grid);
+    sc.add(new T.HemisphereLight('#fff6fb', '#cbb8e6', 1.9)); // pastel: a pink-white sky over lilac shade, so shadows stay soft and coloured
+    const sun = new T.DirectionalLight('#fff3e0', 1.5); sun.position.set(400, 700, 150); sc.add(sun);
+    this.unit = new T.BoxGeometry(1, 1, 1); this.ray = new T.Raycaster(); this.plane = new T.Plane(new T.Vector3(0, 1, 0), 0); this.v = new T.Vector3();
     this.resize(Game.W, CFG.H); this.ok = true; return true;
   },
   resize(w, h) { if (!this.R) return; this.R.setSize(w, h, false); const v = CFG.STAGE.cam.view / 2, a = w / h;
     Object.assign(this.cam, { left: -v * a, right: v * a, top: v, bottom: -v }); this.cam.updateProjectionMatrix(); },
   /* a point of the plane (world.js x, y) as a 3D position: x east, y south (three's +z), at height h */
   at(x, y, h = 0) { return new this.T.Vector3(x, h, y); },
+  /* screen directions to the plane: up on the screen is away from the camera, right is the camera's right */
+  dir(ax, ay) { const y = CFG.STAGE.cam.yaw * Math.PI / 180, fx = -Math.sin(y), fy = -Math.cos(y), rx = Math.cos(y), ry = -Math.sin(y);
+    const x = rx * ax - fx * ay, z = ry * ax - fy * ay, m = Math.hypot(x, z) || 1, k = Math.min(1, Math.hypot(ax, ay)); return { x: x / m * k, y: z / m * k }; },
+  /* a plane point (at height h) to canvas units, and a canvas point back to the plane (null when the stage is off) */
+  project(x, y, h = 0) { if (!this.ok) return { x: Game.W / 2, y: CFG.H / 2 }; this.v.set(x, h, y).project(this.cam); return { x: (this.v.x + 1) / 2 * Game.W, y: (1 - this.v.y) / 2 * CFG.H }; },
+  ground(sx, sy) { if (!this.ok) return null; this.ray.setFromCamera(new this.T.Vector2(sx / Game.W * 2 - 1, 1 - sy / CFG.H * 2), this.cam);
+    const p = new this.T.Vector3(); return this.ray.ray.intersectPlane(this.plane, p) ? { x: p.x, y: p.z } : null; },
+
+  /* ---- blocks ---- */
+  mat(color) { return this.mats[color] || (this.mats[color] = new this.T.MeshLambertMaterial({ color })); },
+  /* one box standing on y (its bottom), centred on x, z */
+  box(parent, w, h, d, color, x, y, z) { const m = new this.T.Mesh(this.unit, this.mat(color)); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); parent.add(m); return m; },
+  /* many boxes in one draw: list of [x, y, z, w, h, d, color] (y the bottom) */
+  many(parent, list) { if (!list.length) return null; const T = this.T, im = new T.InstancedMesh(this.unit, new T.MeshLambertMaterial({ color: '#ffffff' }), list.length), o = new T.Object3D(), c = new T.Color();
+    list.forEach((b, i) => { o.position.set(b[0], b[1] + b[4] / 2, b[2]); o.scale.set(b[3], b[4], b[5]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.set(b[6])); });
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; parent.add(im); return im; },
+  /* a steady pick from a list by a number, so the same world is painted the same way */
+  pick(list, n) { return list[Math.abs(Math.floor(n)) % list.length]; },
+
+  /* ---- the world as voxels ---- */
+  build(Wd) {
+    if (this.root) this.scene.remove(this.root); const g = this.root = new this.T.Group(); this.scene.add(g);
+    const W = CFG.WORLD, P = CFG.PAL, K = Wd.KIND, c = W.cell, n = Wd.n, cells = [];
+    /* the ground: one block per cell, the river's blocks sunk below the grass */
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = Wd.cells[j * n + i], p = Wd.cellAt(i, j), h = (i * 7 + j * 13 + ((i * j) % 5));
+      if (k === K.water) cells.push([p.x, -W.depth, p.y, c, W.depth - W.waterDrop, c, this.pick(P.water, h)]);
+      else cells.push([p.x, -W.depth, p.y, c, W.depth, c, this.pick(k === K.plaza ? P.plaza : k === K.path ? P.path : P.grass, h)]); }
+    this.many(g, cells);
+    /* beyond the map's edge the meadow goes on (the border trees keep the player in), so the sky never shows through the ground */
+    const outer = new this.T.Mesh(new this.T.PlaneGeometry(W.size * 4, W.size * 4), this.mat(P.grass[2])); outer.rotation.x = -Math.PI / 2; outer.position.y = -W.depth - 1; g.add(outer);
+    /* trees: a lilac trunk and two stacked canopy blocks, a few colours of leaves */
+    const trunks = [], low = [], top = [];
+    for (const t of Wd.trees) { const s = t.s, col = this.pick(P.leaves, t.look * 97), th = 30 * s;
+      trunks.push([t.x, 0, t.y, 12 * s, th, 12 * s, this.pick(P.trunk, t.look * 13)]);
+      low.push([t.x, th, t.y, 46 * s, 30 * s, 46 * s, col]); top.push([t.x, th + 30 * s, t.y, 30 * s, 20 * s, 30 * s, col]); }
+    this.many(g, trunks); this.many(g, low); this.many(g, top);
+    /* the town: houses with stepped roofs and a door facing the square, and the well */
+    for (const h of Wd.houses) { const o = new this.T.Group(); o.position.set(h.x, 0, h.y); o.rotation.y = -h.a + Math.PI; g.add(o); /* the house's +x faces the square */
+      const wl = this.pick(P.wall, h.look), rf = this.pick(P.roof, h.look);
+      this.box(o, W.houseW, W.houseH, W.houseD, wl, 0, 0, 0);
+      for (let r = 0; r < 3; r++) this.box(o, W.houseW + 12 - r * 26, 12, W.houseD + 12 - r * 26, rf, 0, W.houseH + r * 12, 0);
+      this.box(o, 4, 34, 22, P.door, W.houseW / 2, 0, 0); this.box(o, 4, 14, 14, '#bfe3ff', W.houseW / 2, 34, 26); this.box(o, 4, 14, 14, '#bfe3ff', W.houseW / 2, 34, -26); }
+    this.box(g, W.wellR * 2, 16, W.wellR * 2, P.stone[0], 0, 0, 0); this.box(g, W.wellR * 1.4, 2, W.wellR * 1.4, P.water[0], 0, 16, 0);
+    this.box(g, 4, 30, 4, P.rail, W.wellR - 4, 16, 0); this.box(g, 4, 30, 4, P.rail, -W.wellR + 4, 16, 0); this.box(g, W.wellR * 2 + 6, 6, 16, P.roof[1], 0, 46, 0);
+    /* the bridge: planks across the river with rails on both sides */
+    const b = Wd.bridge, planks = [];
+    for (let x = -b.len / 2; x < b.len / 2; x += 14) planks.push([b.x + x + 7, 0, b.y, 12, 5, b.w, this.pick(P.plank, x / 14)]);
+    planks.push([b.x, 5, b.y - b.w / 2, b.len, 10, 5, P.rail], [b.x, 5, b.y + b.w / 2, b.len, 10, 5, P.rail]); this.many(g, planks);
+    /* the cave mouth: a heap of pale rocks round a dark doorway that faces town */
+    const cv = new this.T.Group(); cv.position.set(Wd.cave.x, 0, Wd.cave.y); cv.rotation.y = -Wd.cave.face; g.add(cv); const R = W.caveR;
+    this.box(cv, R * 1.6, R * 0.9, R * 2, P.stone[0], -R * 0.3, 0, 0); this.box(cv, R * 1.1, R * 0.6, R * 1.4, P.stone[1], -R * 0.4, R * 0.9, 0); this.box(cv, R * 0.6, R * 0.4, R * 0.8, P.stone[0], -R * 0.5, R * 1.5, 0);
+    this.box(cv, 6, R * 0.65, R * 0.8, P.cave, R * 0.5, 0, 0); this.box(cv, R * 0.5, R * 0.5, R * 0.6, P.stone[1], R * 0.1, 0, R * 1.1); this.box(cv, R * 0.4, R * 0.4, R * 0.5, P.stone[1], R * 0.2, 0, -R * 1.1);
+    /* the living things: each keeps its own group, moved by sync() */
+    for (const bu of Wd.bushes) bu.mesh = this.bush(g, bu);
+    Wd.player.mesh = this.figure(g, { tunic: P.tunic, legs: P.legs, patch: P.patch });
+    for (const f of Wd.folk) { const [tu, le] = P.folk[f.look]; f.mesh = this.figure(g, { tunic: tu, legs: le, hat: P.roof[f.look % P.roof.length] }); }
+    this.sync(Wd);
+  },
+  bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
+    this.box(o, r * 1.8, r * 1.1, r * 1.6, col, 0, 0, 0); this.box(o, r * 1.2, r * 0.7, r * 1.2, col, r * 0.2, r * 1.1, -r * 0.1);
+    for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
+    return o; },
+  /* a voxel person facing +x: legs and arms on pivots so they swing as it walks */
+  figure(parent, look) { const P = CFG.PAL, o = new this.T.Group(), parts = {}; parent.add(o);
+    const limb = (name, z, y, h, w, col) => { const piv = new this.T.Group(); piv.position.set(0, y, z); o.add(piv); this.box(piv, w, h, w, col, 0, -h, 0); parts[name] = piv; };
+    limb('legL', -5, 16, 16, 8, look.legs); limb('legR', 5, 16, 16, 8, look.legs);
+    this.box(o, 13, 20, 20, look.tunic, 0, 16, 0); if (look.patch) { this.box(o, 2, 6, 6, look.patch, 7, 26, 4); this.box(o, 2, 5, 5, look.patch, 7, 19, -5); }
+    limb('armL', -13, 34, 16, 6, look.tunic); limb('armR', 13, 34, 16, 6, look.tunic);
+    this.box(o, 18, 18, 18, P.skin, 0, 36, 0); this.box(o, 20, 6, 20, look.hat || P.hair, -1, 52, 0); this.box(o, 6, 10, 20, look.hat || P.hair, -8, 42, 0);
+    this.box(o, 2, 4, 3, '#4a3a5a', 9.5, 43, -4); this.box(o, 2, 4, 3, '#4a3a5a', 9.5, 43, 4); this.box(o, 2, 2, 4, '#ff9fb5', 9.5, 38, -6); this.box(o, 2, 2, 4, '#ff9fb5', 9.5, 38, 6);
+    o.userData.parts = parts; return o; },
+  /* each frame: the living things where the world has them, walking, and bushes wobbling */
+  sync(Wd) { if (!this.ok || !this.root) return;
+    const pose = (o, ob) => { if (!o) return; o.position.set(ob.x, 0, ob.y); o.rotation.y = -ob.face; const s = ob.moving ? Math.sin(ob.walk) * 0.7 : 0, P = o.userData.parts;
+      P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; o.position.y = ob.moving ? Math.abs(Math.cos(ob.walk)) * 2 : 0; };
+    pose(Wd.player.mesh, Wd.player); for (const f of Wd.folk) pose(f.mesh, f);
+    for (const b of Wd.bushes) if (b.mesh) { const w = b.wob > 0 ? Math.sin(b.wob * 40) * b.wob * 0.6 : 0; b.mesh.rotation.z = w * 0.4; b.mesh.rotation.x = w * 0.3; b.mesh.scale.y = 1 + Math.abs(w) * 0.3; } },
   /* draws the scene from the fixed isometric camera, looking at focus */
   render(t) { if (!this.ok) return null; if (this.canvas.width !== Game.W || this.canvas.height !== CFG.H) this.resize(Game.W, CFG.H);
     const C = CFG.STAGE.cam, p = C.pitch * Math.PI / 180, y = C.yaw * Math.PI / 180, f = this.at(this.focus.x, this.focus.y);
-    this.cam.position.set(f.x + Math.sin(y) * Math.cos(p) * C.dist, f.y + Math.sin(p) * C.dist, f.z + Math.cos(y) * Math.cos(p) * C.dist); this.cam.lookAt(f);
+    this.cam.position.set(f.x + Math.sin(y) * Math.cos(p) * C.dist, f.y + Math.sin(p) * C.dist, f.z + Math.cos(y) * Math.cos(p) * C.dist); this.cam.lookAt(f); this.cam.updateMatrixWorld();
     this.R.render(this.scene, this.cam); return this.canvas; },
 };

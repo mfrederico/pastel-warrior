@@ -166,7 +166,7 @@ the controls.
 ### Sound and music
 
 **SFX keys:** `beg`, `shoo`, `coin`, `swing`, `shoot`, `bolt`, `hit`, `kill`, `hurt`, `die`, `pickup`, `full`, `equip`,
-`buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab`.
+`buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab`, `talk`, `rustle`.
 
 **Music themes:** `title`, `town`, `forest`, `cave`, `boss`, `win`.
 
@@ -195,14 +195,14 @@ _Checkable claims the reviewer tests the build against. One per line, each true 
 - [ ] Each new run seeds a new forest around the same central town (trees, river and bridge, cave mouth placed anew); entering town saves the run, and Continue on the title restores gold, bag, gear, quests and that seed. (check: read)
 - [ ] On a phone the HUD (hp, gold, fame, bag button) and the touch buttons for fire, attack and use fit and read inside the canvas. (check: shot phone)
 
-- [ ] Producer: design the sounds `beg`, `shoo`, `coin`, `swing`, `shoot`, `bolt`, `hit`, `kill`, `hurt`, `die`, `pickup`, `full`, `equip`, `buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab` in the SFX editor
+- [ ] Producer: design the sounds `beg`, `shoo`, `coin`, `swing`, `shoot`, `bolt`, `hit`, `kill`, `hurt`, `die`, `pickup`, `full`, `equip`, `buy`, `forge`, `quest`, `fame`, `chest`, `rune`, `door`, `lunge`, `arrow`, `slam`, `boss`, `win`, `start`, `tab`, `talk`, `rustle` in the SFX editor
 - [ ] Producer: write the songs `title`, `town`, `forest`, `cave`, `boss`, `win` in the tracker
 
 ## Tasks
 
 _The build plan: ordered tasks, each small enough for one agent turn, each with its own acceptance line._
 
-- [ ] T1: The pastel voxel world and its pieces: wire the kit's events (script tag, `assets/events-vocab.json`, `await Events.load()`, `Events.update()`, `Events.reset('game')`), `CFG.CONTROLS` with every action of "How it plays" read through it, the pastel palette, a seeded generator placing the town at the centre and forest trees, bushes, the river and bridge around it as voxel meshes, and the player as a voxel figure that walks with WASD and by click, the camera following; pieces `player`, `bush`, `passerby` in `js/pieces/` and `index.json`. (check: lint and shot)
+- [x] T1: The pastel voxel world and its pieces: wire the kit's events (script tag, `assets/events-vocab.json`, `await Events.load()`, `Events.update()`, `Events.reset('game')`), `CFG.CONTROLS` with every action of "How it plays" read through it, the pastel palette, a seeded generator placing the town at the centre and forest trees, bushes, the river and bridge around it as voxel meshes, and the player as a voxel figure that walks with WASD and by click, the camera following; pieces `player`, `bush`, `passerby` in `js/pieces/` and `index.json`. (check: lint and shot)
 - [ ] T2: Town, begging and the smith: the baker, miller, elder, smith and passers-by in Puddlebrook; E begs (coin chance, cooldown, shoo), coins and gold HUD, the smith's shop (buy the Twig Sword), the sling firing pebbles at the mouse and the sword swing on attack; each townsperson, coin, pebble and the Twig Sword a piece. (check: soak)
 - [ ] T3: The bag and gear: 8 slots plus weapon, armour, ring and boots, the inventory screen (keyboard, mouse and touch, with a bot), equip / drop / sell, `full` when there is no room, the bag button and touch buttons on phones; armour, rings and boots as pieces with their stats. (check: shot phone)
 - [ ] T4: The forest's enemies: slime, thornwolf, goblin archer with arrows, each a piece with its telegraph (wolf crouch), drops (gel, elements, coins, berries), harder camps further from town, the player's hp, hurt and death to game over with fame saved as best; the bot fights them. (check: soak)
@@ -213,3 +213,4 @@ _The build plan: ordered tasks, each small enough for one agent turn, each with 
 ## Log
 
 _One line per build or review round: date, what was done, what the soak said._
+- 2026-12-07 T1: seeded pastel voxel world (town and well at the centre, 5 houses, river with a bridge, dirt paths, cave mouth, groves and border trees, 46 bushes), voxel beggar walking by WASD (screen-up = away from the camera) and by click, camera follow, 2 strolling passers-by, speech bubbles; kit events wired (assets/events-vocab.json), CFG.CONTROLS read through js/controls.js; pieces player, passerby, bush (listeners proved in node: spawn sets hp 5 and says a line, use makes a passer-by talk, touch/use rustles a bush, hit 2 leaves hp 3, a hit to 0 goes to gameover). Lint ok; soak 60 s at 4x ok: true, no errors (title and play reached); shots show the forest, town, river and bridge.

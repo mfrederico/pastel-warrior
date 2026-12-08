@@ -1,42 +1,57 @@
 // The screens (title, play, paused, game over) and the boot. Each scene is a plain object the kit's Game runs: enter, update(dt),
-// draw(ctx), and bot(dt) for soak tests. Game.boot at the bottom wires it all up. The game starts empty: play shows that it is.
+// draw(ctx), and bot(dt) for soak tests. The boot at the bottom waits for three.js, builds the stage, wires the pieces' events
+// (assets/events-vocab.json, js/pieces/) and starts the kit's Game. Every input is an action from CFG.CONTROLS (js/controls.js).
 const Scenes = {
   title: {
-    t: 0, enter() { this.t = 0; },
-    update(dt) {
-      this.t += dt;
-      if (Input.once('Space') || Input.once('Enter') || Input.tapped(this.playRect())) Game.go('play');
-      if (Input.once('KeyM') || Input.tapped(this.soundRect())) Settings.toggleSound();
-    },
+    t: 0, enter() { this.t = 0; if (!World.player) World.reset(); },
+    update(dt) { this.t += dt; World.t += dt;
+      if (Controls.once('confirm') || Input.tapped(this.playRect())) Game.go('play');
+      if (Controls.once('sound') || Input.tapped(this.soundRect())) Settings.toggleSound(); },
     playRect() { return { x: Game.W / 2 - 120, y: CFG.H / 2 + 60, w: 240, h: 60 }; },
     soundRect() { return { x: Game.W / 2 - 90, y: CFG.H / 2 + 140, w: 180, h: 40 }; },
     draw(c) {
-      Render.stage(c); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, 0, Game.W, CFG.H);
-      Draw.text(Game.title.toUpperCase(), Game.W / 2, CFG.H / 2 - 60, 72, '#ffcc00', 'center');
-      const r = this.playRect(); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, 'PLAY', '#9b87ff', '#111');
-      const s = this.soundRect(); Draw.button(s.x + s.w / 2, s.y + s.h / 2, s.w, s.h, Settings.data.sound ? 'SOUND ON' : 'SOUND OFF', 'rgba(255,255,255,0.12)', '#fff', 15);
+      Render.stage(c); c.fillStyle = 'rgba(255,240,250,0.35)'; c.fillRect(0, 0, Game.W, CFG.H);
+      Draw.text('PASTEL WARRIOR', Game.W / 2, CFG.H / 2 - 70, 72, '#ff9fc4', 'center');
+      Draw.text('From beggar to hero of Puddlebrook', Game.W / 2, CFG.H / 2 - 10, 22, '#7d6b99', 'center');
+      const r = this.playRect(); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, 'PLAY', '#c9b6ff', '#4a3a66');
+      const s = this.soundRect(); Draw.button(s.x + s.w / 2, s.y + s.h / 2, s.w, s.h, Settings.data.sound ? 'SOUND ON' : 'SOUND OFF', 'rgba(255,255,255,0.7)', '#6b5a86', 15);
     },
     bot(dt) { if (this.t > 0.5) Input.tapKey('Space'); },
   },
   play: {
     enter() { Game.score = 0; Game.msgs = []; World.reset(); },
-    update(dt) { if (Input.once('KeyP') || Input.once('Escape')) { Game.go('paused'); return; } World.update(dt); },
+    update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } World.update(dt); },
     draw(c) { Render.world(c); Render.hud(c); },
     bot(dt) { World.bot(dt); },
   },
   paused: {
-    update(dt) { if (Input.once('KeyP') || Input.once('Escape') || Input.once('Space') || Input.taps.length) Game.go('play_resume'); },
-    draw(c) { Render.world(c); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('PAUSED', Game.W / 2, CFG.H / 2, 56, '#fff', 'center'); },
+    update(dt) { if (Controls.once('pause') || Controls.once('confirm') || Input.taps.length) Game.go('play_resume'); },
+    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('PAUSED', Game.W / 2, CFG.H / 2, 56, '#fff', 'center'); },
     bot(dt) { Input.tapKey('KeyP'); },
   },
   // resuming must not call play.enter (which resets the run): a scene that is play without the reset
   play_resume: { enter() { Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
   gameover: {
     t: 0, enter() { this.t = 0; },
-    update(dt) { this.t += dt; if (this.t > 0.8 && (Input.once('Space') || Input.once('Enter') || Input.taps.length)) Game.go('play'); },
-    draw(c) { Render.world(c); c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('GAME OVER', Game.W / 2, CFG.H / 2, 64, '#ff5c5c', 'center'); },
+    update(dt) { this.t += dt; if (this.t > 0.8 && (Controls.once('confirm') || Input.taps.length)) Game.go('play'); },
+    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.55)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('YOUR STORY ENDS HERE', Game.W / 2, CFG.H / 2, 56, '#ffb3c9', 'center'); },
     bot(dt) { if (this.t > 1) Input.tapKey('Space'); },
   },
 };
-/* the boot waits for three.js (index.html's module script) and builds the stage first */
-Stage.ready(() => { Stage.init(); Game.boot({ id: 'pastel-warrior', title: 'pastel warrior', W: CFG.W, H: CFG.H, WMIN: CFG.W_MIN, WMAX: CFG.W_MAX, scenes: Scenes, start: 'title' }); });
+
+/* the Studio's inspect: what is under a point of the canvas, nearest first (each ring at least 22 px as the Studio shows it) */
+window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
+  let shown = Game.canvas.getBoundingClientRect().width / Game.canvas.width; try { if (window.frameElement) shown *= window.frameElement.getBoundingClientRect().width / innerWidth; } catch (e) {}
+  const px = CFG.H / CFG.STAGE.cam.view, out = [];
+  for (const t of World.things()) { const o = t.obj, s = Stage.project(o.x, o.y, (o.radius || 20) * 1.2), r = Math.max(22 / shown, (o.radius || 20) * px * 1.6), d = Math.hypot(s.x - x, s.y - y);
+    if (d < r) out.push({ key: t.key, x: s.x, y: s.y, r, hp: o.hp, maxhp: o.max_hp, rank: d / r }); }
+  return out.sort((a, b) => a.rank - b.rank); };
+
+/* the boot waits for three.js (index.html's module script), builds the stage, reads the events and the pieces, then starts */
+Stage.ready(async () => {
+  Stage.init(); World.wire();
+  try { await Events.load(); } catch (e) { console.error('Events.load failed: the pieces have no values or reactions', e); }
+  TOUCH.buttons.push({ id: 'use', code: 'KeyE', rx: 220, y: 650, r: 40, label: 'USE' });
+  Game.boot({ id: 'pastel-warrior', title: 'pastel warrior', W: CFG.W, H: CFG.H, WMIN: CFG.W_MIN, WMAX: CFG.W_MAX, scenes: Scenes, start: 'title' });
+  Controls.init(Game.canvas);
+});

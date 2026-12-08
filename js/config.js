@@ -1,10 +1,63 @@
 // Every tuning number and switch in the game, with a comment saying what it does. The config editor (studio) reads this
 // file and writes overrides to js/tuning.js, so keep the shape: `const CFG = {` ... `};`, top-level keys in CAPS, one
-// comment above or beside each. This game starts empty: the builder adds what the brief asks for.
+// comment above or beside each. A thing's own numbers (the player's speed, a bush's wobble) live in its piece file
+// (js/pieces/<key>.js); CFG keeps what belongs to the whole game: the camera, the world and its generation, the controls.
 const CFG = {
   W: 1280, H: 720, // the logical canvas (H is fixed; W follows the screen between W_MIN and W_MAX)
   W_MIN: 960, W_MAX: 1600,
-  // the 2.5D stage (js/stage.js): sky and ground colours, fog, how big the floor is, and the isometric camera: its pitch (degrees
-  // down from level) and yaw (degrees around), how far back it sits, and how many world units it shows from top to bottom
-  STAGE: { sky: '#1a1730', ground: '#2b2745', fogNear: 2400, fogFar: 6000, floor: 2000, cam: { pitch: 35, yaw: 45, dist: 2000, view: 900 } },
+  // the 2.5D stage (js/stage.js): sky colour, fog, and the isometric camera: its pitch (degrees down from level) and yaw
+  // (degrees around), how far back it sits, how many world units it shows from top to bottom, and how fast it follows the player
+  STAGE: { sky: '#f6eefb', fogNear: 2200, fogFar: 4200, cam: { pitch: 35, yaw: 45, dist: 2000, view: 900, follow: 6 } },
+  // the pastel palette every voxel is painted from (the Art direction: mint grass, lilac trunks, peach rooftops, baby-blue water)
+  PAL: {
+    grass: ['#bfe8c4', '#c8eecb', '#b4e2bc', '#cdeed2'], // the ground's cells, picked at random so the meadow is not flat
+    path: ['#f5e2bd', '#f0d9b0'], plaza: ['#f8ead6', '#f3e1cb'], // the dirt paths and the town square
+    water: ['#a8d8f4', '#b7e0f8'], bank: '#9fd1a9', // the river's cells, and the grass edge that drops into it
+    trunk: ['#c9a7e0', '#bb98d6'], leaves: ['#9fdcb0', '#ffd1e0', '#dccbf5', '#b9ecc2', '#ffe4c4'], // tree trunks and their canopies
+    bush: ['#a3dfb3', '#b2e8bf'], berry: '#ff9fbf', // bushes and the berries dotted on them
+    wall: ['#fff4e4', '#fde9f0', '#eef6ff'], roof: ['#ffc6a5', '#ffb3c7', '#cdb8f2'], door: '#b48ab8', // town houses
+    stone: ['#e3dcef', '#d6cde6'], cave: '#6d5b8f', // the well, the cave mouth's rocks and its dark doorway
+    plank: ['#ecc9a0', '#e2bb8f'], rail: '#d6a87c', // the bridge
+    skin: '#ffe0cc', hair: '#9b6f5c', // people
+    tunic: '#d8c6ae', patch: '#f6b6c9', legs: '#b7a3c9', // the player's patched beggar's clothes
+    folk: [['#ffc9a8', '#8fb8de'], ['#c2e5ff', '#e8a7c0'], ['#e5d4ff', '#a4c99a'], ['#fff1a8', '#c79ad6']], // passers-by: tunic and legs pairs
+  },
+  // the world, generated anew each run from a seed: a square map (world units, centred on the town), cut into voxel cells
+  WORLD: {
+    size: 3200, cell: 40, depth: 10, // map side; a ground cell's side; how tall a ground block is
+    townR: 300, plazaR: 230, houses: 5, houseRing: 200, houseGap: 0.45, // the town clearing, its square, how many houses and where; houseGap (radians) keeps the path out of a house
+    houseW: 96, houseD: 84, houseH: 62, // a house's size
+    wellR: 26, // the well in the middle of the square
+    riverMin: 620, riverMax: 900, riverW: 150, riverAmp: 140, riverFreq: 0.0021, waterDrop: 7, // the river: how far east or west of town, its width, its bends, how far its water sits below the grass
+    bridgeSpan: 500, bridgeW: 90, bridgeOver: 50, // the bridge: how far north or south it may be placed, its width, how far it reaches past each bank
+    pathW: 70, // the dirt paths' width
+    caveDist: 1150, caveR: 70, caveClear: 160, // the cave mouth: how far from town, how big, how much room is kept around it
+    groves: 34, groveR: 230, grovePer: 9, scatter: 120, border: 6, treeGap: 46, treeR: 18, // trees: groves of trees, loose trees, rows of trees at the map's edge, the room between trunks, a trunk's solid radius
+    treeSize: [0.8, 1.35], // a tree's random size
+    bushes: 46, bushGap: 60, bushNearTown: 120, // bushes: how many, how far apart, how far from town they may grow
+    folk: 2, folkRoam: 170, // passers-by in town and how far from the square's centre they wander
+    solidCell: 120, // the size of the buckets solid things are sorted into, so a collision test looks at a few
+    folkWait: 3, // the longest a passer-by stands about before the first stroll (seconds)
+    seeds: 1000000000, // how many different worlds a seed can pick from
+    tries: 30, // how many times the generator tries a spot before giving up on a thing
+  },
+  // speech bubbles over people's heads: how long they stay (seconds) and how big their text is
+  SAY: { time: 2.6, size: 17 },
+  // the player's walk: how near a clicked spot counts as reached, and how near a thing must be to use it with E (world units)
+  WALK: { arrive: 10, use: 70, pick: 2.2, stuck: 0.2 }, // pick: how many of a thing's radii a click may land from it and still pick it; stuck: a walker that covers less than this share of its step gives up the walk
+  // the autopilot (soak tests): how long it walks toward each waypoint before picking another, and how near counts as reached
+  BOT: { leg: 7, near: 40, useEvery: 3 },
+  // the bindings: game code asks for an action, never a key. keys: keyboard codes; mouse: 0 left, 2 right; click: what a click
+  // or tap does. Left click on the ground walks there (click to move); left click on a thing fires at it or uses it; right click attacks.
+  CONTROLS: {
+    move: { keys: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], click: 'ground' }, // WASD / arrows (Input.axis), or click the ground
+    fire: { keys: ['Space', 'KeyJ'], mouse: [0], click: 'target' }, // shoot toward the pointer
+    aim: { mouse: 'point' }, // the pointer on the ground is where the player aims
+    attack: { keys: ['KeyL'], mouse: [2], click: 'enemy' }, // fight up close
+    use: { keys: ['KeyE'], click: 'thing' }, // beg, talk, open, press
+    bag: { keys: ['KeyI'] }, // the inventory
+    pause: { keys: ['Escape', 'KeyP'] },
+    confirm: { keys: ['Space', 'Enter'] }, // menus: start, continue (a tap on the button does it by touch)
+    sound: { keys: ['KeyM'] }, // the title's sound switch
+  },
 };

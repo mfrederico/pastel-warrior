@@ -1,0 +1,24 @@
+// Actions, not keys: the game asks Controls for an action (move, fire, attack, use, bag, pause) and Controls reads the bindings
+// in CFG.CONTROLS (keys, mouse buttons, clicks and taps). Another device later is new bindings there, not new code.
+//   Controls.down('attack') / Controls.once('use')   the action is held / was pressed this frame (keys and mouse buttons)
+//   Controls.axis()                                 the move vector in screen directions (WASD, arrows, the touch joystick, a gamepad)
+//   Controls.clicks()                               left clicks and taps on the play area this frame, in canvas units (click to move)
+//   Controls.aim()                                  the plane point under the pointer (mouse aim), or null
+const Controls = {
+  btn: {}, btnOnce: {},
+  /* the kit's Input tracks one mouse "down": the buttons (left, right) are told apart here, and cleared with the kit's frame */
+  init(canvas) {
+    canvas.addEventListener('mousedown', e => { this.btn[e.button] = true; this.btnOnce[e.button] = true; });
+    window.addEventListener('mouseup', e => { this.btn[e.button] = false; });
+    const end = Input.endFrame.bind(Input); Input.endFrame = () => { end(); this.btnOnce = {}; };
+  },
+  bind(a) { const b = CFG.CONTROLS[a]; if (!b) console.error('Controls: no binding for the action "' + a + '" in CFG.CONTROLS'); return b || {}; },
+  down(a) { const b = this.bind(a); return (b.keys || []).some(k => Input.down(k)) || (Array.isArray(b.mouse) && b.mouse.some(m => this.btn[m])); },
+  once(a) { const b = this.bind(a); return (b.keys || []).some(k => Input.once(k)) || (Array.isArray(b.mouse) && b.mouse.some(m => this.btnOnce[m])); },
+  axis() { return Input.axis(); },
+  clicks() { const out = [];
+    if (this.btnOnce[0]) out.push({ x: Input.mouse.x, y: Input.mouse.y });
+    else if (Input.touch) for (const t of Input.taps) if (t.x > Game.W * TOUCH.joyZone) out.push(t); /* the left of a phone's screen is the joystick */
+    return out; },
+  aim() { return Input.mouse.inside ? Stage.ground(Input.mouse.x, Input.mouse.y) : null; },
+};
