@@ -44,7 +44,7 @@
     },
     "smith": {
       "name": "The smith",
-      "about": "The smith: stands by the anvil in a leather apron and sells the Twig Sword in the shop",
+      "about": "The smith: stands by the anvil in a leather apron, sells the Twig Sword and simple gear, and buys what the player sells in town",
       "groups": [
         "trader"
       ]
@@ -65,15 +65,88 @@
     },
     "twig-sword": {
       "name": "Twig Sword",
-      "about": "Twig Sword: the first sword, bought from the smith; short, light and quick",
+      "about": "Twig Sword: the first sword, sold by the smith; short, light and quick",
       "groups": [
-        "weapon",
-        "gear"
+        "item",
+        "gear",
+        "weapon"
       ]
     },
     "screen:shop": {
       "name": "The smith's shop",
       "about": "The smith's shop: the screen where the player buys the Twig Sword",
+      "groups": [
+        "ui"
+      ]
+    },
+    "quilted-vest": {
+      "name": "Quilted Vest",
+      "about": "Quilted Vest: soft pink padded armour sold by the smith; takes a little off every hit",
+      "groups": [
+        "item",
+        "gear",
+        "armour"
+      ]
+    },
+    "shell-mail": {
+      "name": "Shell Mail",
+      "about": "Shell Mail: baby-blue shell armour found in the forest; takes more off each hit but is heavier",
+      "groups": [
+        "item",
+        "gear",
+        "armour"
+      ]
+    },
+    "ring-of-sparks": {
+      "name": "Ring of Sparks",
+      "about": "Ring of Sparks: a crackling yellow ring; worn, the sling throws magic bolts",
+      "groups": [
+        "item",
+        "gear",
+        "ring",
+        "magic"
+      ]
+    },
+    "ring-of-mending": {
+      "name": "Ring of Mending",
+      "about": "Ring of Mending: a mint-green ring that slowly heals whoever wears it",
+      "groups": [
+        "item",
+        "gear",
+        "ring",
+        "magic"
+      ]
+    },
+    "hopper-boots": {
+      "name": "Hopper Boots",
+      "about": "Hopper Boots: springy lilac boots sold by the smith; the wearer walks faster",
+      "groups": [
+        "item",
+        "gear",
+        "boots",
+        "magic"
+      ]
+    },
+    "dash-boots": {
+      "name": "Dash Boots",
+      "about": "Dash Boots: winged peach boots; tap a direction twice to dash out of harm",
+      "groups": [
+        "item",
+        "gear",
+        "boots",
+        "magic"
+      ]
+    },
+    "bolt": {
+      "name": "Magic bolt",
+      "about": "Magic bolt: what the sling throws while the Ring of Sparks is worn; faster and harder than a pebble",
+      "groups": [
+        "shot"
+      ]
+    },
+    "screen:bag": {
+      "name": "The bag",
+      "about": "The bag: the inventory screen, 4 worn slots and 8 bag slots, to equip, drop and sell",
       "groups": [
         "ui"
       ]
@@ -132,6 +205,7 @@
           "about": "what hit it",
           "values": [
             "pebble",
+            "bolt",
             "sword",
             "harm"
           ]
@@ -161,7 +235,7 @@
     },
     "pickup": {
       "say": "it is picked up",
-      "about": "the player walked over it",
+      "about": "the player walked over it (a coin, or gear lying on the ground)",
       "fields": {
         "by": {
           "about": "who picked it up",
@@ -173,7 +247,7 @@
     },
     "strike": {
       "say": "it strikes something",
-      "about": "a thrown thing met a bush, a tree, a house or another solid thing",
+      "about": "a thrown thing (a pebble, a bolt) met a bush, a tree, a house or another solid thing",
       "fields": {
         "what": {
           "about": "what it met",
@@ -200,11 +274,11 @@
       }
     },
     "equip": {
-      "say": "it is taken in hand",
-      "about": "the player took the weapon in hand (bought it)",
+      "say": "it is put on",
+      "about": "the player wore it: bought or picked up with its slot empty, or equipped in the bag",
       "fields": {
         "by": {
-          "about": "who took it",
+          "about": "who wore it",
           "values": [
             "player"
           ]
@@ -218,7 +292,13 @@
         "item": {
           "about": "what they want",
           "values": [
-            "twig-sword"
+            "twig-sword",
+            "quilted-vest",
+            "shell-mail",
+            "ring-of-sparks",
+            "ring-of-mending",
+            "hopper-boots",
+            "dash-boots"
           ]
         },
         "price": {
@@ -238,6 +318,109 @@
     "screen-close": {
       "say": "the screen closes",
       "about": "the screen went away"
+    },
+    "unequip": {
+      "say": "it is taken off",
+      "about": "the player took it off, swapped it for another, dropped it or sold it while worn",
+      "fields": {
+        "by": {
+          "about": "who took it off",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "stowed": {
+      "say": "it goes into the bag",
+      "about": "it was picked up and put away",
+      "fields": {
+        "where": {
+          "about": "where it went",
+          "values": [
+            "bag",
+            "gear"
+          ]
+        }
+      }
+    },
+    "dropped": {
+      "say": "it is dropped",
+      "about": "the player dropped it from the bag onto the ground",
+      "fields": {
+        "by": {
+          "about": "who dropped it",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "full": {
+      "say": "the bag is full",
+      "about": "there was no room for something (a pickup, a buy, an item taken off)",
+      "fields": {
+        "item": {
+          "about": "what did not fit",
+          "values": [
+            "twig-sword",
+            "quilted-vest",
+            "shell-mail",
+            "ring-of-sparks",
+            "ring-of-mending",
+            "hopper-boots",
+            "dash-boots"
+          ]
+        }
+      }
+    },
+    "sell": {
+      "say": "something is sold to it",
+      "about": "the player sold an item from the bag (in town)",
+      "fields": {
+        "item": {
+          "about": "what is sold",
+          "values": [
+            "twig-sword",
+            "quilted-vest",
+            "shell-mail",
+            "ring-of-sparks",
+            "ring-of-mending",
+            "hopper-boots",
+            "dash-boots"
+          ]
+        },
+        "price": {
+          "kind": "number",
+          "about": "the item's full price"
+        },
+        "slot": {
+          "kind": "number",
+          "about": "which slot it came from (0 to 3 worn, then the bag)"
+        }
+      }
+    },
+    "dash": {
+      "say": "a direction is tapped twice",
+      "about": "the player double-tapped a move direction while wearing it (boots)",
+      "fields": {
+        "by": {
+          "about": "who",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "timer": {
+      "say": "a second passes while it is worn",
+      "about": "each second, every worn item hears this",
+      "fields": {
+        "n": {
+          "kind": "number",
+          "about": "how many seconds so far"
+        }
+      }
     }
   },
   "actions": {
@@ -302,17 +485,6 @@
         }
       }
     },
-    "GiveWeapon": {
-      "about": "the player takes a weapon in hand",
-      "params": {
-        "item": {
-          "default": "twig-sword",
-          "values": [
-            "twig-sword"
-          ]
-        }
-      }
-    },
     "OpenShop": {
       "about": "the smith's shop opens"
     },
@@ -325,6 +497,57 @@
         "amount": {
           "kind": "number",
           "default": 1
+        }
+      }
+    },
+    "GiveItem": {
+      "about": "the player gets an item: worn at once when its slot is empty, else into the bag (the bag full: the player hears full)",
+      "params": {
+        "item": {
+          "default": "twig-sword",
+          "values": [
+            "twig-sword",
+            "quilted-vest",
+            "shell-mail",
+            "ring-of-sparks",
+            "ring-of-mending",
+            "hopper-boots",
+            "dash-boots"
+          ]
+        }
+      }
+    },
+    "TakeUp": {
+      "about": "this thing on the ground goes into the player's bag (no room: it stays and the player hears full)"
+    },
+    "TakeItem": {
+      "about": "the item in that slot is gone from the player",
+      "params": {
+        "slot": {
+          "kind": "number",
+          "default": 4
+        }
+      }
+    },
+    "Heal": {
+      "about": "the player gets health back",
+      "params": {
+        "amount": {
+          "kind": "number",
+          "default": 1
+        }
+      }
+    },
+    "Dash": {
+      "about": "the player dashes a short way along where they face",
+      "params": {
+        "speed": {
+          "kind": "number",
+          "default": 700
+        },
+        "time": {
+          "kind": "number",
+          "default": 0.15
         }
       }
     }
@@ -344,6 +567,14 @@
     },
     "game.time": {
       "about": "seconds since the run began",
+      "kind": "number"
+    },
+    "player.room": {
+      "about": "yes when the bag has a free slot",
+      "kind": "yesno"
+    },
+    "player.armour": {
+      "about": "the share of each hit the worn armour takes off (0 to 1)",
       "kind": "number"
     }
   },

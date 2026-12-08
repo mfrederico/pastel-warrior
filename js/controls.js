@@ -6,7 +6,7 @@
 //   Controls.clicks()                               left clicks and taps on the play area this frame, in canvas units (click to move)
 //   Controls.aim()                                  the plane point under the pointer (mouse aim), or null
 const Controls = {
-  btn: {}, btnOnce: {}, btnAt: {},
+  btn: {}, btnOnce: {}, btnAt: {}, hud: [], /* hud: rects of on-screen buttons (the BAG button): a click on one is not a walk */
   /* the kit's Input tracks one mouse "down": the buttons (left, right) are told apart here, and cleared with the kit's frame */
   init(canvas) {
     canvas.addEventListener('mousedown', e => { this.btn[e.button] = true; this.btnOnce[e.button] = true; this.btnAt[e.button] = performance.now(); });
@@ -17,9 +17,10 @@ const Controls = {
   down(a, hold) { const b = this.bind(a), now = performance.now(); return (b.keys || []).some(k => Input.down(k)) || (Array.isArray(b.mouse) && b.mouse.some(m => this.btn[m] && (!hold || now - this.btnAt[m] >= hold * 1000))); },
   once(a) { const b = this.bind(a); return (b.keys || []).some(k => Input.once(k)) || (Array.isArray(b.mouse) && b.mouse.some(m => this.btnOnce[m])); },
   axis() { return Input.axis(); },
+  onHud(t) { return this.hud.some(r => t.x >= r.x && t.x <= r.x + r.w && t.y >= r.y && t.y <= r.y + r.h); },
   clicks() { const out = [];
     if (this.btnOnce[0]) out.push({ x: Input.mouse.x, y: Input.mouse.y });
     else if (Input.touch) for (const t of Input.taps) if (t.x > Game.W * TOUCH.joyZone) out.push(t); /* the left of a phone's screen is the joystick */
-    return out; },
+    return out.filter(t => !this.onHud(t)); },
   aim() { return Input.mouse.inside ? Stage.ground(Input.mouse.x, Input.mouse.y) : null; },
 };

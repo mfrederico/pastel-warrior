@@ -1,0 +1,66 @@
+// The bag and the gear: the player's 8 bag slots (CFG.BAG.slots) and 4 gear slots (weapon, armour, ring, boots), and what
+// moves things between them, the ground and the smith. An item is a copy of its piece (js/pieces/<key>.js): its values say its
+// slot (weapon, armour, ring, boots), its price and its stats (damage, armour, speed_bonus, shot...). The engine here only keeps
+// the slots and emits what happened (`equip`, `unequip`, `stowed`, `dropped`, `full`, `sell`, `timer`, `dash`); what an item does
+// about it is in its piece. A screen's index is 0..3 for the gear slots (in SLOTS order), then 4.. for the bag.
+Object.assign(World, {
+  SLOTS: ['weapon', 'armour', 'ring', 'boots'],
+  gearT: 0, gearN: 0, tapT: -1, tapDir: null, axisOn: false,
+
+  /* a new run: an empty bag and nothing worn */
+  newBag() { const p = this.player; p.bag = new Array(CFG.BAG.slots).fill(null); p.gear = { weapon: null, armour: null, ring: null, boots: null }; this.gearT = 0; this.gearN = 0; this.tapT = -1; },
+  /* a fresh copy of an item piece (it hears `spawn` and gets its values) */
+  makeItem(key) { const o = { key }; this.emit('spawn', key, { by: 'player' }, o); return o; },
+  isItem(key) { return typeof Events !== 'undefined' && !!Events.values(key).slot; },
+  bagFree() { return this.player.bag.filter(x => !x).length; },
+  /* has the player this item anywhere (worn or in the bag)? the shop sells one of each */
+  owns(key) { const p = this.player; return this.SLOTS.some(s => p.gear[s] && p.gear[s].key === key) || p.bag.some(x => x && x.key === key); },
+  itemAt(i) { const p = this.player; return i < this.SLOTS.length ? p.gear[this.SLOTS[i]] : p.bag[i - this.SLOTS.length]; },
+  setAt(i, o) { const p = this.player; if (i < this.SLOTS.length) p.gear[this.SLOTS[i]] = o; else p.bag[i - this.SLOTS.length] = o; },
+  /* put an item away: worn at once when its gear slot is empty, else in the first free bag slot. 'gear', 'bag', or null (no room) */
+  stow(o) { const p = this.player, s = o.slot;
+    if (this.SLOTS.includes(s) && !p.gear[s]) { p.gear[s] = o; this.emit('equip', o.key, { by: 'player' }, o); return 'gear'; }
+    const i = p.bag.indexOf(null); if (i < 0) return null; p.bag[i] = o; return 'bag'; },
+  /* a new item for the player (bought, a reward); with no room the player hears `full` */
+  giveItem(key) { const o = this.makeItem(key), where = this.stow(o); if (!where) this.emit('full', 'player', { item: key }, this.player); return where; },
+  /* a thing on the ground goes into the bag; with no room it stays where it lies and the player hears `full` */
+  takeUp(o) { const where = this.stow(o); if (!where) { this.emit('full', 'player', { item: o.key }, this.player); return; } o.gone = true; this.emit('stowed', o.key, { where }, o); },
+
+  /* ---- what the inventory screen does to slot i ---- */
+  /* a bag item is worn (what was worn in its slot goes to the bag in its place); a worn item goes back to the bag */
+  equipAt(i) { const o = this.itemAt(i), p = this.player; if (!o) return;
+    if (i < this.SLOTS.length) { const j = p.bag.indexOf(null); if (j < 0) { this.emit('full', 'player', { item: o.key }, p); return; } this.setAt(i, null); p.bag[j] = o; this.emit('unequip', o.key, { by: 'player' }, o); return; }
+    if (!this.SLOTS.includes(o.slot)) return; const old = p.gear[o.slot]; p.gear[o.slot] = o; this.setAt(i, old);
+    if (old) this.emit('unequip', old.key, { by: 'player' }, old); this.emit('equip', o.key, { by: 'player' }, o); },
+  /* the item leaves its slot and lies on the ground at the player's feet (stepping off and on again picks it up) */
+  dropAt(i) { const o = this.itemAt(i), p = this.player; if (!o) return; this.setAt(i, null); if (i < this.SLOTS.length) this.emit('unequip', o.key, { by: 'player' }, o);
+    Object.assign(o, { x: p.x, y: p.y, z: 0, vz: 0, hop: 0, gx: 0, gy: 0, spin: 0, met: true, gone: false }); const it = { key: o.key, obj: o }; this.items.push(it); Stage.add(it);
+    this.emit('dropped', o.key, { by: 'player' }, o); },
+  /* selling happens in town: the smith hears `sell` and pays (its piece) */
+  inTown() { const p = this.player; return Math.hypot(p.x, p.y) < CFG.WORLD.townR; },
+  sellAt(i) { const o = this.itemAt(i), smith = this.town.find(t => t.key === 'smith'); if (!o || !smith || !this.inTown()) return; this.emit('sell', 'smith', { item: o.key, price: o.price || 0, slot: i }, smith.obj); },
+  /* the TakeItem function: the item in slot i is gone from the player (sold, handed in) */
+  takeAt(i) { const o = this.itemAt(i); if (!o) return; this.setAt(i, null); if (i < this.SLOTS.length) this.emit('unequip', o.key, { by: 'player' }, o); },
+
+  /* ---- what the worn gear adds up to ---- */
+  worn() { const p = this.player; return this.SLOTS.map(s => p.gear[s]).filter(Boolean); },
+  gearSum(name) { let n = 0; for (const o of this.worn()) n += +o[name] || 0; return n; },
+  speedNow() { return this.player.speed + this.gearSum('speed_bonus'); },
+  armourNow() { return Math.min(CFG.BAG.armourCap, this.gearSum('armour')); },
+  /* what the sling throws: a ring may change it (the Ring of Sparks throws bolts) */
+  shotKey() { const r = this.player.gear.ring; return (r && r.shot) || 'pebble'; },
+  /* each tick of CFG.BAG.tick seconds every worn item hears `timer` (the Ring of Mending heals on it) */
+  updateGear(dt) { const p = this.player; this.gearT += dt; if (this.gearT >= CFG.BAG.tick) { this.gearT -= CFG.BAG.tick; this.gearN++; for (const o of this.worn()) this.emit('timer', o.key, { n: this.gearN }, o); }
+    /* a move direction tapped twice quickly: the boots hear `dash` (the Dash Boots dash on it) */
+    const a = Controls.axis(), on = Math.hypot(a.x, a.y) > CFG.WALK.tapMin;
+    if (on && !this.axisOn) { const d = Math.atan2(a.y, a.x); if (this.tapT >= 0 && this.t - this.tapT < CFG.WALK.doubleTap && Math.cos(d - this.tapDir) > CFG.WALK.tapSame && p.gear.boots) this.emit('dash', p.gear.boots.key, { by: 'player' }, p.gear.boots); this.tapT = this.t; this.tapDir = d; }
+    this.axisOn = on; },
+  /* the Dash function: a short burst along the way the player faces */
+  dash(speed, time) { const p = this.player; p.dashT = time; p.dashS = speed; p.dashA = p.face; },
+
+  /* lost gear in the forest: a few items from CFG.LOOT.lost lie in the grass, away from town (more come from enemies and chests later) */
+  genLoot() { const W = CFG.WORLD, L = CFG.LOOT, h = W.size / 2 - W.cell * W.border;
+    for (let k = 0; k < L.count; k++) for (let t = 0; t < W.tries; t++) { const x = Rng.rand(-h, h), y = Rng.rand(-h, h);
+      if (Math.hypot(x, y) < L.minDist || !this.free(x, y, W.treeGap)) continue;
+      const o = this.makeItem(Rng.pick(L.lost)); Object.assign(o, { x, y, z: 0, vz: 0, hop: 0, gx: 0, gy: 0, spin: Rng.rand(0, TAU), met: false }); this.items.push({ key: o.key, obj: o }); break; } },
+});

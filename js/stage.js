@@ -106,21 +106,29 @@ const Stage = {
   /* a thing made during play (a coin, a pebble): its own small group in the world, taken away with remove() */
   add(t) { if (!this.ok || !this.root) return; const P = CFG.PAL, o = new this.T.Group(), r = t.obj.radius || 6; this.root.add(o);
     if (t.key === 'coin') { this.box(o, r * 1.8, r * 1.8, 4, P.coin, 0, 0, 0); this.box(o, r * 0.8, r * 0.8, 5, P.coinEdge, 0, r * 0.5, 0); }
-    else this.box(o, r * 2, r * 2, r * 2, P.pebble, 0, -r, 0);
+    else if (t.obj.slot) { const c = t.obj.color || P.item; /* a piece of gear on the ground: a little parcel of its colour with a white glint */
+      this.box(o, r * 1.6, r * 1.1, r * 1.6, c, 0, 0, 0); this.box(o, r * 0.6, r * 0.6, r * 0.6, '#ffffff', 0, r * 1.1, 0); }
+    else this.box(o, r * 2, r * 2, r * 2, t.obj.color || P.pebble, 0, -r, 0);
     t.mesh = o; o.position.set(t.obj.x, 0, t.obj.y); },
   remove(t) { if (t.mesh && t.mesh.parent) t.mesh.parent.remove(t.mesh); t.mesh = null; },
   /* the sword in the player's hand: a grip and a blade along +x, on a pivot at the shoulder that swings it round */
   blade(fig, w) { const P = CFG.PAL, piv = new this.T.Group(), L = w.length || 30; piv.position.set(4, 28, 12); fig.add(piv);
     this.box(piv, 8, 3, 3, P.hilt, 4, -1.5, 0); this.box(piv, 3, 3, 12, P.hilt, 9, -1.5, 0); this.box(piv, L, 3, w.width || 5, w.blade || '#ffffff', 10 + L / 2, -1.5, 0);
     fig.userData.blade = piv; fig.userData.bladeKey = w.key; return piv; },
+  /* the worn armour as a vest over the tunic and the worn boots on the feet, in each piece's colour; rebuilt when they change */
+  wear(m, gear) { if (!gear) return; const U = m.userData, a = gear.armour, b = gear.boots, sig = (a ? a.key : '') + '|' + (b ? b.key : ''); if (U.wearSig === sig) return; U.wearSig = sig;
+    for (const x of U.worn || []) x.parent.remove(x); U.worn = [];
+    if (a) U.worn.push(this.box(m, 15, 14, 22, a.color || CFG.PAL.item, 0, 20, 0));
+    if (b) for (const leg of [U.parts.legL, U.parts.legR]) U.worn.push(this.box(leg, 10, 6, 10, b.color || CFG.PAL.item, 1, -16, 0)); },
   /* each frame: the living things where the world has them, walking, and bushes wobbling */
   sync(Wd) { if (!this.ok || !this.root) return;
     const pose = (o, ob) => { if (!o) return; o.position.set(ob.x, 0, ob.y); o.rotation.y = -ob.face; const s = ob.moving ? Math.sin(ob.walk) * 0.7 : 0, P = o.userData.parts;
       P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; o.position.y = ob.moving ? Math.abs(Math.cos(ob.walk)) * 2 : 0; };
     pose(Wd.player.mesh, Wd.player); for (const f of Wd.folk) pose(f.mesh, f); for (const t of Wd.town) pose(t.obj.mesh, t.obj);
     /* the sword: held low at the side, or sweeping across the swing's arc toward where the player aimed */
-    const p = Wd.player, m = p.mesh; if (m) { if (p.weapon && m.userData.bladeKey !== p.weapon.key) { if (m.userData.blade) m.remove(m.userData.blade); this.blade(m, p.weapon); }
-      const bl = m.userData.blade; if (bl && p.weapon) { if (p.swingT > 0) { const k = 1 - p.swingT / p.weapon.swing_time, half = p.swingHalf;
+    const p = Wd.player, m = p.mesh, wp = p.gear && p.gear.weapon; if (m) { this.wear(m, p.gear);
+      if ((wp ? wp.key : null) !== (m.userData.bladeKey || null)) { if (m.userData.blade) m.remove(m.userData.blade); m.userData.blade = null; m.userData.bladeKey = null; if (wp) this.blade(m, wp); }
+      const bl = m.userData.blade; if (bl && wp) { if (p.swingT > 0) { const k = 1 - p.swingT / wp.swing_time, half = p.swingHalf;
           m.rotation.y = -p.swingFace; bl.rotation.set(0, half - k * half * 2, 0); m.userData.parts.armR.rotation.z = -1.4; } else bl.rotation.set(0, 0.2, -1.1); } }
     for (const it of Wd.items) if (it.mesh) { it.mesh.position.set(it.obj.x, it.obj.z + 6 + Math.sin(it.obj.spin) * 2, it.obj.y); it.mesh.rotation.y = it.obj.spin; }
     for (const sh of Wd.shots) if (sh.mesh) sh.mesh.position.set(sh.obj.x, 22, sh.obj.y);

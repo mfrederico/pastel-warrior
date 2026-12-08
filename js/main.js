@@ -1,9 +1,11 @@
 // The screens (title, play, paused, game over) and the boot. Each scene is a plain object the kit's Game runs: enter, update(dt),
 // draw(ctx), and bot(dt) for soak tests. The boot at the bottom waits for three.js, builds the stage, wires the pieces' events
 // (assets/events-vocab.json, js/pieces/) and starts the kit's Game. Every input is an action from CFG.CONTROLS (js/controls.js).
+/* the phone's play buttons (FIRE, HIT, USE) show only in play: on a menu they would sit over its buttons and catch their taps */
+const playButtons = on => { for (const b of TOUCH.buttons) if (['fire', 'attack', 'use'].includes(b.id)) b.hidden = !on; };
 const Scenes = {
   title: {
-    t: 0, enter() { this.t = 0; if (!World.player) World.reset(); },
+    t: 0, enter() { this.t = 0; playButtons(false); if (!World.player) World.reset(); },
     update(dt) { this.t += dt; World.t += dt;
       if (Controls.once('confirm') || Input.tapped(this.playRect())) Game.go('play');
       if (Controls.once('sound') || Input.tapped(this.soundRect())) Settings.toggleSound(); },
@@ -19,48 +21,98 @@ const Scenes = {
     bot(dt) { if (this.t > 0.5) Input.tapKey('Space'); },
   },
   play: {
-    enter() { Game.score = 0; Game.msgs = []; World.reset(); },
-    update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } World.update(dt); },
+    enter() { Game.score = 0; Game.msgs = []; playButtons(true); World.reset(); },
+    update(dt) { if (Controls.once('pause')) { Game.go('paused'); return; } if (Controls.once('bag') || Input.tapped(Render.bagRect())) { Game.go('bag'); return; } World.update(dt); },
     draw(c) { Render.world(c); Render.hud(c); },
     bot(dt) { World.bot(dt); },
   },
   paused: {
+    enter() { playButtons(false); },
     update(dt) { if (Controls.once('pause') || Controls.once('confirm') || Input.taps.length) Game.go('play_resume'); },
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('PAUSED', Game.W / 2, CFG.H / 2, 56, '#fff', 'center'); },
     bot(dt) { Input.tapKey('KeyP'); },
   },
-  // the smith's shop: the stock (CFG.SHOP) as cards over the paused world; buying sends `buy` to the smith, whose piece takes the
-  // gold and hands the sword over. Confirm (Space / Enter) or a tap on BUY buys; Esc, E or a tap on LEAVE goes back to play
+  // the smith's shop: the stock (CFG.SHOP.stock) as cards over the paused world, each item's price its piece's; buying sends `buy`
+  // to the smith, whose piece takes the gold and gives the item. Left / right (or a tap on a card) chooses; confirm (Space / Enter)
+  // or a tap on BUY buys; Esc, E or a tap on LEAVE goes back to play
   shop: {
-    t: 0, smith: null, sel: 0,
-    enter(a) { this.t = 0; this.sel = 0; this.smith = (a && a.smith) || (World.town.find(t => t.key === 'smith') || {}).obj; },
+    t: 0, smith: null, sel: 0, ax: 0,
+    enter(a) { this.t = 0; playButtons(false); this.smith = (a && a.smith) || (World.town.find(t => t.key === 'smith') || {}).obj; const st = CFG.SHOP.stock; this.sel = Math.max(0, st.findIndex(k => !World.owns(k))); },
     item() { return CFG.SHOP.stock[this.sel]; },
-    owned() { const w = World.player.weapon; return !!w && w.key === this.item(); },
-    price() { return this.smith ? this.smith.sword_price : 0; },
-    buyRect() { return { x: Game.W / 2 - 150, y: CFG.H / 2 + 90, w: 140, h: 54 }; },
-    leaveRect() { return { x: Game.W / 2 + 10, y: CFG.H / 2 + 90, w: 140, h: 54 }; },
+    price(k) { return Events.values(k || this.item()).price || 0; },
+    card(i) { const n = CFG.SHOP.stock.length, w = 190, g = 16; return { x: Game.W / 2 - (n * w + (n - 1) * g) / 2 + i * (w + g), y: CFG.H / 2 - 120, w, h: 180 }; },
+    buyRect() { return { x: Game.W / 2 - 150, y: CFG.H / 2 + 120, w: 140, h: 54 }; },
+    leaveRect() { return { x: Game.W / 2 + 10, y: CFG.H / 2 + 120, w: 140, h: 54 }; },
     update(dt) { this.t += dt; World.fadeSays(dt);
       if (Controls.once('pause') || Controls.once('use') || Input.tapped(this.leaveRect())) { Game.go('play_resume'); return; }
+      const n = CFG.SHOP.stock.length, ax = Math.abs(Controls.axis().x) > 0.5 ? Math.sign(Controls.axis().x) : 0; if (ax && ax !== this.ax) this.sel = (this.sel + ax + n) % n; this.ax = ax;
+      for (let i = 0; i < n; i++) if (Input.tapped(this.card(i))) this.sel = i;
       if (Controls.once('confirm') || Input.tapped(this.buyRect())) this.buy(); },
-    buy() { if (!this.smith) return; World.emit('buy', 'smith', { item: this.item(), price: this.price() }, this.smith); },
+    buy() { if (!this.smith || World.owns(this.item())) return; World.emit('buy', 'smith', { item: this.item(), price: this.price() }, this.smith); },
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H);
-      const v = Events.values(this.item()), p = World.player, cx = Game.W / 2, cy = CFG.H / 2;
-      Draw.roundRect(cx - 200, cy - 170, 400, 340, 22, 'rgba(255,248,252,0.96)', 'rgba(107,90,134,0.5)', 3);
-      Draw.text("THE SMITH'S FORGE", cx, cy - 130, 30, '#ff9fc4', 'center');
-      Draw.text(v.title || this.item(), cx, cy - 78, 26, '#6b5a86', 'center');
-      Draw.text('damage ' + v.damage + ' · reach ' + v.reach + ' · swing ' + v.swing_time + ' s', cx, cy - 44, 17, '#7d6b99', 'center');
-      Draw.circle(cx - 40, cy + 2, 11, CFG.PAL.coin, CFG.PAL.coinEdge, 3); Draw.text(String(this.price()), cx - 22, cy + 10, 26, '#c99a2e');
-      Draw.text('You have ' + (p.gold || 0) + ' gold', cx, cy + 50, 17, '#7d6b99', 'center');
-      const b = this.buyRect(), ok = !this.owned() && (p.gold || 0) >= this.price(), l = this.leaveRect();
-      Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, this.owned() ? 'OWNED' : 'BUY', ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8');
+      const p = World.player, cx = Game.W / 2, cy = CFG.H / 2, st = CFG.SHOP.stock;
+      Draw.roundRect(cx - 330, cy - 220, 660, 420, 22, 'rgba(255,248,252,0.96)', 'rgba(107,90,134,0.5)', 3);
+      Draw.text("THE SMITH'S FORGE", cx, cy - 172, 30, '#ff9fc4', 'center');
+      st.forEach((k, i) => { const r = this.card(i), v = Events.values(k), on = i === this.sel, own = World.owns(k);
+        Draw.roundRect(r.x, r.y, r.w, r.h, 14, on ? '#f1e8ff' : '#ffffff', on ? '#b49ae6' : 'rgba(107,90,134,0.25)', on ? 4 : 2);
+        Draw.roundRect(r.x + r.w / 2 - 22, r.y + 16, 44, 44, 8, v.color || CFG.PAL.item);
+        Draw.text(v.title || k, r.x + r.w / 2, r.y + 86, 18, '#6b5a86', 'center');
+        Render.about(v).slice(0, 2).forEach((line, j) => Draw.text(line, r.x + r.w / 2, r.y + 110 + j * 18, 13, '#7d6b99', 'center'));
+        if (own) Draw.text('OWNED', r.x + r.w / 2, r.y + 162, 17, '#a497b8', 'center');
+        else { Draw.circle(r.x + r.w / 2 - 18, r.y + 156, 8, CFG.PAL.coin, CFG.PAL.coinEdge, 2); Draw.text(String(v.price || 0), r.x + r.w / 2 - 4, r.y + 163, 20, '#c99a2e'); } });
+      Draw.text('You have ' + (p.gold || 0) + ' gold · bag ' + World.bagFree() + ' free', cx, cy + 92, 17, '#7d6b99', 'center');
+      const b = this.buyRect(), ok = !World.owns(this.item()) && (p.gold || 0) >= this.price(), l = this.leaveRect();
+      Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'BUY', ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8');
       Draw.button(l.x + l.w / 2, l.y + l.h / 2, l.w, l.h, 'LEAVE', 'rgba(255,255,255,0.9)', '#6b5a86'); },
-    /* the autopilot buys what it can afford and does not have, then leaves */
-    bot(dt) { if (this.t < 0.6) return; if (!this.owned() && (World.player.gold || 0) >= this.price() && this.t < 1.2) Input.tapKey('Space'); else if (this.t > 1.4) Input.tapKey('Escape'); },
+    /* the autopilot buys the first thing it can afford and does not own, then leaves */
+    bot(dt) { if (this.t < 0.6) return; const i = CFG.SHOP.stock.findIndex(k => !World.owns(k) && (World.player.gold || 0) >= this.price(k));
+      if (i >= 0 && this.t < 1.2) { this.sel = i; Input.tapKey('Space'); } else if (this.t > 1.4) Input.tapKey('Escape'); },
+  },
+  // the inventory: the 4 worn slots (weapon, armour, ring, boots) on the top row and the 8 bag slots below, over the paused world.
+  // Arrows / WASD or a tap choose a slot; E or EQUIP wears it (or takes it off); X or DROP drops it; V or SELL sells it (in town);
+  // I, Esc or CLOSE goes back to play
+  bag: {
+    t: 0, sel: 4, ax: 0, ay: 0, did: false,
+    enter() { this.t = 0; this.did = false; playButtons(false); const i = World.player.bag.findIndex(Boolean); this.sel = i >= 0 ? i + World.SLOTS.length : 0; },
+    count() { return World.SLOTS.length + World.player.bag.length; },
+    panel() { return { x: Game.W / 2 - 440, y: CFG.H / 2 - 250, w: 880, h: 500 }; },
+    cell(i) { const P = this.panel(), C = 88, G = 12, row = Math.floor(i / 4); return { x: P.x + 36 + (i % 4) * (C + G), y: P.y + 86 + row * (C + G) + (row > 0 ? 34 : 0), w: C, h: C }; },
+    btn(j) { const P = this.panel(); return { x: P.x + 480 + j * 128, y: P.y + P.h - 84, w: 116, h: 50 }; },
+    closeRect() { const P = this.panel(); return { x: P.x + P.w - 140, y: P.y + 20, w: 116, h: 44 }; },
+    update(dt) { this.t += dt; World.fadeSays(dt);
+      if (Controls.once('bag') || Controls.once('pause') || Input.tapped(this.closeRect())) { Game.go('play_resume'); return; }
+      const a = Controls.axis(), ax = Math.abs(a.x) > 0.5 ? Math.sign(a.x) : 0, ay = Math.abs(a.y) > 0.5 ? Math.sign(a.y) : 0, n = this.count();
+      if (ax && ax !== this.ax) this.sel = (this.sel + ax + n) % n; if (ay && ay !== this.ay) this.sel = U.clamp(this.sel + ay * 4, 0, n - 1); this.ax = ax; this.ay = ay;
+      for (let i = 0; i < n; i++) if (Input.tapped(this.cell(i))) this.sel = i;
+      if (Controls.once('use') || Input.tapped(this.btn(0))) World.equipAt(this.sel);
+      if (Controls.once('drop') || Input.tapped(this.btn(1))) World.dropAt(this.sel);
+      if (Controls.once('sell') || Input.tapped(this.btn(2))) World.sellAt(this.sel); },
+    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.5)'; c.fillRect(0, 0, Game.W, CFG.H);
+      const P = this.panel(), p = World.player, S = World.SLOTS, n = this.count();
+      Draw.roundRect(P.x, P.y, P.w, P.h, 24, 'rgba(255,248,252,0.97)', 'rgba(107,90,134,0.5)', 3);
+      Draw.text('YOUR BAG', P.x + 36, P.y + 52, 30, '#ff9fc4');
+      Draw.text('WORN', P.x + 36, P.y + 80, 18, '#a497b8'); Draw.text('BAG · ' + World.bagFree() + ' free of ' + p.bag.length, P.x + 36, P.y + 214, 18, '#a497b8');
+      for (let i = 0; i < n; i++) { const r = this.cell(i), o = World.itemAt(i), on = i === this.sel;
+        Draw.roundRect(r.x, r.y, r.w, r.h, 12, i < S.length ? '#f4eefc' : '#ffffff', on ? '#ff9fc4' : 'rgba(107,90,134,0.25)', on ? 5 : 2);
+        if (o) { Draw.roundRect(r.x + r.w / 2 - 20, r.y + 14, 40, 40, 8, o.color || CFG.PAL.item); Draw.text(o.title || o.key, r.x + r.w / 2, r.y + 76, 13, '#6b5a86', 'center'); }
+        else if (i < S.length) Draw.text(S[i], r.x + r.w / 2, r.y + r.h / 2 + 6, 17, '#c2b6d6', 'center'); }
+      /* the chosen item: its name, what it does, and what it would sell for */
+      const o = World.itemAt(this.sel), dx = P.x + 480, smith = World.town.find(t => t.key === 'smith');
+      if (o) { Draw.text(o.title || o.key, dx, P.y + 120, 26, '#6b5a86'); Render.about(o).forEach((line, j) => Draw.text(line, dx, P.y + 156 + j * 24, 17, '#7d6b99'));
+        const worth = Math.floor((o.price || 0) * (smith ? smith.obj.sell_share : 0)); Draw.text(World.inTown() ? 'The smith pays ' + worth + ' gold' : 'Sell it in town', dx, P.y + 330, 16, '#a497b8'); }
+      else Draw.text('An empty slot', dx, P.y + 120, 22, '#c2b6d6');
+      const worn = this.sel < S.length, can = !!o, sell = can && World.inTown();
+      [[worn ? 'TAKE OFF' : 'EQUIP', can && (worn || S.includes(o.slot))], ['DROP', can], ['SELL', sell]].forEach(([label, ok], j) => { const r = this.btn(j); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8', 17); });
+      const cr = this.closeRect(); Draw.button(cr.x + cr.w / 2, cr.y + cr.h / 2, cr.w, cr.h, 'CLOSE', 'rgba(255,255,255,0.9)', '#6b5a86', 17);
+      if (!Input.touch) Draw.text('arrows choose · E equip · X drop · V sell · I close', P.x + 36, P.y + P.h - 26, 14, '#a497b8'); },
+    /* the autopilot wears the first thing in the bag that can be worn, then closes the bag */
+    bot(dt) { if (this.t < 0.5) return; const S = World.SLOTS, i = World.player.bag.findIndex(o => o && S.includes(o.slot));
+      if (!this.did && i >= 0) { this.did = true; this.sel = i + S.length; Input.tapKey('KeyE'); } else if (this.t > 1.2) Input.tapKey('KeyI'); },
   },
   // resuming must not call play.enter (which resets the run): a scene that is play without the reset
-  play_resume: { enter() { Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
+  play_resume: { enter() { playButtons(true); Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
   gameover: {
-    t: 0, enter() { this.t = 0; },
+    t: 0, enter() { this.t = 0; playButtons(false); },
     update(dt) { this.t += dt; if (this.t > 0.8 && (Controls.once('confirm') || Input.taps.length)) Game.go('play'); },
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.55)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('YOUR STORY ENDS HERE', Game.W / 2, CFG.H / 2, 56, '#ffb3c9', 'center'); },
     bot(dt) { if (this.t > 1) Input.tapKey('Space'); },
@@ -79,7 +131,7 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
 Stage.ready(async () => {
   Stage.init(); World.wire();
   try { await Events.load(); } catch (e) { console.error('Events.load failed: the pieces have no values or reactions', e); }
-  TOUCH.buttons.push({ id: 'use', code: 'KeyE', rx: 220, y: 650, r: 40, label: 'USE' }, { id: 'attack', code: 'KeyL', rx: 150, y: 545, r: 40, label: 'SWORD' });
+  TOUCH.buttons.push({ id: 'use', code: 'KeyE', rx: 220, y: 650, r: 40, label: 'USE' }, { id: 'attack', code: 'KeyL', rx: 150, y: 545, r: 40, label: 'HIT' });
   Game.boot({ id: 'pastel-warrior', title: 'pastel warrior', W: CFG.W, H: CFG.H, WMIN: CFG.W_MIN, WMAX: CFG.W_MAX, scenes: Scenes, start: 'title' });
   Controls.init(Game.canvas);
 });

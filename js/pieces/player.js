@@ -17,9 +17,16 @@ when('player', 'unarmed', function (e) {
   Events.run('Say', { text: 'No sword... the smith sells one.' }, this);
 });
 
-// When something hits them: they lose that much health, and at 0 they die.
+// When there is no room for something (a pickup, a buy, an item taken off): the full sound and a word about it.
+when('player', 'full', function (e) {
+  Events.run('Say', { text: 'My bag is full!' }, this);
+  Events.run('PlaySound', { sound: 'full' }, this);
+});
+
+// When something hits them: they lose that much health, less the share their worn armour takes off, and at 0 they die.
 when('player', 'hit', function (e) {
-  this.hp = Math.max(0, this.hp - (e.amount || 1));
+  const armour = Events.know('player.armour', this);
+  this.hp = Math.max(0, this.hp - (e.amount || 1) * (1 - armour));
   Events.run('PlaySound', { sound: 'hurt' }, this);
   if (this.hp <= 0) Events.fire('die', { by: e.source || 'harm' }, this);
 });
