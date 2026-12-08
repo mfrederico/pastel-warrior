@@ -207,10 +207,10 @@ const Scenes = {
       Draw.ink('WORN', P.x + 36, P.y + 80, 18, '#5e4f78'); Draw.ink('BAG · ' + World.bagFree() + ' free of ' + p.bag.length, P.x + 36, P.y + 214, 18, '#5e4f78');
       for (let i = 0; i < n; i++) { const r = this.cell(i), o = World.itemAt(i), on = i === this.sel;
         Draw.roundRect(r.x, r.y, r.w, r.h, 12, i < S.length ? '#f4eefc' : '#ffffff', on ? '#c2406f' : 'rgba(107,90,134,0.25)', on ? 5 : 2);
-        /* the item's swatch and its name under it, inside the slot: a name that needs two lines ("Ring of the Dead King") gets a
-           smaller swatch and the room under it, wrapping and shrinking to fit (Render.textBox) */
-        if (o) { const name = o.title || o.key, two = Render.wrap(name, r.w - 12, 13).length > 1, sw = two ? 32 : 40;
-          Draw.roundRect(r.x + r.w / 2 - sw / 2, r.y + (two ? 8 : 14), sw, sw, 8, o.color || CFG.PAL.item);
+        /* the item's picture (its still 3D model, Render.itemIcon) and its name under it, inside the slot: a name that needs two lines
+           ("Ring of the Dead King") gets a smaller picture and the room under it, wrapping and shrinking to fit (Render.textBox) */
+        if (o) { const name = o.title || o.key, two = Render.wrap(name, r.w - 12, 13).length > 1, sw = two ? 38 : 48;
+          Render.itemIcon(o, r.x + r.w / 2, r.y + (two ? 5 : 9) + sw / 2, sw);
           Render.textBox([name], r.x + r.w / 2, r.y + (two ? 44 : 66), r.w - 12, two ? 40 : 20, 13, 9, '#33264d', 'center');
           if (o.count > 1) Draw.ink('x' + o.count, r.x + r.w - 8, r.y + 24, 16, '#33264d', 'right'); } /* a stack (gel, elements): how many */
         else if (i < S.length) Draw.ink(S[i], r.x + r.w / 2, r.y + r.h / 2 + 6, 17, '#6f6290', 'center'); }
@@ -218,7 +218,8 @@ const Scenes = {
       /* the details column runs from dx to the panel's right edge less its margin; the name (up to two lines) and what the item does
          (down to the hp line) wrap and shrink to stay in it */
       const o = World.itemAt(this.sel), dx = P.x + 480, dw = P.x + P.w - 36 - dx, smith = World.town.find(t => t.key === 'smith');
-      if (o) { const th = Render.textBox([o.title || o.key], dx, P.y + 100, dw, 66, 26, 15, '#33264d');
+      /* its picture, larger, at the column's top right, the name wrapping beside it */
+      if (o) { const big = 72; Render.itemIcon(o, dx + dw - big / 2, P.y + 74 + big / 2, big); const th = Render.textBox([o.title || o.key], dx, P.y + 100, dw - big - 8, 66, 26, 15, '#33264d');
         Render.textBox(Render.about(o), dx, P.y + 104 + th, dw, P.y + 288 - (P.y + 104 + th), 17, 12, '#463862');
         const worth = Math.floor((o.price || 0) * (smith ? smith.obj.sell_share : 0)); Draw.ink(World.canSell() ? 'Sells for ' + worth + ' gold' : 'Sell it in a town', dx, P.y + 330, 16, '#5e4f78'); }
       else Draw.ink('An empty slot', dx, P.y + 120, 22, '#6f6290');

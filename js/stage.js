@@ -592,6 +592,24 @@ const Stage = {
     else return null;
     return o; },
   remove(t) { if (t.mesh && t.mesh.parent) t.mesh.parent.remove(t.mesh); t.mesh = null; },
+  /* an item's still picture for the bag and the shops (T46): its own model (itemModel) drawn once, not turning, from a fixed three-quarter
+     angle (CFG.ICON pitch and yaw) under the stage's own sky light and sun, onto a small square canvas with a clear background, the model
+     fitted to fill it (CFG.ICON.pad of room round it). Its own small renderer, made on first use, so the world's picture is untouched.
+     Kept per item key, so each is drawn once a run. null when the stage is not up or the thing has no look: the caller draws its square */
+  icon(o) { if (!this.ok || this.iconOff || !o || !o.key) return null; const C = this.icons || (this.icons = {}); if (o.key in C) return C[o.key];
+    const m = this.itemModel(o); if (!m) return (C[o.key] = null); const T = this.T, I = CFG.ICON, n = I.size;
+    if (!this.iconR) { try { this.iconR = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { console.error('Stage: no renderer for item icons, so the bag shows squares:', e); this.iconOff = true; return null; }
+      this.iconR.setPixelRatio(1); this.iconR.setSize(n, n, false); this.iconR.setClearColor(0x000000, 0);
+      const sc = this.iconScene = new T.Scene(), sun = this.scene.children.find(c => c.isDirectionalLight);
+      sc.add(new T.HemisphereLight(this.hemi.color, this.hemi.groundColor, this.hemiBase)); if (sun) { const s = new T.DirectionalLight(sun.color, sun.intensity); s.position.copy(sun.position); sc.add(s); }
+      this.iconCam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 4000); }
+    const sc = this.iconScene, cam = this.iconCam, box = new T.Box3().setFromObject(m), mid = box.getCenter(new T.Vector3()), p = I.pitch * Math.PI / 180, y = I.yaw * Math.PI / 180;
+    sc.add(m); cam.position.set(mid.x + Math.sin(y) * Math.cos(p) * I.dist, mid.y + Math.sin(p) * I.dist, mid.z + Math.cos(y) * Math.cos(p) * I.dist); cam.lookAt(mid); cam.updateMatrixWorld();
+    /* the model's box corners as the camera sees them: the frame is the widest of them, square, centred on the model */
+    let h = 1, v = new T.Vector3(); for (let k = 0; k < 8; k++) { v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(cam.matrixWorldInverse); h = Math.max(h, Math.abs(v.x), Math.abs(v.y)); }
+    h *= I.pad; Object.assign(cam, { left: -h, right: h, top: h, bottom: -h }); cam.updateProjectionMatrix();
+    this.iconR.render(sc, cam); sc.remove(m); const cv = document.createElement('canvas'); cv.width = cv.height = n; cv.getContext('2d').drawImage(this.iconR.domElement, 0, 0);
+    return (C[o.key] = cv); },
   /* the sword in the player's hand, drawn from its piece: a grip, a crossguard (guard colour), the blade (length, width) and a narrower
      tip, along +x on a pivot at the shoulder; a blade with glow shines in its own colour. The forged swords are longer and broader, so
      they show bigger in the hand; held at rest, a blade points down only as far as clears the ground, and a greatsword rests on the

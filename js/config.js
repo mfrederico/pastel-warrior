@@ -133,6 +133,10 @@ const CFG = {
   // wins); boots are a pair set apart, their cuffs cuff and soles sole; glint is the white spark on a stone or plate
   ITEM_LOOK: { sword: 0.55, swordWide: 0.8, hilt: 7, pommel: 3.5, ring: 0.9, band: '#e9c46a', stone: 0.75, stoneGlow: 0.35, chest: 1.0, trim: '#a77b5c',
     collar: '#6d5b8f', cuff: '#fff4e6', sole: '#6d5b4a', apart: 0.6, glint: '#ffffff' },
+  // an item's still picture in the bag and the shops (Stage.icon): drawn once on a size x size canvas, looked at from pitch degrees above and
+  // yaw degrees round (a three-quarter view), dist back (any value past the model), with pad of room round the model's widest; drawn with
+  // a soft shadow (shade, blurred shadeBlur pixels) so a pale thing still stands out from a pale slot
+  ICON: { size: 96, pitch: 32, yaw: 35, dist: 600, pad: 1.12, shade: 'rgba(51,38,77,0.55)', shadeBlur: 4 },
   ITEM_TAG: { h: 34, font: 'bold 14px "Trebuchet MS", sans-serif', pad: 8, tall: 22, round: 8, ink: '#ffffff', hover: 'rgba(107,90,134,0.85)', reach: 'rgba(214,107,150,0.9)' },
   // selling from the bag: besides anywhere in the town or the City, within near of a smith or an armourer
   SELL: { near: 220 },

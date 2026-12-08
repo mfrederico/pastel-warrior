@@ -101,6 +101,11 @@ const Render = {
     const lh = Math.round(z * 1.25), n = Math.max(1, Math.min(L.length, Math.floor(h / lh))); if (n < L.length) { L = L.slice(0, n); L[n - 1] += '…'; }
     L.forEach((l, j) => this.textW(l, x, y + lh / 2 + j * lh, w, z, color, align)); return L.length * lh; },
   /* the HUD's scale: bigger on a touch screen, where the canvas is shown small (an upright phone) */
+  /* an item's picture in a size x size box centred at (cx, cy): its still 3D snapshot (Stage.icon), or, without the stage or a look,
+     the colour square it had before, a little smaller so it sits in the same room */
+  itemIcon(o, cx, cy, size) { const pic = Stage.icon(o), c = Draw.ctx, I = CFG.ICON;
+    if (pic) { c.save(); c.shadowColor = I.shade; c.shadowBlur = I.shadeBlur; c.shadowOffsetY = 1; c.drawImage(pic, cx - size / 2, cy - size / 2, size, size); c.restore(); return; } /* a soft plum shadow, so a pale blade still shows on a pale slot */
+    const sw = size * 0.85; Draw.roundRect(cx - sw / 2, cy - sw / 2, sw, sw, 8, o.color || CFG.PAL.item); },
   hudK() { return Game.uiScale * (Input.touch ? CFG.HUD.touch : 1); },
   bagRect() { const k = this.hudK(); return { x: 20 * k, y: 118 * k, w: 120 * k, h: 40 * k }; },
   /* the QUESTS button, under the BAG button: opens the quest log by mouse or touch (Q on the keyboard) */
