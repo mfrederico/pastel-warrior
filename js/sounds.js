@@ -89,6 +89,12 @@ Object.assign(SFX.FALLBACK, {
   heave: [{ w: 'sawtooth', f0: 90, f1: 140, d: 0.5, v: 0.26, lfo: 9, depth: 10 }, { w: 'noise', f0: 2500, f1: 4500, d: 0.4, v: 0.1, t: 150 }], // the Frost Troll heaving a block of ice up: a straining grunt, the ice creaking
   crack: [{ w: 'noise', f0: 7000, f1: 1500, d: 0.18, v: 0.35 }, { w: 'square', f0: 120, f1: 50, d: 0.35, v: 0.3 }, { w: 'triangle', f0: 2400, f1: 1800, d: 0.3, v: 0.12, t: 60 }], // his club slamming the ice: a sharp crack and a thud
   roar: [{ w: 'sawtooth', f0: 95, f1: 70, d: 0.9, v: 0.35, lfo: 7, depth: 14 }, { w: 'square', f0: 140, f1: 100, d: 0.8, v: 0.18, t: 80 }, { w: 'noise', f0: 600, f1: 200, d: 0.8, v: 0.25 }], // his roar calling the wolves
+  // ---- the Army of the North ----
+  shield: [{ w: 'square', f0: 260, f1: 180, d: 0.08, v: 0.22 }, { w: 'noise', f0: 2600, f1: 900, d: 0.12, v: 0.2 }, { w: 'triangle', f0: 520, f1: 500, d: 0.3, v: 0.12, t: 40 }], // a shield swung up: a thud and a ring of steel
+  block: [{ w: 'square', f0: 1800, f1: 1500, d: 0.05, v: 0.2 }, { w: 'triangle', f0: 2400, f1: 2300, d: 0.35, v: 0.16, t: 10 }, { w: 'noise', f0: 4000, f1: 2000, d: 0.06, v: 0.2 }], // a blow glancing off a shield: a clang
+  horn: [{ w: 'sawtooth', f0: 147, f1: 147, d: 0.9, v: 0.22, lfo: 5, depth: 3 }, { w: 'sawtooth', f0: 220, f1: 220, d: 0.7, v: 0.14, t: 200 }, { w: 'sine', f0: 110, f1: 105, d: 1.0, v: 0.2 }], // a war horn from the camp
+  cheer: [{ w: 'noise', f0: 900, f1: 1500, d: 0.7, v: 0.18, lfo: 9, depth: 300 }, { w: 'triangle', f0: 523, f1: 523, d: 0.15, v: 0.16, t: 150 }, { w: 'triangle', f0: 784, f1: 784, d: 0.3, v: 0.18, t: 300 }], // a cheer from the walls
+  clatter: [{ w: 'noise', f0: 3000, f1: 800, d: 0.2, v: 0.25 }, { w: 'square', f0: 400, f1: 200, d: 0.06, v: 0.15, t: 60 }, { w: 'square', f0: 300, f1: 150, d: 0.06, v: 0.12, t: 160 }], // a soldier's shield clattering down
   // ---- the catacomb and the Skeleton King ----
   summon: [{ w: 'sawtooth', f0: 90, f1: 60, d: 0.9, v: 0.3, lfo: 5, depth: 12 }, { w: 'sine', f0: 180, f1: 360, d: 0.8, v: 0.18, t: 200, lfo: 9, depth: 30 }, { w: 'noise', f0: 3000, f1: 1200, d: 0.5, v: 0.15, t: 400 }], // the King calling his dead: a deep rising chant, then bones clattering up
   whirl: [{ w: 'noise', f0: 1400, f1: 2600, d: 0.25, v: 0.18, lfo: 24, depth: 300 }, { w: 'sine', f0: 500, f1: 700, d: 0.2, v: 0.1 }], // a bone thrown, spinning through the air

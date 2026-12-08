@@ -40,6 +40,7 @@ const CFG = {
     deadWood: ['#a596b3', '#9a8aa8'], crypt: ['#c8c0d8', '#bcb3cf'], cryptDark: '#3b3150', grate: '#6d6480', mist: '#ffffff', // dead trees' bare wood, the catacomb's stone, its dark doorway and iron grate, the mist
     peat: ['#a9c3a0', '#a2bd9a', '#b0c9a6', '#9fb897'], bog: ['#8fb3a8', '#88ad9f', '#95b8ab'], bogShine: '#c9e6dc', reed: ['#b7c98a', '#a9bd7c', '#c4d494'], reedTop: '#9a7f6a', willow: ['#9cc49a', '#a9cfa3', '#93bb90'], willowWood: '#8d7b8f', lilyPad: '#8fc98c', shrine: ['#c9cfd6', '#bcc3cc', '#d3d8de'], shrineMoss: '#9fc29a', // the Sunken Marsh: its peat, bog water and the shine on it, reeds and their brown heads, willows' leaves and wood, lily pads, the drowned shrine's stone and the moss on it
     snow: ['#fbfcff', '#f4f6fd', '#eef1fa', '#f8f4fc'], track: ['#e3e6f2', '#dcdfee'], ice: ['#cfe7f7', '#c4e0f4', '#d8ecf9'], iceShine: '#ffffff', pine: ['#8fbfae', '#86b5a5', '#9acab8'], pineWood: '#9a8a8f', snowRock: ['#c9c6d8', '#bdbace'], tower: ['#d6d3e4', '#cbc7db', '#dfdcea'], towerDark: '#6d6480', // the Frostpine Pass: its deep snow, the packed track, the ice and the shine on it, pines and their trunks, its snowy rocks, the ruined watchtower's stone and its doorway
+    field: ['#c6e6b4', '#bfe0ad', '#cbe9ba', '#b8d9a7'], fieldRoad: ['#cbb7a6', '#c2ad9c'], mud: ['#b39f96', '#a99489'], stake: ['#b48a6a', '#a57d60'], tent: ['#e8dfee', '#dcd2e6'], tentStripe: '#8fa3c8', standard: '#5b6f9e', fire: '#ffb070', // the North Gate's field (js/army.js): its trampled grass, the muddy road, mud, the barricades' stakes, the army's tents and their stripe, the Warlord's standard, a campfire's glow
     cobble: ['#e6e0ee', '#ddd6e8', '#ebe5f2'], square: ['#f6eaf2', '#efe0ec', '#f9eff5'], yard: ['#d3f0d6', '#c9ebcd'], // the City: its streets and roads, its square, the gardens between the houses
     cityWall: ['#efe6f7', '#e6dcf0', '#f3ecfa'], cityRoof: '#cdb8f2', portcullis: '#8f86a6', gateWood: '#c9a27c', fountain: '#d6cde6', // the City's walls (and towers, under their roofs), a shut gate's bars and doors, the fountain's stone
     glyph: ['#ff9fc4', '#9fdcb0', '#ffe58a'], // the three rune stones' glyphs (and the door's), in rune order 0, 1, 2
@@ -67,10 +68,12 @@ const CFG = {
   // speech bubbles over people's heads: how long they stay (seconds) and how big their text is
   SAY: { time: 2.6, size: 17 },
   // the HUD (the hit point bar, gold, what is in hand, the BAG button): touch is how much bigger it is drawn on a touch screen;
+  // armyW, armyY, armyH: the battle's plate at the top middle (the wave counter: js/army.js), armyBoss its height with the Warlord's health
+  // bar; armyBack, armyTitle, armyText its back and words, armyBar the Warlord's health
   // xpY, xpH: the experience bar's top and height (under the hit point bar, as wide), xpBack, xpColor and xpText its groove, fill and "lv n" words, xpSize their size;
   // hpX, hpY, hpW, hpH: the hit point bar's top-left corner, width and height (HUD units); hpLow: the share of the most hit points
   // under which the bar turns hpLowColor; hpBack, hpColor and hpText are its groove, its fill and its "hp n / max" words
-  HUD: { touch: 1.5, xpY: 42, xpH: 13, xpSize: 11, xpBack: 'rgba(74,58,102,0.4)', xpColor: '#c9a2ff', xpText: '#ffffff', hpX: 20, hpY: 16, hpW: 164, hpH: 24, hpLow: 0.3, hpBack: 'rgba(74,58,102,0.55)', hpColor: '#ff8fb1', hpLowColor: '#e0607f', hpText: '#ffffff',
+  HUD: { armyW: 380, armyY: 14, armyH: 58, armyBoss: 78, armyBack: 'rgba(74,58,102,0.6)', armyTitle: '#ffffff', armyText: '#f4ecfb', armyBar: '#e8607f', touch: 1.5, xpY: 42, xpH: 13, xpSize: 11, xpBack: 'rgba(74,58,102,0.4)', xpColor: '#c9a2ff', xpText: '#ffffff', hpX: 20, hpY: 16, hpW: 164, hpH: 24, hpLow: 0.3, hpBack: 'rgba(74,58,102,0.55)', hpColor: '#ff8fb1', hpLowColor: '#e0607f', hpText: '#ffffff',
     statusX: 344, statusY: 34, statusR: 15, statusGap: 46, statusText: 13, poison: '#9fdc7a', poisonDark: '#5f9a4a', dry: '#f0c48a', dryDark: '#b0804a' }, // statusX, Y: the first status icon's middle (right of the minimap), statusR its size, statusGap the step to the next; poison, dry: each icon's colour and its glyph's
   // experience (js/quests.js giveXp): a kill gives its foe's xp times falloff for each one of its kind killed before, never under floor of it
   // (and never under 1); levels: the experience (from the run's start) at which level 2, 3, ... begin; a level up adds hp to the most hit
@@ -102,6 +105,7 @@ const CFG = {
     lakebed: '#d6bfc0', salt: '#ffffff', dig: '#a77b5c', // the old lakebed on the maps: its clay, its salt shore, the buried chest's mound (until dug up)
     peat: '#a9c3a0', bog: '#86aa9f', willow: '#7fae7c', shrine: '#d3d8de', // the Sunken Marsh on the maps: its peat, its bog water, the willows, the drowned shrine
     snow: '#f6f7fd', track: '#dcdfee', ice: '#bfe0f5', pine: '#86b5a5', snowRock: '#b9b5cb', tower: '#8f86a6', // the Frostpine Pass on the maps: its snow, the track, the ice, pines, rocks, the ruined watchtower
+    field: '#c6e6b4', fieldRoad: '#cbb7a6', mud: '#b39f96', stake: '#a57d60', tent: '#dcd2e6', // the North Gate's field on the maps: its grass, the road, mud, the barricades, the army's tents
     marble: '#f4ecf6', carpet: '#f08fb0', hallWall: '#5b4a73', palace: '#c9b6f2', column: '#d6cbe6', // the Palace on the maps: the hall's marble floor, its carpet, its walls; the palace on the City's map; the hall's pillars
     cataFloor: '#bdb4cc', cataWall: '#3b3150', sarc: '#d8d0e6', // the catacomb on the maps: its floor, its walls (the dark the rock is), its sarcophagi
     fog: '#efe6f7', caveFog: '#3b3150', // the fog over what has not been seen yet: pastel in the forest, the rock's own dark in the cave
@@ -295,6 +299,29 @@ const CFG = {
   // the Studio's jumps into the Pass (?at=icewolf, ?at=troll, ?at=ice): stand is how far from the foe the player starts, ice how far
   // south of a sheet of ice on the track
   PASS_JUMP: { stand: 230, ice: 60 },
+  // the North Gate (js/army.js): the field outside Highcrest's north wall where the Army of the North comes, an area of its own east of all
+  // the others, level with the City, its ground CFG.AREAS.apart from theirs. name, music and mapTitle as the Seaside's; w, h its size, pad
+  // the ground past its edges (only seen), cell its ground blocks; border: rows of trees framing its sides and north edge; edge how far in
+  // from its sides the camp and the barricades keep; wallIn: how far up from its south edge the City's north wall runs (wallStep: the
+  // stones that make it solid); signOut: how far out from the City's north gate its signpost stands, straight up the road (a share of the
+  // City's meadow); waySide: how far east of the barred gate the way back stands; hold: how far before the gate the army marches to (and
+  // the autopilot waits between waves); campIn: how far down from its north edge the camp's front is, standR how big the Warlord's
+  // standard is (solid), spawnOut how far before the camp each wave forms; tents: how many across the camp (tentR how big one is,
+  // solid), fires how many campfires before them; barricades: rows of crossed stakes before the gate, each [how far up from the wall, how
+  // many across], barLen how long one is, stakeGap and stakeR its stakes (solid); roadW: how wide the muddy road is; muds: how many
+  // patches of mud, mudR their sizes
+  FIELD: { name: 'The North Gate', music: 'city', mapTitle: 'MAP · THE NORTH GATE', w: 1600, h: 1800, pad: 800, cell: 40, border: 2, edge: 160, wallIn: 120, wallStep: 40,
+    signOut: 0.75, waySide: 0, hold: 260, campIn: 260, standR: 40, spawnOut: 160, tents: 7, tentR: 46, fires: 4, barricades: [[480, 4], [760, 3]], barLen: 150, stakeGap: 30,
+    stakeR: 14, roadW: 160, muds: 10, mudR: [60, 130] },
+  // the Army of the North's battle (js/army.js): muster: seconds after the player comes into the field (the Emperor's challenge taken)
+  // before the first wave; rest: seconds between a wave beaten and the next; waves: each [soldiers, archers], in order, the Warlord after
+  // the last; ranks: how deep a wave forms (the archers behind); guard: how many soldiers ride out with the Warlord, guardSide how far
+  // apart they stand
+  ARMY: { muster: 4, rest: 6, waves: [[4, 0], [5, 2], [6, 3]], ranks: 60, guard: 2, guardSide: 90 },
+  // the Studio's jumps to the battle (?at=army, ?at=armywave, ?at=warlord, ?at=shield): hp the player's health then (as a hero would have
+  // by now); side, up: where the player stands for the Warlord (west of the road, up from the hold); stand: how far south of the soldier
+  // for the shield
+  ARMY_JUMP: { hp: 90, side: 60, up: 680, stand: 110 },
   // the Palace of Highcrest (js/palace.js): a great hall on the City's north-west block, its doors facing south, its guards before them;
   // inside, its throne hall, an area of its own north of every other. at: the building's middle from the City's middle; w, d, h: its
   // width, depth and height; porch: how far its gatehouse stands out in front; keep: how far round it (and on south to the street) no

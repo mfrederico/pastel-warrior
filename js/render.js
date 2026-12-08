@@ -57,6 +57,12 @@ const Render = {
     const shake = F.tension > 0.7 ? Math.sin(Game.time * 60) * 3 * k : 0, surge = F.surgeT > 0;
     bar(y - H.gap * k, F.line, H.line, 'LINE'); c.save(); c.translate(shake, 0); bar(y, F.tension, F.tension > 0.7 ? H.snap : H.tension, 'TENSION'); c.restore();
     Draw.text(surge ? "IT'S PULLING! Let go!" : 'Hold ' + key + ' to reel in', Game.W / 2, y + h + 26 * k, (surge ? 22 : 17) * k, surge ? H.snap : H.text, 'center', 'bold'); },
+  /* the battle at the North Gate, top middle (js/army.js): a plate with the wave counter ("WAVE 2 OF 3", how many are left, the next
+     wave's seconds), or the Warlord's name and his health as a long bar */
+  armyHud(c, k) { const h = World.armyHud(); if (!h) return; const H = CFG.HUD, w = H.armyW * k, x = Game.W / 2 - w / 2, y = (Input.touch ? CFG.QUEST.touchY : 0) + H.armyY * k, tall = (h.boss ? H.armyBoss : H.armyH) * k;
+    Draw.roundRect(x, y, w, tall, 12 * k, H.armyBack); Draw.text(h.title, Game.W / 2, y + 24 * k, 20 * k, H.armyTitle, 'center', 'bold'); Draw.text(h.text, Game.W / 2, y + 46 * k, 15 * k, H.armyText, 'center');
+    if (h.boss) { const bw = w - 24 * k, by = y + 56 * k, share = U.clamp(h.boss.hp / h.boss.max_hp, 0, 1); Draw.roundRect(x + 12 * k, by, bw, 14 * k, 7 * k, H.hpBack);
+      if (share > 0) Draw.roundRect(x + 14 * k, by + 2 * k, Math.max(10, (bw - 4 * k) * share), 10 * k, 5 * k, H.armyBar); } },
   /* a slam's warning on the ground: a ring of radius r round (x, y), its inside filling as the blow comes (k from 0 to 1) */
   ring(c, x, y, r, k, fill, edge) { c.save(); c.beginPath(); for (let i = 0; i <= 32; i++) { const a = i / 32 * TAU, s = Stage.project(x + Math.cos(a) * r, y + Math.sin(a) * r); if (i) c.lineTo(s.x, s.y); else c.moveTo(s.x, s.y); }
     c.globalAlpha = 0.18 + 0.32 * k; c.fillStyle = fill || '#ff7fa8'; c.fill(); c.globalAlpha = 0.6 + 0.3 * Math.sin(Game.time * 24); c.strokeStyle = edge || '#ff5f92'; c.lineWidth = 5; c.stroke(); c.restore(); },
@@ -104,6 +110,7 @@ const Render = {
       /* the quests under way, top right: what each wants and how many the bag holds */
       World.questList().forEach((q, i) => { const y = (Input.touch ? CFG.QUEST.touchY : 0) + (34 + i * 24) * k; /* on a phone, below the kit's fullscreen and pause buttons */ Draw.text(q.title + '  ' + q.have + '/' + q.need, Game.W - 20 * k, y, 16 * k, q.have >= q.need ? CFG.QUEST.ready : '#7d6b99', 'right'); }); }
     this.fishHud(c, k); /* fishing's meter, or its reel and tension bars */
+    this.armyHud(c, k); /* the battle at the North Gate: the wave counter, or the Warlord's health (js/army.js) */
     if (!Input.touch) Draw.text('WASD or click to walk · E beg / use · Space, J or hold click: sling · L or right click: sword', 20 * k, CFG.H - 24 * k, 15 * k, '#7d6b99');
     /* a level up's banner, high in the middle, fading as it ends */
     const bn = World.banner; if (bn) { Draw.ctx.globalAlpha = Math.min(1, bn.t); Draw.text(bn.text, Game.W / 2, CFG.H * 0.28, (bn.size || CFG.XP.bannerSize) * Game.uiScale, CFG.XP.color, 'center', 'bold'); Draw.ctx.globalAlpha = 1; }

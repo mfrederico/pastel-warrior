@@ -8,12 +8,15 @@
 // turns the player away.
 // radius is how near its post the player must walk; shut_line is what the player is told at a signpost whose gate is shut (the west
 // gate's, the guard captain's), shut_east at the east gate's (the gravedigger's), shut_north at the north gate's (the Marsh's road and
-// the Pass's: the cartographer's or the herbalist's).
+// the Pass's: the cartographer's or the herbalist's); held_line at the North Gate's (straight up the north road) until the Emperor sets
+// his challenge.
 define('signpost', { radius: 40, shut_line: 'The road is closed while the gate behind you is barred. Ask the guard captain.', shut_east: 'The road is closed while the east gate is barred. The gravedigger keeps its key.',
-  shut_north: 'The road is closed while the north gate is barred. The cartographer or the herbalist can have it opened.' });
+  shut_north: 'The road is closed while the north gate is barred. The cartographer or the herbalist can have it opened.',
+  held_line: 'Soldiers hold the road north: "None goes out to the North Gate but the Emperor\'s champion. Kneel to him first."' });
 
 // When the player walks into it: a road whose gate is shut turns them back; otherwise off they go to where it points, with a gust of sea air (or of leaves).
 when('signpost', 'touch', function (e) {
+  if (Events.know('self.way', this) === 'held') { Events.run('Tell', { text: this.held_line }, this); Events.run('PlaySound', { sound: 'clank' }, this); return; }
   if (Events.know('self.way', this) === 'shut') { const gate = Events.know('self.gate', this); Events.run('Tell', { text: gate === 'east' ? this.shut_east : gate === 'north' ? this.shut_north : this.shut_line }, this); Events.run('PlaySound', { sound: 'clank' }, this); return; }
   Events.run('TakeWay', {}, this);
   Events.run('PlaySound', { sound: 'travel' }, this);

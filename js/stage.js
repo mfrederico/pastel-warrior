@@ -133,7 +133,7 @@ const Stage = {
     d.mesh = dm; },
   /* an area (the Seaside): its ground blocks (grass, sand, wet sand a little lower, the sea sunk below as the river is), the pier's planks
      on posts, the rocks; then the waves' blocks, moved by waves() while the player is there */
-  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } if (a.kind === 'catacomb') { this.buildCatacomb(g, Wd, a); return; } if (a.kind === 'marsh') { this.buildMarsh(g, Wd, a); return; } if (a.kind === 'pass') { this.buildPass(g, Wd, a); return; } if (a.kind === 'palace') { this.buildHall(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
+  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } if (a.kind === 'desert') { this.buildDesert(g, Wd, a); return; } if (a.kind === 'graveyard') { this.buildGraveyard(g, Wd, a); return; } if (a.kind === 'catacomb') { this.buildCatacomb(g, Wd, a); return; } if (a.kind === 'marsh') { this.buildMarsh(g, Wd, a); return; } if (a.kind === 'pass') { this.buildPass(g, Wd, a); return; } if (a.kind === 'palace') { this.buildHall(g, Wd, a); return; } if (a.kind === 'army') { this.buildField(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5));
       if (k === K.sea) cells.push([x, -W.depth, y, c, W.depth - W.waterDrop, c, this.pick(P.sea, h)]);
       else cells.push([x, -W.depth, y, c, W.depth - (k === K.wet ? 2 : 0), c, this.pick(k === K.grass ? P.grass : k === K.wet ? P.wetSand : P.sand, h)]); }
@@ -255,6 +255,30 @@ const Stage = {
     const sg = new this.T.Group(), mat = this.glowMat('#ffffff', 0.6), list = []; g.add(sg); sg.visible = false;
     for (let k = 0; k < S.snow; k++) { const m = this.box(sg, 4, 4, 4, '#ffffff', 0, 0, 0, mat); list.push({ m, x: U.rand(0, S.snowBox[0]), z: U.rand(0, S.snowBox[0]), y: U.rand(0, S.snowBox[1]), ph: U.rand(0, TAU) }); }
     this.snow = { a, g: sg, list }; },
+  /* the North Gate's field (js/army.js): its ground (trampled grass, the muddy road sunk a little, mud lower still), the City's north wall
+     along its south edge with its two towers and the gate barred, rows of barricades of crossed stakes, and the army's camp at its north end:
+     tents, campfires, the Warlord's standard */
+  buildField(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, F = CFG.FIELD, C = CFG.CITY, K = Wd.FIELDK, c = a.cell, cells = [];
+    for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
+      if (x < a.x0 - c * 3 || x > a.x1 + c * 3 || y < a.y0 - c * 3 || y > a.y1 + c * 3) continue; /* past its edges: the slab below */
+      cells.push([x, -W.depth, y, c, W.depth - (k === K.road ? 1 : k === K.mud ? 2 : 0), c, this.pick(k === K.road ? P.fieldRoad : k === K.mud ? P.mud : P.field, h)]); }
+    this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.field[1], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2);
+    /* the wall: a run of stone across the field's width (its battlements along the top), the two towers, the gate's arch and its bars */
+    const stone = [], wy = a.wallY, t = C.wall, len = a.x1 - a.x0 + F.pad; stone.push([a.cx, -W.depth, wy, len, C.wallH + W.depth, t, P.cityWall[0]]);
+    for (let u = C.merlon / 2; u < len - C.merlon / 2; u += C.merlon * 2) stone.push([a.cx - len / 2 + u + C.merlon / 2, C.wallH, wy, C.merlon, 12, t + 4, this.pick(P.cityWall, u)]);
+    for (const q of a.towers) { stone.push([q.x, -W.depth, q.y, C.tower, C.wallH + 34 + W.depth, C.tower, P.cityWall[1]]); for (let r = 0; r < 3; r++) stone.push([q.x, C.wallH + 34 + r * 12, q.y, C.tower + 10 - r * 30, 12, C.tower + 10 - r * 30, r === 1 ? P.roof[1] : P.cityRoof]); }
+    stone.push([a.gate.x, 0, wy - t / 2 - 2, C.gateW, C.wallH * 0.72, 6, P.gateWood]); for (let x = -C.gateW / 2 + 10; x < C.gateW / 2; x += 18) stone.push([a.gate.x + x, 0, wy - t / 2 - 6, 5, C.wallH * 0.72, 5, P.portcullis]); /* the gate, barred */
+    for (const y of [0.2, 0.5]) stone.push([a.gate.x, C.wallH * y, wy - t / 2 - 6, C.gateW, 5, 5, P.portcullis]); this.many(g, stone);
+    /* the barricades: a rail, and stakes crossed in pairs along it, leaning toward the north */
+    for (const b of a.barricades) { const m = new this.T.Group(); m.position.set(b.x, 0, b.y); g.add(m); this.box(m, b.len, 6, 6, P.stake[1], 0, 18, 0);
+      for (let s = -b.len / 2; s <= b.len / 2; s += F.stakeGap) for (const sd of [-1, 1]) { const k = this.box(m, 5, 46, 5, this.pick(P.stake, s), s + sd * 5, 0, 0); k.rotation.x = sd * 0.5; k.rotation.z = sd * 0.2; } }
+    /* the camp: peaked tents (stepped like the town's roofs, a stripe and a dark doorway on the side toward the gate), campfires, the standard */
+    const bits = []; for (const q of a.tents) { const r = q.r, col = this.pick(P.tent, q.look * 5); bits.push([q.x, 0, q.y, r * 2, 22, r * 2.2, col]);
+      for (let k = 0; k < 4; k++) bits.push([q.x, 22 + k * 12, q.y, r * 2 - k * 4, 12, r * 2.2 - k * r * 0.5, k === 1 ? P.tentStripe : col]); bits.push([q.x, 0, q.y + r * 1.1, r * 0.6, 30, 2, P.palaceDark]); bits.push([q.x, 70, q.y, 4, 22, 4, P.stake[0]]); }
+    for (const q of a.fires) { bits.push([q.x - 10, 0, q.y, 26, 6, 6, P.stake[1]], [q.x, 0, q.y - 10, 6, 6, 26, P.stake[0]]); }
+    this.many(g, bits); const fm = this.glowMat(P.fire, 0.9); for (const q of a.fires) { this.box(g, 14, 14, 14, P.fire, q.x, 4, q.y, fm); this.box(g, 7, 10, 7, '#fff3c4', q.x, 14, q.y, fm); }
+    const s = a.camp; this.box(g, 8, 190, 8, P.stake[1], s.x, 0, s.y - F.standR); this.box(g, 70, 90, 4, P.standard, s.x + 39, 90, s.y - F.standR); this.box(g, 30, 30, 5, P.tent[0], s.x + 39, 120, s.y - F.standR);
+    this.box(g, 16, 16, 16, P.gold, s.x, 190, s.y - F.standR); },
   /* the ruined watchtower of the northern watch (js/pass.js), at (o.x, o.y): a square stone tower, its back wall standing tall, its sides
      broken off lower, its front (south, toward the camera) a stub either side of a dark doorway, snow on every top, fallen blocks about,
      and a bare flagpole beside it where the War Banner flew */
@@ -395,7 +419,7 @@ const Stage = {
   /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, the City's lilac roofs, the Desert's sand, the Graveyard's grey stone, or grass green back to the forest) */
   signpost(parent, o) { const P = CFG.PAL, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; parent.add(m);
     this.box(m, 7, 56, 7, P.sign, 0, 0, 0); this.box(m, 40, 16, 4, P.signBoard, 14, 36, 0); this.box(m, 10, 10, 4, P.signBoard, 38, 39, 0);
-    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : o.to === 'desert' ? P.dune[1] : o.to === 'graveyard' ? P.headstone[1] : o.to === 'marsh' ? P.willow[0] : o.to === 'frostpine' ? P.pine[0] : P.sea[0], 14, 42, 0); return m; },
+    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : o.to === 'desert' ? P.dune[1] : o.to === 'graveyard' ? P.headstone[1] : o.to === 'marsh' ? P.willow[0] : o.to === 'frostpine' ? P.pine[0] : o.to === 'northfield' ? P.tentStripe : P.sea[0], 14, 42, 0); return m; },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
     this.box(o, r * 1.8, r * 1.1, r * 1.6, col, 0, 0, 0); this.box(o, r * 1.2, r * 0.7, r * 1.2, col, r * 0.2, r * 1.1, -r * 0.1);
     for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
@@ -419,6 +443,16 @@ const Stage = {
       const ice = this.glowMat(o.club || '#cfeaff', 0.25); this.box(m.userData.parts.armR, 8, 26, 8, o.club || '#cfeaff', 0, -40, 0, ice); this.box(m.userData.parts.armR, 4, 8, 4, '#ffffff', 0, -48, 0, ice); /* the icicle club */
       const held = new this.T.Group(); held.position.set(0, (o.size || 2) * 66, 0); body.add(held); this.box(held, 40, 34, 40, o.ice || '#e3f4ff', 0, 0, 0, this.glowMat(o.ice || '#e3f4ff', 0.2)); this.box(held, 14, 14, 14, '#ffffff', 10, 22, 8);
       held.visible = false; g.userData.held = held; g.userData.parts = m.userData.parts; }
+    else if (f.key === 'north-soldier' || f.key === 'north-archer' || f.key === 'warlord') { /* the Army of the North: a soldier (a white helm, a round shield, a short
+        sword), an archer (a fur cap, a bow), the Warlord (plate under a fur mantle, a horned helm, a great axe, a tower shield; size scales him) */
+      const lord = f.key === 'warlord', m = this.figure(body, { tunic: o.tunic || c, legs: o.legs || '#4f5f88', hat: o.helm || o.hat || '#eef1f8', skin: o.skin, cape: lord ? o.mantle : null }); m.scale.setScalar(o.size || 1); const P = m.userData.parts;
+      if (f.key === 'north-archer') { this.box(P.armL, 30, 3, 3, o.bow || '#b48a6a', 0, -18, 0); this.box(P.armL, 24, 1.5, 1.5, '#ffffff', 0, -13, 0); g.userData.parts = P; }
+      else { this.box(m, 22, 4, 22, o.helm || '#eef1f8', -1, 50, 0); this.box(m, 3, 4, 14, '#4a5a80', 10, 42, 0); /* the helm's brim and its visor slit */
+        if (lord) { for (const sd of [-1, 1]) { this.box(m, 5, 5, 8, o.horn || '#fff4e0', 0, 54, sd * 13); this.box(m, 4, 9, 4, o.horn || '#fff4e0', 0, 58, sd * 17); } /* horns curving up from the helm */
+          this.box(m, 12, 6, 26, o.mantle || '#f4f8ff', -2, 34, 0); this.box(P.armR, 4, 44, 4, '#8f7a96', 0, -40, 0); this.box(P.armR, 5, 16, 18, o.axe || '#eef1f8', 0, -40, 8); } /* the fur mantle; the great axe, its head by the fist */
+        else { this.box(P.armR, 3, 22, 3, o.blade || '#f4f6fb', 0, -34, 0); this.box(P.armR, 3, 3, 9, '#8f7a96', 0, -18, 0); } /* the short sword and its guard */
+        const sh = new this.T.Group(), sw = lord ? 20 : 15, shh = lord ? 34 : 20; body.add(sh); sh.scale.setScalar(o.size || 1); this.box(sh, sw, shh, 4, o.shield_color || '#c9d3ea', 0, -shh / 2, 0); this.box(sh, sw * 0.4, shh * 0.4, 5, o.boss || o.color || '#5b6f9e', 0, -shh * 0.2, 1); /* the shield and its boss */
+        g.userData.shield = sh; g.userData.shieldUp = 0; g.userData.parts = P; } }
     else if (f.key === 'ogre') { const m = this.figure(body, { tunic: c, legs: o.legs || '#a99aae', hat: o.hair || '#8f7a96', skin: o.skin || '#e9c6cf' }); m.scale.setScalar(o.size || 2);
       this.box(m, 15, 8, 22, c, 0, 0, 0); /* a broad belly over the belt */ this.box(m, 2, 6, 2, o.tusk || '#fffaf0', 10, 36, -5); this.box(m, 2, 6, 2, o.tusk || '#fffaf0', 10, 36, 5); /* two tusks jutting up */
       this.box(m.userData.parts.armR, 9, 22, 9, o.club || '#b48a6a', 0, -36, 0); this.box(m.userData.parts.armR, 4, 6, 4, '#8f7a96', 0, -18, 0); /* the club in its right fist */
@@ -590,13 +624,15 @@ const Stage = {
       if (f.key === 'will-o-wisp') { const k = o.fade === undefined ? o.faint : o.fade, M = g.userData.mats, fk = Math.sin(Game.time * 18 + o.spin * 4) * 0.06;
         M[0].opacity = 0.35 + 0.6 * k; M[0].emissiveIntensity = 0.4 + 1.6 * k; M[1].opacity = 0.06 + 0.32 * k; g.userData.halo.scale.setScalar(0.55 + 0.9 * k); /* dim, then brighter and wider as it glows up */
         B.scale.set(fl * (1 + fk), fl * (1 + k * 0.35 + fk * 2), fl * (1 + fk)); B.rotation.y = Game.time * 2; continue; } /* its flame flickers */
-      if (f.key === 'skeleton') { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0, up = o.aimT > 0 ? Math.min(1, (1 - o.aimT / o.aimWarn) * 3) : 0; /* the bow raised and drawn: about to loose */
+      if (f.key === 'skeleton' || f.key === 'north-archer') { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0, up = o.aimT > 0 ? Math.min(1, (1 - o.aimT / o.aimWarn) * 3) : 0; /* the bow raised and drawn: about to loose */
         P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = up ? up * 1.55 : -s * 0.8; P.armR.rotation.z = up ? up * 1.35 : s * 0.8; B.scale.setScalar(fl); continue; }
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
         /* the ogre's slam: the club rises over its head while the ring shows, then is down in front of it for a moment */
-        if (P && (f.key === 'ogre' || f.key === 'golem' || f.key === 'skeleton-king' || f.key === 'frost-troll') && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
+        if (P && (f.key === 'ogre' || f.key === 'golem' || f.key === 'skeleton-king' || f.key === 'frost-troll' || f.key === 'warlord') && (o.slamT > 0 || o.slamAfter > 0)) { const k = o.slamT > 0 ? 1 - o.slamT / o.slamWarn : 0; P.armR.rotation.z = o.slamT > 0 ? 3 * k : 1.5; P.armL.rotation.z = P.armR.rotation.z * 0.6; }
         if (g.userData.held) { const up = o.aimT > 0; g.userData.held.visible = up; if (up) { const k = Math.min(1, (1 - o.aimT / o.aimWarn) * 3); P.armR.rotation.z = 3 * k; P.armL.rotation.z = 3 * k; } } /* the Frost Troll heaving his block of ice up over his head: about to throw */
+        const sh = g.userData.shield; if (sh) { const k = g.userData.shieldUp += ((o.crouchT > 0 || o.lungeT > 0 ? 1 : 0) - g.userData.shieldUp) * 0.3, s = o.size || 1; /* a shield raised before a bash: from the left side up before the face (the warning), down after */
+          sh.position.set((2 + 12 * k) * s, (26 + 8 * k) * s, (-15 + 13 * k) * s); sh.rotation.y = -Math.PI / 2 * k; if (P && k > 0.05) P.armL.rotation.z = 1.4 * k; B.scale.setScalar(fl); continue; }
         const low = o.crouchT > 0 ? 0.62 : 1; B.scale.set(fl * (o.crouchT > 0 ? 1.1 : 1), low * fl, fl); B.rotation.z = o.crouchT > 0 ? -0.12 : o.lungeT > 0 ? 0.1 : 0; } }
     /* the cave: open chests' lids up, lit runes glowing, the boss door sinking once open; and in the cave the dark beyond its walls */
     for (const o of Wd.chests) if (o.lidMesh) { o.lid = o.open ? Math.min(1, o.lid + 0.08) : 0; o.lidMesh.rotation.x = -o.lid * 1.9; }

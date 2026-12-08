@@ -145,3 +145,15 @@ define('palace-throne', {});
 
 // The throne hall's wall: pale stone, tall at the back (north and west), low at the near sides so the camera sees in. Solid.
 define('palace-wall', {});
+
+// A barricade before Highcrest's north gate: a row of sharpened stakes crossed in pairs, lashed to a rail, in rows across the field with
+// gaps to go through; cover from the northern archers' arrows. Solid. Its size is CFG.FIELD.barLen.
+define('barricade', {});
+
+// A tent of the Army of the North: a peaked canvas tent with a steel-blue stripe, in a row across the camp at the field's north end. Solid.
+// Its size is CFG.FIELD.tentR.
+define('war-tent', {});
+
+// Highcrest's north wall seen from outside: pale stone with battlements, two towers either side of the north gate, barred behind the player
+// while the battle lasts. Solid.
+define('north-wall', {});

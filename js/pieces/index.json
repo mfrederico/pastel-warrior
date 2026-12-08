@@ -105,5 +105,9 @@
  "palace.js",
  "palace-guard.js",
  "palace-exit.js",
- "emperor.js"
+ "emperor.js",
+ "north-soldier.js",
+ "north-archer.js",
+ "warlord.js",
+ "war-camp.js"
 ]

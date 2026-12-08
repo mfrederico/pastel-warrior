@@ -68,7 +68,7 @@ Object.assign(World, {
   /* the self.ask state: yes while the player carries the thing this one has something to say about (its piece's ask_item) */
   askStage(o) { return o && o.ask_item && this.countItem(o.ask_item) > 0 ? 'yes' : 'no'; },
   /* the self.way state of a signpost: shut (the gate it lies beyond is shut: the Desert's, behind the west gate) or open */
-  wayStage(o) { return o && o.gate && !o.gate.open ? 'shut' : 'open'; },
+  wayStage(o) { return o && o.gate && !o.gate.open ? 'shut' : o && o.to === 'northfield' && !this.quests.emperor ? 'held' : 'open'; }, /* held: the road to the North Gate's field, until the Emperor sets his challenge (js/army.js) */
 
   /* ---- the Studio's jumps ---- */
   /* ?at=desert: a sword in hand, the west gate open, just arrived in the Desert */

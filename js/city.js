@@ -143,8 +143,8 @@ Object.assign(World, {
      let in, through the gate to the square and about it for cityStay seconds, then back out */
   botInCity(dt, a) { const p = this.player, B = CFG.BOT, C = CFG.CITY, g = a.gates[0]; this.botCityDone = true; this.botCityT += dt;
     if (this.guards.some(t => t.obj.thrustT > 0)) { p.useOn = null; p.target = { x: p.x, y: Math.max(p.y, g.y) + C.mouth * 2 }; return; } /* a spear lowered: back off down the road */
-    const pass = this.mayPass(g), out = this.areas.find(x => x.from && x.from.gate && x.from.gate.open && (x.kind === 'desert' ? !this.botDesertDone : x.kind === 'graveyard' ? !this.botGraveDone : x.kind === 'marsh' ? !this.botMarshDone : x.kind === 'pass' && !this.botPassDone));
-    /* its stay up, once a run each with its gate open: out through the west gate to the Desert (js/desert.js), the east gate to the Graveyard (js/graveyard.js), the north gate to the Marsh (js/marsh.js) and the Pass (js/pass.js) */
+    const pass = this.mayPass(g), out = this.areas.find(x => x.from && x.from.gate && x.from.gate.open && (x.kind === 'desert' ? !this.botDesertDone : x.kind === 'graveyard' ? !this.botGraveDone : x.kind === 'marsh' ? !this.botMarshDone : x.kind === 'pass' ? !this.botPassDone : x.kind === 'army' && this.botArmyGo()));
+    /* its stay up, once a run each with its gate open: out through the west gate to the Desert (js/desert.js), the east gate to the Graveyard (js/graveyard.js), the north gate to the Marsh (js/marsh.js) and the Pass (js/pass.js), and with the Emperor's challenge taken up the north road to the battle (js/army.js) */
     if (this.botCityT > B.cityStay && out && pass) { p.useOn = null; p.target = this.cityOut(a, out); return; }
     if (this.botCityT > B.cityStay || (!pass && this.botTalks >= B.cityTalks && !p.useOn)) { p.useOn = null; p.target = this.cityExit(a); return; }
     if (!pass) { if (p.useOn) return; const gd = this.nearest(this.guards, p, Infinity); if (!gd) return;

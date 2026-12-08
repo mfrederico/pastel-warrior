@@ -109,7 +109,7 @@ const World = {
 
   /* ---- a step of play ---- */
   update(dt) { this.t += dt; if (typeof Events !== 'undefined') Events.update();
-    this.updatePlayer(dt); this.updateStatus(dt); /* poison's bites (js/status.js) */ this.updateFoes(dt); this.updateGuards(dt); /* the City's spear guards (js/city.js) */ for (const f of this.folk) this.updateFolk(f, dt);
+    this.updatePlayer(dt); this.updateStatus(dt); /* poison's bites (js/status.js) */ this.updateFoes(dt); this.stepArmy(dt); /* the battle's clock at the North Gate (js/army.js) */ this.updateGuards(dt); /* the City's spear guards (js/city.js) */ for (const f of this.folk) this.updateFolk(f, dt);
     for (const t of this.town) this.updateStander(t.obj, dt);
     if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null; this.updatePops(dt); this.updateItems(dt); this.updateShots(dt); this.updateGear(dt); this.watchTown(); this.watchCave(dt); this.watchAreas(); this.watchCatacomb(); this.watchPalace(); /* the throne hall's doors out (js/palace.js) */ this.fogStep();
     for (const b of this.bushes) if (b.wob > 0) b.wob = Math.max(0, b.wob - dt);
@@ -413,6 +413,7 @@ const World = {
     Events.state('self.admit', (t) => this.admitStage(t)); /* a palace guard: in, yes, or what is missing (js/palace.js) */
     Events.state('self.open', (t) => t && t.open ? 'yes' : 'no'); /* the Palace's doors: open (js/palace.js) */
     Events.action('Admit', () => this.admit()); /* the palace guards let the player in (js/palace.js) */
+    Events.state('self.braced', (t) => this.bracedStage(t)); /* a northern soldier (or the Warlord) with its shield raised before a bash: yes (js/army.js) */
     Events.state('self.quest', (t) => this.questStage(t));
     Events.state('self.gift', (t) => this.giftStage(t));
     /* the gifts (js/quests.js): a key item, kept without a bag slot */

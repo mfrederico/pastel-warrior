@@ -6,10 +6,11 @@ when('group:enemy', 'spawn', function (e) {
   this.hp = this.max_hp;
 });
 
-// When it is hit (a pebble, a bolt, the sword): a foe with dodge may flit away from a sword's swing (the bat); otherwise it loses that
-// much health, is knocked back, and at 0 it dies.
+// When it is hit (a pebble, a bolt, the sword): a foe with a shield raised (a northern soldier, the Warlord, winding up a bash) blocks
+// it; a foe with dodge may flit away from a sword's swing (the bat); otherwise it loses that much health, is knocked back, and at 0 it dies.
 when('group:enemy', 'hit', function (e) {
   if (this.hp <= 0) return;
+  if (this.shield && Events.know('self.braced', this) === 'yes') { Events.run('Say', { text: this.block_line }, this); Events.run('PlaySound', { sound: 'block' }, this); return; }
   if (e.source === 'sword' && Math.random() < (this.dodge || 0)) { Events.run('Say', { text: 'Missed!' }, this); Events.run('PlaySound', { sound: 'whiff' }, this); return; }
   this.hp -= e.amount || 1;
   Events.run('Knock', { force: this.knock }, this);

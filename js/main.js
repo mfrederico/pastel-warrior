@@ -51,6 +51,12 @@ const Scenes = {
       if (at === 'palacein') { Game.go('play'); World.toPalaceIn(); return; } /* ?at=palacein: just come into the throne hall */
       if (at === 'emperor') { Game.go('play'); World.toEmperor(); return; } /* ?at=emperor: before the Emperor */
       if (at === 'emperortalk') { Game.go('play'); World.toEmperorTalk(); return; } /* ?at=emperortalk: the Emperor's challenge just given */
+      if (at === 'army') { Game.go('play'); World.toArmy(); return; } /* ?at=army: the Emperor's challenge taken, just come out before the north gate (the army musters) */
+      if (at === 'armywave') { Game.go('play'); World.toArmyWave(); return; } /* ?at=armywave: the first wave marching out of the camp */
+      if (at === 'shield') { Game.go('play'); World.toShield(); return; } /* ?at=shield: a soldier before the player, his shield raised for a bash */
+      if (at === 'warlord') { Game.go('play'); World.toWarlord(); return; } /* ?at=warlord: every wave beaten, the Warlord riding out */
+      if (at === 'victory') { Game.go('play'); World.toVictory(); return; } /* ?at=victory: the Warlord struck down, the victory screen a moment later */
+      if (at === 'armymap') { Game.go('play'); World.toArmy(); World.fogStep(); Game.go('map'); return; } /* ?at=armymap: the big map at the North Gate */
       if (at === 'palacemap') { Game.go('play'); World.toPalaceIn(); World.fogStep(); Game.go('map'); return; } /* ?at=palacemap: the big map in the throne hall */
       if (at === 'catacombs') { Game.go('play'); World.toCatacombs(); return; } /* ?at=catacombs: just come down into the catacomb */
       if (at === 'king') { Game.go('play'); World.toKing(); return; } /* ?at=king: in the King's hall, before the Skeleton King */
@@ -342,14 +348,14 @@ const Scenes = {
   },
 };
 
-// the victory: the golem's heart brought to the elder. The fame earned is the score (kept as the best when it beats it), the saved run is
+// the victory: the Warlord of the North beaten at the north gate (js/pieces/warlord.js). The fame earned is the score (kept as the best when it beats it), the saved run is
 // done with, and the next run is a new world. Confirm (Space / Enter) or a tap begins again
 Scenes.win = {
   t: 0, enter() { this.t = 0; playButtons(false); Save.clear(); Game.score = Math.max(0, (World.player && World.player.fame) || 0); Game.setBest(); Music.start('win'); },
   update(dt) { this.t += dt; World.t += dt; if (this.t > 1.2 && (Controls.once('confirm') || Input.taps.length)) Game.go('play'); },
   draw(c) { Render.world(c); c.fillStyle = 'rgba(255,236,246,0.55)'; c.fillRect(0, 0, Game.W, CFG.H);
-    Draw.text('HERO OF PUDDLEBROOK', Game.W / 2, CFG.H / 2 - 40, 64, '#ff9fc4', 'center');
-    Draw.text('From beggar to legend: the heart of the cave is home.', Game.W / 2, CFG.H / 2 + 8, 22, '#7d6b99', 'center');
+    Draw.text('HERO OF HIGHCREST', Game.W / 2, CFG.H / 2 - 40, 64, '#ff9fc4', 'center');
+    Draw.text('From beggar to legend: the Army of the North is broken.', Game.W / 2, CFG.H / 2 + 8, 22, '#7d6b99', 'center');
     Draw.text('Fame ' + Game.score + '  ·  Best ' + Game.best, Game.W / 2, CFG.H / 2 + 56, 26, '#a48ad6', 'center');
     if (this.t > 1.2) Draw.text(Input.touch ? 'Tap for a new world' : 'Space for a new world', Game.W / 2, CFG.H / 2 + 100, 18, '#7d6b99', 'center'); },
   bot(dt) { if (this.t > 1.5) Input.tapKey('Space'); },
@@ -394,6 +400,9 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
     a.towers.forEach(t => ring('city-wall', t.x, t.y, CFG.CITY.tower * 0.5, CFG.CITY.wallH * 0.5, 1)); ring('fountain', a.fountain.x, a.fountain.y, CFG.CITY.fountain, 20, 1); }
   for (const a of World.areas) if (a.lake) { const l = a.lake; ring('lakebed', l.x, l.y, l.rx * 0.8, 0, 2); } /* the Desert's old lakebed (js/desert.js), behind what lies on it */
   for (const a of World.areas) if (a.palace) ring('palace', a.palace.bx, a.palace.by, CFG.PALACE.w * 0.5, CFG.PALACE.h * 0.5, 1); /* the Palace (js/palace.js) */
+  for (const a of World.areas) if (a.kind === 'army') { const F = CFG.FIELD; /* the North Gate's field (js/army.js): the camp (its standard), its tents, the barricades, the wall */
+    ring('war-camp', a.camp.x, a.camp.y - F.standR, F.standR, 100, 1); a.tents.forEach(q => ring('war-tent', q.x, q.y, q.r, 30, 1)); a.barricades.forEach(b => ring('barricade', b.x, b.y, b.len * 0.4, 20, 1));
+    a.towers.forEach(t => ring('north-wall', t.x, t.y, CFG.CITY.tower * 0.5, CFG.CITY.wallH * 0.5, 1)); ring('north-wall', a.gate.x, a.wallY, CFG.CITY.gateW * 0.5, CFG.CITY.wallH * 0.4, 2); }
   for (const a of World.areas) if (a.tower) ring('watchtower', a.tower.x, a.tower.y, CFG.PASS.towerR, 90, 1); /* the Frostpine Pass's ruined watchtower (js/pass.js) */
   for (const a of World.areas) if (a.pier) { const q = a.pier; ring('pier', (q.x0 + q.x1) / 2, q.y, Math.max(q.x1 - q.x0, q.y1 - q.y0) * 0.4, 0, 1); } /* the Seaside's pier (js/areas.js) */
   if (World.bridge) ring('bridge', World.bridge.x, World.bridge.y, World.bridge.len * 0.4, 0, 1);
@@ -436,6 +445,8 @@ Stage.ready(async () => {
     { id: 'citygates', label: 'The opened gates', go: () => { Game.go('play'); World.toCityGates(); } }, { id: 'cairn', label: 'The Seaside cairn', go: () => { Game.go('play'); World.toCairn(); } },
     { id: 'armoury', label: 'The armoury', go: () => { Game.go('play'); World.toCityShop('armourer'); Game.go('shop', { seller: 'armourer' }); } },
     { id: 'citybakery', label: 'The Highcrest oven', go: () => { Game.go('play'); World.toCityShop('city-baker'); Game.go('shop', { seller: 'city-baker' }); } },
+    { id: 'army', label: 'The North Gate', go: () => { Game.go('play'); World.toArmy(); } }, { id: 'armywave', label: 'A wave of the North', go: () => { Game.go('play'); World.toArmyWave(); } },
+    { id: 'shield', label: 'A shield raised', go: () => { Game.go('play'); World.toShield(); } }, { id: 'warlord', label: 'The Warlord of the North', go: () => { Game.go('play'); World.toWarlord(); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
     { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'levelup', label: 'Level up', go: () => { Game.go('play'); World.toLevelUp(); Game.go('levelup'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */

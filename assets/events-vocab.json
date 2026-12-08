@@ -382,7 +382,7 @@
     },
     "screen:win": {
       "name": "The victory screen",
-      "about": "The victory screen: the hero of Puddlebrook, with the fame earned and the best; a new world on the next run",
+      "about": "The victory screen: the hero of Highcrest (the Warlord of the North beaten), with the fame earned and the best; a new world on the next run",
       "groups": [
         "ui"
       ]
@@ -461,7 +461,7 @@
     },
     "signpost": {
       "name": "Signpost",
-      "about": "Signpost: a post with a board pointing the way at the end of a path; in the forest one at the map's edge away from the bridge leads to the Seaside and one across the river past the bridge leads to the City; the Seaside's and the City's lead back; walking into it takes the player there; on the road out of the City's west gate one leads to the Desert (it turns the player back while the gate is shut), and the Desert's leads back in through that gate; on the road out of the City's east gate one leads to the Graveyard (it turns the player back while the gate is shut), and the Graveyard's leads back in through that gate",
+      "about": "Signpost: a post with a board pointing the way at the end of a path; in the forest one at the map's edge away from the bridge leads to the Seaside and one across the river past the bridge leads to the City; the Seaside's and the City's lead back; walking into it takes the player there; on the road out of the City's west gate one leads to the Desert (it turns the player back while the gate is shut), and the Desert's leads back in through that gate; on the road out of the City's east gate one leads to the Graveyard (it turns the player back while the gate is shut), and the Graveyard's leads back in through that gate; straight up the road out of the City's north gate one leads to the North Gate's field (it turns the player back until the Emperor has set his challenge), and the field's leads back in through that gate",
       "groups": [
         "prop",
         "area"
@@ -1098,6 +1098,66 @@
         "prop",
         "landmark",
         "palace"
+      ]
+    },
+    "north-soldier": {
+      "name": "Northern soldier",
+      "about": "Northern soldier: a footman of the Army of the North in a steel-blue coat and a white helm, a round shield and a short sword, in the waves that march from the camp on Highcrest's north gate; up close he raises his shield while a line shows where he will drive (his warning; every blow glances off it while it is up), then bashes along that line",
+      "groups": [
+        "enemy",
+        "army"
+      ]
+    },
+    "north-archer": {
+      "name": "Northern archer",
+      "about": "Northern archer: a bowman of the Army of the North in a green-grey coat and a fur cap, behind the soldiers of the later waves; he keeps his distance and before each arrow raises his bow while a dotted line shows where it will fly (his warning); a hit spoils the draw",
+      "groups": [
+        "enemy",
+        "army"
+      ]
+    },
+    "warlord": {
+      "name": "Warlord of the North",
+      "about": "Warlord of the North: the last foe, a towering man in steel-blue plate under a white fur mantle, a horned helm, a great axe and a tower shield; he rides out after the last wave with his guard; up close he raises his axe while a ring shows on the ground and cleaves; further off he raises his shield (blows glance off it) and a line shows where he will charge; at half health he roars and more soldiers come; beating him wins the run",
+      "groups": [
+        "enemy",
+        "boss",
+        "army"
+      ]
+    },
+    "war-camp": {
+      "name": "The Army of the North",
+      "about": "The Army of the North's camp: tents across the north end of the field outside Highcrest's north gate, campfires and the Warlord's standard; the battle itself: it hears when the army musters, each wave marching out (a banner: Wave 1 of 3), a wave beaten, the Warlord riding out, and the player falling back through the gate (the army regroups)",
+      "groups": [
+        "prop",
+        "army"
+      ]
+    },
+    "barricade": {
+      "name": "Barricade",
+      "about": "Barricade: a row of sharpened stakes crossed in pairs and lashed to a rail, in rows across the field before Highcrest's north gate with gaps to go through; cover from the archers; solid",
+      "groups": [
+        "prop",
+        "landmark",
+        "army"
+      ]
+    },
+    "war-tent": {
+      "name": "War tent",
+      "about": "War tent: a peaked canvas tent with a steel-blue stripe, in a row across the Army of the North's camp at the field's north end; solid",
+      "groups": [
+        "prop",
+        "landmark",
+        "army"
+      ]
+    },
+    "north-wall": {
+      "name": "The north wall",
+      "about": "The north wall: Highcrest's wall seen from outside, pale stone with battlements and two towers either side of the north gate, barred behind the player while the battle lasts; the way back in is the signpost before it; solid",
+      "groups": [
+        "prop",
+        "landmark",
+        "army"
       ]
     }
   },
@@ -1802,6 +1862,53 @@
       "say": "it is made whole",
       "about": "two carried things became this one (Combine): the Oldguard Blade and its odd scabbard, the sheathed blade",
       "fields": {}
+    },
+    "muster": {
+      "say": "the army musters",
+      "about": "the player came into the field outside the north gate with the Emperor's challenge taken: the Army of the North musters, its first wave a few seconds off",
+      "fields": {
+        "of": {
+          "about": "how many waves there are"
+        }
+      }
+    },
+    "wave": {
+      "say": "a wave marches out",
+      "about": "a wave of the Army of the North marches out of its camp on the gate (CFG.ARMY.waves)",
+      "fields": {
+        "n": {
+          "about": "which wave (1 is the first)"
+        },
+        "of": {
+          "about": "how many waves there are"
+        }
+      }
+    },
+    "beaten": {
+      "say": "a wave is beaten",
+      "about": "the last of a wave of the Army of the North is down; the next comes after a rest (the Warlord after the last)",
+      "fields": {
+        "n": {
+          "about": "which wave was beaten"
+        },
+        "of": {
+          "about": "how many waves there are"
+        }
+      }
+    },
+    "warlord": {
+      "say": "the Warlord rides out",
+      "about": "every wave beaten, the Warlord of the North rides out of the camp with his guard",
+      "fields": {}
+    },
+    "retreat": {
+      "say": "the player falls back",
+      "about": "the player left the field through the gate while the battle was under way: the army falls back to its camp, and comes again from the first wave",
+      "fields": {
+        "wave": {
+          "about": "the wave it had reached"
+        }
+      }
     }
   },
   "actions": {
@@ -2121,7 +2228,9 @@
           "values": [
             "bat",
             "crystal-shard",
-            "slime"
+            "slime",
+            "ice-wolf",
+            "north-soldier"
           ]
         },
         "count": {
@@ -2131,7 +2240,7 @@
       }
     },
     "Win": {
-      "about": "the run is won: the victory screen comes after a moment",
+      "about": "the run is won (the Warlord of the North beaten): the victory screen comes after a moment",
       "params": {}
     },
     "Tell": {
@@ -2467,10 +2576,11 @@
       ]
     },
     "self.way": {
-      "about": "a signpost's road: shut while the gate it lies beyond is shut (the Desert's), else open",
+      "about": "a signpost's road: shut while the gate it lies beyond is shut (the Desert's), held (the North Gate's) until the Emperor has set his challenge, else open",
       "values": [
         "open",
-        "shut"
+        "shut",
+        "held"
       ]
     },
     "self.depth": {
@@ -2509,6 +2619,13 @@
     },
     "self.open": {
       "about": "the Palace's doors: yes once the guards have let the player in, else no",
+      "values": [
+        "yes",
+        "no"
+      ]
+    },
+    "self.braced": {
+      "about": "a northern soldier or the Warlord: yes while his shield is raised before a bash or a charge (blows glance off it then), else no",
       "values": [
         "yes",
         "no"
