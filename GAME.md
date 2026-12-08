@@ -128,8 +128,8 @@ data table in config.js.
 
 ### How a run ends
 
-Health reaches zero: the run is over. The gear, the bag and the world are lost, the fame earned goes to the best score,
-and the next run is a new world. Bringing the golem heart to the elder **wins** the run (a victory screen, fame counted,
+Health reaches zero: the fame earned goes to the best score, and game over offers **Continue from save** (back to the
+last save, as it was then) or a new run (a new world). Death does not wipe the save. Bringing the golem heart to the elder **wins** the run (a victory screen, fame counted,
 a new world on the next run). The run in progress **saves** each time the player enters town and on pause, so a reload
 continues it from the title ("Continue").
 
@@ -234,3 +234,4 @@ _One line per build or review round: date, what was done, what the soak said._
 - 2026-12-07 T9: the minimap (js/minimap.js, CFG.MAP): a round map beside the hearts, gold and BAG button, turned with the camera so up on the map is up on the screen, showing 2200 units around the player. In the forest: grass, river, bridge, the town square and houses, the paths and tree dots (drawn once per world into a small picture), the well and the cave mouth; in the cave: the chambers and passages, the boss chamber ringed pink, the way out and the boss door. The player is a pink dot with a facing tick. Shots: desktop forest and cave, and phone (clear of the hearts, BAG button, quest list and touch buttons). Soak 60 s at 4x ok, no errors, reaches game over (best 31).
 - 2026-12-07 T10: fog of war (js/fog.js, CFG.FOG): the forest and the cave each have a grid of 80-unit cells; those within 520 of the player (about what the screen shows) clear as they walk, the town clearing (+120) is known from the start, and the minimap covers unseen cells with soft lilac fog in the forest and the rock's own dark in the cave (a one-pixel-a-cell picture drawn smoothed, redrawn only when cells clear). The grids go into the saved run as '<w>x<h>:<base64 bits>' strings (forest 274 characters), so entering town, pausing and Continue keep them; a new run starts fogged; a string for a grid of another size is ignored. Proved in node (town known, walking reveals, save and load give the same cells, a new run fogged, a bad string ignored). Shots: forest desktop and phone, cave. Soak 60 s at 4x ok, no errors, reaches game over (best 21).
 - review: 15 pass, 0 fail
+- 2026-12-07 notes: the Twig Sword costs 3 gold (was 8). Death no longer clears the saved run: game over shows CONTINUE FROM SAVE (Space / Enter or a tap: back to the last save, with its fame, gold and when) and NEW RUN (N or a tap); with no save it begins again as before. The pause screen says "Game saved <when>" (pausing already saved). Victory still clears the save. node --check and lint ok; soak 60 s at 4x ok: true, no errors (title, play, shop, bag, gameover; best 34). The new game-over buttons are not yet seen in a screenshot (the bot was still alive in the 56 s shot).

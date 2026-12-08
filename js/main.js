@@ -43,7 +43,8 @@ const Scenes = {
   paused: {
     enter() { playButtons(false); World.save(); }, /* pausing saves the run too */
     update(dt) { if (Controls.once('pause') || Controls.once('confirm') || Input.taps.length) Game.go('play_resume'); },
-    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('PAUSED', Game.W / 2, CFG.H / 2, 56, '#fff', 'center'); },
+    draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.45)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('PAUSED', Game.W / 2, CFG.H / 2, 56, '#fff', 'center');
+      if (Save.has()) Draw.text('Game saved ' + Save.when(), Game.W / 2, CFG.H / 2 + 44, 18, '#f1e8ff', 'center'); },
     bot(dt) { Input.tapKey('KeyP'); },
   },
   // the smith's shop, two tabs over the paused world. SHOP: the stock (CFG.SHOP.stock) as cards, each item's price its piece's; buying
@@ -146,11 +147,22 @@ const Scenes = {
   // resuming must not call play.enter (which resets the run): a scene that is play without the reset
   play_resume: { enter() { playButtons(true); Game.scene = Scenes.play; Game.state = 'play'; }, update() {}, draw() {} },
   gameover: {
-    t: 0, enter() { this.t = 0; playButtons(false); Music.stop(); },
-    update(dt) { this.t += dt; if (this.t > 0.8 && (Controls.once('confirm') || Input.taps.length)) Game.go('play'); },
+    t: 0, enter() { this.t = 0; playButtons(false); Music.stop(); Save.load(); },
+    /* with a saved run: confirm (or a tap on CONTINUE) goes back to the last save, N (or a tap on NEW RUN) starts a new world;
+       with none, confirm or any tap begins again */
+    update(dt) { this.t += dt; if (this.t <= 0.8) return; const saved = Save.has();
+      if (saved && (Controls.once('confirm') || Input.tapped(this.contRect()))) { Game.go('play', { save: Save.data }); return; }
+      if (saved ? (Controls.once('newrun') || Input.tapped(this.newRect())) : (Controls.once('confirm') || Input.taps.length)) Game.go('play'); },
+    contRect() { return { x: Game.W / 2 - 150, y: CFG.H / 2 + 80, w: 300, h: 50 }; },
+    newRect() { return { x: Game.W / 2 - 90, y: CFG.H / 2 + 142, w: 180, h: 40 }; },
     draw(c) { Render.world(c); c.fillStyle = 'rgba(80,60,110,0.55)'; c.fillRect(0, 0, Game.W, CFG.H); Draw.text('YOUR STORY ENDS HERE', Game.W / 2, CFG.H / 2, 56, '#ffb3c9', 'center');
       Draw.text('Fame ' + Game.score + '  ·  Best ' + Game.best, Game.W / 2, CFG.H / 2 + 50, 24, '#fff', 'center');
-      if (this.t > 0.8) Draw.text(Input.touch ? 'Tap to begin again' : 'Space to begin again', Game.W / 2, CFG.H / 2 + 92, 18, '#f1e8ff', 'center'); },
+      if (this.t <= 0.8) return;
+      if (!Save.has()) { Draw.text(Input.touch ? 'Tap to begin again' : 'Space to begin again', Game.W / 2, CFG.H / 2 + 92, 18, '#f1e8ff', 'center'); return; }
+      const r = this.contRect(), n = this.newRect(), d = Save.data;
+      Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, 'CONTINUE FROM SAVE', '#c9b6ff', '#4a3a66');
+      Draw.text('★ ' + (d.fame || 0) + '  ·  ' + (d.gold || 0) + ' gold  ·  saved ' + Save.when(), Game.W / 2, r.y - 10, 14, '#f1e8ff', 'center');
+      Draw.button(n.x + n.w / 2, n.y + n.h / 2, n.w, n.h, 'NEW RUN', 'rgba(255,255,255,0.8)', '#6b5a86', 17); },
     bot(dt) { if (this.t > 1) Input.tapKey('Space'); },
   },
 };

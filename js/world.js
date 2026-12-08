@@ -279,7 +279,7 @@ const World = {
     /* a pebble (or any thing that struck something) deals a hit to what it struck */
     Events.action('Damage', (ctx, a) => { const t = ctx.target.struck; if (!t) return; if (t.key === 'player') this.harm(+a.amount || 1, ctx.key || 'arrow'); else this.hitThing(t, +a.amount || 1, ctx.key || 'pebble'); });
     /* the run ends: the fame earned is the score, kept as the best when it beats it */
-    Events.action('EndRun', () => { if (typeof Save !== 'undefined') Save.clear(); /* the run is lost: no Continue */ Game.score = Math.max(0, (this.player && this.player.fame) || 0); Game.setBest(); Game.go('gameover'); });
+    Events.action('EndRun', () => { /* the last save is kept: game over offers to continue from it (Scenes.gameover) */ Game.score = Math.max(0, (this.player && this.player.fame) || 0); Game.setBest(); Game.go('gameover'); });
     /* the foes' functions (js/foes.js): hurt the player, be knocked back, lunge, shoot */
     Events.action('Harm', (ctx, a) => this.harm(+a.amount || 1, ctx.key || 'harm'));
     Events.action('Knock', (ctx, a) => this.knock(ctx.target, +a.force || 0));
