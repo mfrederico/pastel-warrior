@@ -349,7 +349,7 @@ const World = {
     Events.action('Knock', (ctx, a) => this.knock(ctx.target, +a.force || 0));
     Events.action('Lunge', (ctx, a) => this.lunge(ctx.target, +a.crouch, +a.speed, +a.time));
     Events.action('ShootAt', (ctx, a) => this.foeShoot(ctx.target, String(a.item || 'arrow')));
-    Events.action('Aim', (ctx, a) => this.aim(ctx.target, +a.time || 0)); /* a skeleton draws its bow (js/foes.js) */
+    Events.action('Aim', (ctx, a) => this.aim(ctx.target, +a.time || 0)); /* a skeleton or goblin draws its bow (js/foes.js) */
     Events.action('FadeIn', (ctx, a) => this.fadeIn(ctx.target, +a.time || 0, +a.stay || 0)); /* a ghost fades in to rush (js/foes.js) */
     Events.state('self.seen', (t) => t && (t.fadeT > 0 || t.stayT > 0) ? 'yes' : 'no'); /* a ghost fading in or rushing: yes */
     Events.action('GiveFame', (ctx, a) => { const p = this.player, n = Math.round(+a.amount || 0); if (!p || !n) return; p.fame = (p.fame || 0) + n; Game.score = p.fame; Game.msg((n > 0 ? '+' : '') + n + ' fame', n > 0 ? '#c9a2ff' : CFG.PAL.fameLow); });

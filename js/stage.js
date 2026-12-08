@@ -624,7 +624,7 @@ const Stage = {
       if (f.key === 'will-o-wisp') { const k = o.fade === undefined ? o.faint : o.fade, M = g.userData.mats, fk = Math.sin(Game.time * 18 + o.spin * 4) * 0.06;
         M[0].opacity = 0.35 + 0.6 * k; M[0].emissiveIntensity = 0.4 + 1.6 * k; M[1].opacity = 0.06 + 0.32 * k; g.userData.halo.scale.setScalar(0.55 + 0.9 * k); /* dim, then brighter and wider as it glows up */
         B.scale.set(fl * (1 + fk), fl * (1 + k * 0.35 + fk * 2), fl * (1 + fk)); B.rotation.y = Game.time * 2; continue; } /* its flame flickers */
-      if (f.key === 'skeleton' || f.key === 'north-archer') { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0, up = o.aimT > 0 ? Math.min(1, (1 - o.aimT / o.aimWarn) * 3) : 0; /* the bow raised and drawn: about to loose */
+      if (f.key === 'skeleton' || f.key === 'north-archer' || f.key === 'goblin') { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0, up = o.aimT > 0 ? Math.min(1, (1 - o.aimT / o.aimWarn) * 3) : 0; /* the bow raised and drawn: about to loose */
         P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = up ? up * 1.55 : -s * 0.8; P.armR.rotation.z = up ? up * 1.35 : s * 0.8; B.scale.setScalar(fl); continue; }
       if (f.key === 'slime') { const sq = o.z > 0 ? 1.2 : 1 - Math.abs(Math.sin(Game.time * 6 + o.spin)) * 0.08; B.scale.set(fl / Math.sqrt(sq), sq * fl, fl / Math.sqrt(sq)); }
       else { const P = g.userData.parts, s = o.moving ? Math.sin(o.walk * 1.6) * 0.7 : 0; if (P) { P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; }
