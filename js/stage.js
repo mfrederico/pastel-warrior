@@ -67,11 +67,7 @@ const Stage = {
       low.push([t.x, th, t.y, 46 * s, 30 * s, 46 * s, col]); top.push([t.x, th + 30 * s, t.y, 30 * s, 20 * s, 30 * s, col]); }
     this.treeBox = [low, top]; this.treeIm = [this.many(g, trunks), this.many(g, low), this.many(g, top)].slice(1); /* the canopies, kept to shake a tree */
     /* the town: houses with stepped roofs and a door facing the square, and the well */
-    for (const h of Wd.houses) { const o = new this.T.Group(); o.position.set(h.x, 0, h.y); o.rotation.y = -h.a + Math.PI; g.add(o); /* the house's +x faces the square */
-      const wl = this.pick(P.wall, h.look), rf = this.pick(P.roof, h.look);
-      this.box(o, W.houseW, W.houseH, W.houseD, wl, 0, 0, 0);
-      for (let r = 0; r < 3; r++) this.box(o, W.houseW + 12 - r * 26, 12, W.houseD + 12 - r * 26, rf, 0, W.houseH + r * 12, 0);
-      this.box(o, 4, 34, 22, P.door, W.houseW / 2, 0, 0); this.box(o, 4, 14, 14, '#bfe3ff', W.houseW / 2, 34, 26); this.box(o, 4, 14, 14, '#bfe3ff', W.houseW / 2, 34, -26); }
+    for (const h of Wd.houses) this.house(g, h);
     this.box(g, W.wellR * 2, 16, W.wellR * 2, P.stone[0], 0, 0, 0); this.box(g, W.wellR * 1.4, 2, W.wellR * 1.4, P.water[0], 0, 16, 0);
     this.box(g, 4, 30, 4, P.rail, W.wellR - 4, 16, 0); this.box(g, 4, 30, 4, P.rail, -W.wellR + 4, 16, 0); this.box(g, W.wellR * 2 + 6, 6, 16, P.roof[1], 0, 46, 0);
     /* the bridge: planks across the river with rails on both sides */
@@ -84,6 +80,7 @@ const Stage = {
     this.box(cv, 6, R * 0.65, R * 0.8, P.cave, R * 0.5, 0, 0); this.box(cv, R * 0.5, R * 0.5, R * 0.6, P.stone[1], R * 0.1, 0, R * 1.1); this.box(cv, R * 0.4, R * 0.4, R * 0.5, P.stone[1], R * 0.2, 0, -R * 1.1);
     this.buildCave(g, Wd); this.wave = null; for (const a of Wd.areas || []) this.buildArea(g, Wd, a); /* the Seaside (js/areas.js) */
     for (const w of Wd.ways || []) w.mesh = this.signpost(g, w);
+    for (const t of Wd.guards || []) t.obj.mesh = this.guard(g, t.obj); /* the City's spear guards (js/city.js) */
     /* the living things: each keeps its own group, moved by sync() */
     for (const bu of Wd.bushes) bu.mesh = this.bush(g, bu);
     Wd.player.mesh = this.figure(g, { tunic: P.tunic, legs: P.legs, patch: P.patch });
@@ -96,6 +93,12 @@ const Stage = {
     for (const it of Wd.items) this.add(it); for (const sh of Wd.shots) this.add(sh); this.bits = [];
     this.sync(Wd);
   },
+  /* a house (the town's, the City's): walls, a stepped roof and a door with two windows on its +x side, which faces away from h.a */
+  house(g, h) { const P = CFG.PAL, W = CFG.WORLD, o = new this.T.Group(); o.position.set(h.x, 0, h.y); o.rotation.y = -h.a + Math.PI; g.add(o);
+    const wl = this.pick(P.wall, h.look), rf = this.pick(P.roof, h.look);
+    this.box(o, W.houseW, W.houseH, W.houseD, wl, 0, 0, 0);
+    for (let r = 0; r < 3; r++) this.box(o, W.houseW + 12 - r * 26, 12, W.houseD + 12 - r * 26, rf, 0, W.houseH + r * 12, 0);
+    this.box(o, 4, 34, 22, P.door, W.houseW / 2, 0, 0); this.box(o, 4, 14, 14, '#bfe3ff', W.houseW / 2, 34, 26); this.box(o, 4, 14, 14, '#bfe3ff', W.houseW / 2, 34, -26); return o; },
   /* the cave (js/cave.js): floor blocks, rock walls studded with crystals, the daylight of the way out, the chests, the rune stones
      and the boss door. A steady number per cell picks its colour and height, so the same cave looks the same */
   buildCave(g, Wd) { const cv = Wd.cv; if (!cv) return; const C = CFG.CAVE, P = CFG.PAL, c = C.cell, floor = [], rock = [], gems = [];
@@ -121,7 +124,7 @@ const Stage = {
     d.mesh = dm; },
   /* an area (the Seaside): its ground blocks (grass, sand, wet sand a little lower, the sea sunk below as the river is), the pier's planks
      on posts, the rocks; then the waves' blocks, moved by waves() while the player is there */
-  buildArea(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
+  buildArea(g, Wd, a) { if (a.kind === 'city') { this.buildCity(g, Wd, a); return; } const P = CFG.PAL, W = CFG.WORLD, S = CFG.SEASIDE, K = Wd.SEA, c = a.cell, cells = [];
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c, h = (i * 7 + j * 13 + ((i * j) % 5));
       if (k === K.sea) cells.push([x, -W.depth, y, c, W.depth - W.waterDrop, c, this.pick(P.sea, h)]);
       else cells.push([x, -W.depth, y, c, W.depth - (k === K.wet ? 2 : 0), c, this.pick(k === K.grass ? P.grass : k === K.wet ? P.wetSand : P.sand, h)]); }
@@ -137,6 +140,39 @@ const Stage = {
     const V = CFG.WAVES, v0 = a.gy0 - a.cy, n = Math.ceil((a.gy1 - a.gy0) / V.foam), foam = [], swell = [];
     for (let i = 0; i < n; i++) { foam.push([0, 0, 0, 1, 1, 1, P.foam]); for (let r = 0; r < V.rows; r++) swell.push([0, 0, 0, 1, 1, 1, P.swell]); }
     this.wave = { a, v0, n, foam: this.many(g, foam), swell: this.many(g, swell) }; this.waves(0); },
+  /* the City (js/city.js): its ground blocks (meadow, dirt roads, cobbled streets, the square, gardens), the walls with battlements, a
+     tower at each corner and either side of each gate under a lilac roof, the gates (an arch over an open one; a shut one's doors and
+     portcullis, which sink away when it opens), the houses and the fountain in the square */
+  buildCity(g, Wd, a) { const P = CFG.PAL, W = CFG.WORLD, C = CFG.CITY, K = Wd.CITYK, c = a.cell, cells = [], col = { [K.meadow]: P.grass, [K.road]: P.path, [K.street]: P.cobble, [K.square]: P.square, [K.yard]: P.yard };
+    for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
+      if (x < a.x0 - c || x > a.x1 + c || y < a.y0 - c || y > a.y1 + c) continue; /* past its edges the meadow is one slab (below): only seen, never walked, and far fewer blocks */
+      cells.push([x, -W.depth, y, c, W.depth - (k === K.street || k === K.square ? 1 : 0), c, this.pick(col[k], h)]); }
+    this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.grass[2], (a.gx0 + a.gx1) / 2, -W.depth - 1, (a.gy0 + a.gy1) / 2);
+    /* the walls: each side in two runs either side of its gate, battlements along the top */
+    const stone = [], h = a.half, t = C.wall, seg = (x1, y1, x2, y2, k) => { const horiz = y1 === y2, len = Math.abs(horiz ? x2 - x1 : y2 - y1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, wc = this.pick(P.cityWall, k);
+      stone.push([mx, -W.depth, my, horiz ? len : t, C.wallH + W.depth, horiz ? t : len, wc]);
+      for (let u = C.merlon / 2; u < len - C.merlon / 2; u += C.merlon * 2) stone.push([horiz ? Math.min(x1, x2) + u + C.merlon / 2 : mx, C.wallH, horiz ? my : Math.min(y1, y2) + u + C.merlon / 2, horiz ? C.merlon : t + 4, 12, horiz ? t + 4 : C.merlon, wc]); };
+    const gw = C.gateW / 2; [[a.cx - h, a.cy + h, a.cx - gw, a.cy + h], [a.cx + gw, a.cy + h, a.cx + h, a.cy + h], [a.cx - h, a.cy - h, a.cx - gw, a.cy - h], [a.cx + gw, a.cy - h, a.cx + h, a.cy - h],
+      [a.cx - h, a.cy - h, a.cx - h, a.cy - gw], [a.cx - h, a.cy + gw, a.cx - h, a.cy + h], [a.cx + h, a.cy - h, a.cx + h, a.cy - gw], [a.cx + h, a.cy + gw, a.cx + h, a.cy + h]].forEach((q, k) => seg(q[0], q[1], q[2], q[3], k));
+    /* the towers, a little taller than the wall, with a stepped roof */
+    const roof = []; a.towers.forEach((q, k) => { stone.push([q.x, -W.depth, q.y, C.tower, C.wallH + 34 + W.depth, C.tower, this.pick(P.cityWall, k + 1)]);
+      for (let r = 0; r < 3; r++) roof.push([q.x, C.wallH + 34 + r * 12, q.y, C.tower + 10 - r * 30, 12, C.tower + 10 - r * 30, r === 1 ? P.roof[1] : P.cityRoof]); });
+    this.many(g, stone); this.many(g, roof);
+    /* the gates: an arch across the top of the gap; a shut gate's two wooden doors and its portcullis's bars, kept to sink away when it opens */
+    for (const q of a.gates) { const o = new this.T.Group(); o.position.set(q.x, 0, q.y); o.rotation.y = q.nx ? Math.PI / 2 : 0; g.add(o); /* the gap's width along the group's x */
+      this.box(o, C.gateW + 8, C.wallH * 0.3, t + 6, this.pick(P.cityWall, 2), 0, C.wallH * 0.72, 0);
+      if (!q.open) { const bars = new this.T.Group(); o.add(bars); this.box(bars, C.gateW, C.wallH * 0.72, 8, P.gateWood, 0, 0, -6);
+        for (let x = -C.gateW / 2 + 10; x < C.gateW / 2; x += 18) this.box(bars, 5, C.wallH * 0.72, 5, P.portcullis, x, 0, 4);
+        for (const y of [0.2, 0.5]) this.box(bars, C.gateW, 5, 5, P.portcullis, 0, C.wallH * y, 4); q.bars = bars; } q.mesh = o; }
+    for (const q of a.houses) this.house(g, q);
+    /* the fountain: a round-ish stone basin of water, a pillar in the middle with a little bowl that spills */
+    const f = a.fountain, r = C.fountain; this.box(g, r * 2, 16, r * 2, P.fountain, f.x, 0, f.y); this.box(g, r * 1.6, 2, r * 1.6, P.water[0], f.x, 16, f.y);
+    this.box(g, 12, 44, 12, P.fountain, f.x, 16, f.y); this.box(g, 34, 6, 34, P.fountain, f.x, 54, f.y); this.box(g, 26, 3, 26, P.water[1], f.x, 60, f.y); },
+  /* a spear guard (js/city.js): a person in a tabard and a helm, a round shield on the left arm, and a long spear in a group of its own
+     at the right hand (upright at rest; drawn back and lowered while a thrust winds up, then jabbed forward: sync) */
+  guard(parent, o) { const m = this.figure(parent, { tunic: o.tunic, legs: o.legs, hat: o.hat, hatH: o.hat_height }), sp = new this.T.Group(); sp.position.set(6, 22, 16); m.add(sp);
+    this.box(sp, 4, 96, 4, o.spear || '#c9a27c', 0, -16, 0); this.box(sp, 6, 14, 6, o.tip || '#f4f6fb', 0, 80, 0);
+    this.box(m.userData.parts.armL, 4, 22, 20, o.shield || '#ff9fc4', 0, -20, -5); this.box(m.userData.parts.armL, 5, 8, 8, '#ffffff', -1, -12, -5); m.userData.spear = sp; return m; },
   /* a step of the waves (after Fishmonger's lake, whose swell is a few sines): the foam runs up the sand and back, each swell rises as it
      rolls in from span out at sea and sinks as it reaches the shore */
   waves(t) { const w = this.wave; if (!w) return; const V = CFG.WAVES, W = CFG.WORLD, a = w.a, o = this.tmp || (this.tmp = new this.T.Object3D()); o.rotation.set(0, 0, 0);
@@ -145,10 +181,10 @@ const Stage = {
       for (let r = 0; r < V.rows; r++) { const ph = (t * V.speed / V.span + r / V.rows + i * 0.013) % 1, rise = Math.sin(ph * Math.PI), u = su + V.span * (1 - ph);
         o.position.set(World.xAt(a, u), -W.waterDrop + rise * V.height * 0.5, a.cy + v); o.scale.set(10 + rise * 10, Math.max(0.01, rise * V.height), V.foam * 0.95); o.updateMatrix(); w.swell.setMatrixAt(i * V.rows + r, o.matrix); } }
     w.foam.instanceMatrix.needsUpdate = true; w.swell.instanceMatrix.needsUpdate = true; },
-  /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, or grass green back to the forest) */
+  /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, the City's lilac roofs, or grass green back to the forest) */
   signpost(parent, o) { const P = CFG.PAL, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; parent.add(m);
     this.box(m, 7, 56, 7, P.sign, 0, 0, 0); this.box(m, 40, 16, 4, P.signBoard, 14, 36, 0); this.box(m, 10, 10, 4, P.signBoard, 38, 39, 0);
-    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : P.sea[0], 14, 42, 0); return m; },
+    this.box(m, 34, 4, 5, o.to === 'forest' ? P.grass[2] : o.to === 'city' ? P.cityRoof : P.sea[0], 14, 42, 0); return m; },
   bush(parent, b) { const o = new this.T.Group(), P = CFG.PAL, r = b.radius || 20, col = this.pick(P.bush, b.look * 10); parent.add(o); o.position.set(b.x, 0, b.y);
     this.box(o, r * 1.8, r * 1.1, r * 1.6, col, 0, 0, 0); this.box(o, r * 1.2, r * 0.7, r * 1.2, col, r * 0.2, r * 1.1, -r * 0.1);
     for (let k = 0; k < 4; k++) { const a = b.look * TAU + k * 1.7; this.box(o, 5, 5, 5, P.berry, Math.cos(a) * r * 0.9, r * (0.4 + (k % 2) * 0.6), Math.sin(a) * r * 0.8); }
@@ -245,6 +281,12 @@ const Stage = {
     const pose = (o, ob) => { if (!o) return; o.position.set(ob.x, 0, ob.y); o.rotation.y = -ob.face; const s = ob.moving ? Math.sin(ob.walk) * 0.7 : 0, P = o.userData.parts;
       P.legL.rotation.z = s; P.legR.rotation.z = -s; P.armL.rotation.z = -s * 0.8; P.armR.rotation.z = s * 0.8; o.position.y = ob.moving ? Math.abs(Math.cos(ob.walk)) * 2 : 0; };
     pose(Wd.player.mesh, Wd.player); for (const f of Wd.folk) pose(f.mesh, f); for (const t of Wd.town) pose(t.obj.mesh, t.obj);
+    /* the spear guards: a thrust winding up draws the spear back and lowers it level, the jab drives it forward with the arm out */
+    for (const t of Wd.guards || []) { const o = t.obj, m = o.mesh; if (!m) continue; pose(m, o); const sp = m.userData.spear, k = o.thrustT > 0 ? 1 - o.thrustT / o.thrustWarn : 0;
+      if (o.jabT > 0) { sp.rotation.z = -Math.PI / 2; sp.position.x = 6 + 40; m.userData.parts.armR.rotation.z = 1.4; }
+      else if (o.thrustT > 0) { sp.rotation.z = -Math.PI / 2 * Math.min(1, k * 2); sp.position.x = 6 - 16 * k; m.userData.parts.armR.rotation.z = 0.8; }
+      else { sp.rotation.z = 0; sp.position.x = 6; } }
+    for (const a of Wd.areas || []) for (const q of a.gates || []) if (q.bars && q.open && q.sink < 1) { q.sink = Math.min(1, q.sink + 0.02); q.bars.position.y = -q.sink * CFG.CITY.wallH; q.bars.visible = q.sink < 1; } /* a gate opening: its doors and bars sink away */
     /* the sword: held low at the side, or sweeping across the swing's arc toward where the player aimed */
     const p = Wd.player, m = p.mesh, wp = p.gear && p.gear.weapon; if (m) { this.wear(m, p.gear);
       if ((wp ? wp.key : null) !== (m.userData.bladeKey || null)) { if (m.userData.blade) m.remove(m.userData.blade); m.userData.blade = null; m.userData.bladeKey = null; if (wp) this.blade(m, wp); }

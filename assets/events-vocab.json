@@ -461,7 +461,7 @@
     },
     "signpost": {
       "name": "Signpost",
-      "about": "Signpost: a post with a board pointing the way at the end of a path; the forest's, at the map's edge away from the bridge, leads to the Seaside, and the Seaside's leads back; walking into it takes the player there",
+      "about": "Signpost: a post with a board pointing the way at the end of a path; in the forest one at the map's edge away from the bridge leads to the Seaside and one across the river past the bridge leads to the City; the Seaside's and the City's lead back; walking into it takes the player there",
       "groups": [
         "prop",
         "area"
@@ -542,6 +542,42 @@
         "item",
         "quest-item",
         "key"
+      ]
+    },
+    "spear-guard": {
+      "name": "Spear guard",
+      "about": "Spear guard: a guard of Highcrest in a pale-blue tabard and silver helm with a shield and a long spear; two stand outside the City's south gate and bar it without the key to the city (halt!); one standing in the gate's mouth sees the spear drawn back and lowered, its line on the ground, then the jab; a talk may talk them round (charisma)",
+      "groups": [
+        "guard",
+        "person",
+        "city"
+      ]
+    },
+    "city-gate": {
+      "name": "City gate",
+      "about": "City gate: a gap in Highcrest's wall under a stone arch, one in the middle of each side; the south gate is open (its guards keep it), the west, east and north gates are shut with doors and a portcullis until their quests open them",
+      "groups": [
+        "prop",
+        "landmark",
+        "city"
+      ]
+    },
+    "city-wall": {
+      "name": "City wall",
+      "about": "City wall: the pale stone wall round Highcrest with battlements, and a tower at each corner and beside each gate",
+      "groups": [
+        "prop",
+        "landmark",
+        "city"
+      ]
+    },
+    "fountain": {
+      "name": "The fountain",
+      "about": "The fountain: a stone basin of water with a pillar and a little spilling bowl in the middle of Highcrest's square",
+      "groups": [
+        "prop",
+        "landmark",
+        "city"
       ]
     }
   },
@@ -856,7 +892,7 @@
     },
     "timer": {
       "say": "its timer comes round",
-      "about": "each second every worn item hears this; a foe hears it every think seconds while it hunts the player",
+      "about": "each second every worn item hears this; a foe hears it every think seconds while it hunts the player; a spear guard hears it every think seconds while the player is within its watch",
       "fields": {
         "n": {
           "kind": "number",
@@ -865,6 +901,20 @@
         "dist": {
           "kind": "number",
           "about": "how far the player is (a foe's timer)"
+        },
+        "barred": {
+          "about": "a spear guard's timer: yes when its gate is barred to the player (no key, not let through)",
+          "values": [
+            "yes",
+            "no"
+          ]
+        },
+        "in_gate": {
+          "about": "a spear guard's timer: yes when the player stands in the gate's mouth",
+          "values": [
+            "yes",
+            "no"
+          ]
         }
       }
     },
@@ -1098,6 +1148,46 @@
           "about": "who got it",
           "values": [
             "player"
+          ]
+        }
+      }
+    },
+    "thrust": {
+      "say": "its spear jabs",
+      "about": "a spear guard's thrust lands, after its warning (hit yes when the player was still in the spear's line)",
+      "fields": {
+        "hit": {
+          "about": "was the player in the spear's line",
+          "values": [
+            "yes",
+            "no"
+          ]
+        }
+      }
+    },
+    "block": {
+      "say": "the player pushes at its gate",
+      "about": "the player pushes at the City gate this spear guard bars (no key, not let through); at most every CFG.CITY.sayEvery seconds",
+      "fields": {
+        "by": {
+          "about": "who pushed",
+          "values": [
+            "player"
+          ]
+        }
+      }
+    },
+    "shut": {
+      "say": "the player pushes at it while it is shut",
+      "about": "the player pushes at a City gate that is still shut; at most every CFG.CITY.sayEvery seconds",
+      "fields": {
+        "side": {
+          "about": "which gate",
+          "values": [
+            "west",
+            "east",
+            "north",
+            "south"
           ]
         }
       }
@@ -1498,6 +1588,40 @@
           ]
         }
       }
+    },
+    "Thrust": {
+      "about": "a spear guard aims where the player stands, draws the spear back and lowers it for warn seconds (its line shows on the ground, reach long and width wide), then jabs (it hears thrust)",
+      "params": {
+        "reach": {
+          "kind": "number",
+          "default": 110
+        },
+        "width": {
+          "kind": "number",
+          "default": 40
+        },
+        "warn": {
+          "kind": "number",
+          "default": 0.75
+        }
+      }
+    },
+    "Shove": {
+      "about": "the player is pushed straight away from this thing at speed for time seconds (walls still stop them)",
+      "params": {
+        "speed": {
+          "kind": "number",
+          "default": 520
+        },
+        "time": {
+          "kind": "number",
+          "default": 0.2
+        }
+      }
+    },
+    "LetPass": {
+      "about": "this spear guard lets the player through its gate for the rest of the run (saved)",
+      "params": {}
     }
   },
   "state": {
@@ -1583,6 +1707,14 @@
         "waiting",
         "ready",
         "given"
+      ]
+    },
+    "self.pass": {
+      "about": "a spear guard: key (the player carries the key it asks for), let (it let the player through), no",
+      "values": [
+        "key",
+        "let",
+        "no"
       ]
     }
   },

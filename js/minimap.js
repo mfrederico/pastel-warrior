@@ -21,7 +21,7 @@ const Minimap = {
   /* the turn that puts the world's screen-up direction (Stage.dir) up on the map */
   turn() { const yaw = CFG.STAGE.cam.yaw * Math.PI / 180; return -Math.PI / 2 - Math.atan2(-Math.cos(yaw), -Math.sin(yaw)); },
   draw(c, k) { const p = World.player; if (!p || !World.cells) return; const M = CFG.MAP, o = this.rect(k), cave = World.inCave();
-    c.save(); c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fillStyle = cave ? M.rock : World.inArea() ? M.sea : M.edge; c.fill(); c.clip();
+    c.save(); c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.fillStyle = cave ? M.rock : World.inArea() && World.area().kind === 'sea' ? M.sea : M.edge; c.fill(); c.clip();
     this.paint(c, o.x, o.y, o.r * 2 / M.span, p.x, p.y, 1); c.restore();
     c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.lineWidth = M.border * k; c.strokeStyle = M.frame; c.stroke(); },
   /* the place the player is in (the forest, the cave or an area), turned like the screen, with the world point (fx, fy) at the canvas point (cx, cy),
@@ -56,7 +56,9 @@ const Minimap = {
     const pin = (x, y, fill, mark) => { const q = pt(x, y), top = q.y - B.stem; Draw.ctx.strokeStyle = '#ffffff'; Draw.ctx.lineWidth = 2; Draw.ctx.beginPath(); Draw.ctx.moveTo(q.x, q.y); Draw.ctx.lineTo(q.x, top); Draw.ctx.stroke();
       Draw.circle(q.x, top, B.pin, fill, '#ffffff', 2); if (mark) Draw.text(mark, q.x, top + B.pin * 0.45, B.pin * 1.3, '#ffffff', 'center'); };
     if (cave) { const e = World.exit, r = World.rooms[World.rooms.length - 1]; if (e) label('Way out', e.x, e.y, B.caveLabel, B.pin * 1.5); if (r) label('The boss', r.x, r.y, M.boss); return; }
-    const ar = World.area(); if (ar) { label('To the forest', ar.way.x, ar.way.y, B.place, B.pin * 1.5); if (ar.pier) label('Pier', ar.pier.x, ar.pier.y, B.town, B.pin * 1.5); return; } /* an area: its way back and its pier */
+    const ar = World.area(); if (ar) { label('To the forest', ar.way.x, ar.way.y, B.place, B.pin * 1.5); if (ar.pier) label('Pier', ar.pier.x, ar.pier.y, B.town, B.pin * 1.5); /* an area: its way back and its pier */
+      if (ar.kind === 'city') { label(ar.name, ar.cx, ar.cy, B.town, CFG.CITY.fountain * s + B.pin); for (const g of ar.gates) label(g.side[0].toUpperCase() + g.side.slice(1) + ' gate' + (g.open ? '' : ' (shut)'), g.x, g.y, B.place, B.pin * 1.5); } /* the City: its name on the square, its gates */
+      return; }
     for (const a of World.areas) if (a.from) label(a.name, a.from.x, a.from.y, B.place, B.pin * 1.5); /* the signposts to the areas, at the map's edge */
     label('Puddlebrook', 0, 0, B.town, -(CFG.WORLD.townR * s + B.label)); /* under the town: the givers' flags stand above it */
     if (World.bridge) label('Bridge', World.bridge.x, World.bridge.y, B.place, B.pin * 1.5);
@@ -77,18 +79,26 @@ const Minimap = {
     const v = World.cave; c.beginPath(); c.arc(v.x, v.y, W.caveR, 0, TAU); c.fillStyle = M.caveMouth; c.fill(); c.lineWidth = M.ring / s; c.strokeStyle = M.caveEdge; c.stroke();
     for (const a of World.areas) if (a.from) this.drawSign(c, s, a.from); }, /* the signposts to the areas */
 
-  /* an area (the Seaside): its ground drawn once per world into a small picture (grass, sand, wet sand, sea), then its pier, rocks and signpost */
-  drawArea(c, s, a) { const M = CFG.MAP, K = World.SEA, key = World.seed + ':' + a.key;
-    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
+  /* an area: its ground drawn once per world into a small picture (the Seaside's grass, sand, wet sand and sea; the City's meadow, roads,
+     streets, square and gardens), then the Seaside's pier and rocks or the City's walls, gates, houses and fountain, its trees and its signpost */
+  drawArea(c, s, a) { const M = CFG.MAP, K = World.SEA, CK = World.CITYK, key = World.seed + ':' + a.key;
+    if (!a.pic || a.picKey !== key) { const px = M.px, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = a.kind === 'city' ? { [CK.meadow]: M.grass, [CK.road]: M.path, [CK.street]: M.street, [CK.square]: M.plaza, [CK.yard]: M.grass } : { [K.grass]: M.grass, [K.sand]: M.sand, [K.wet]: M.wetSand, [K.sea]: M.sea };
       cv.width = a.n * px; cv.height = a.m * px; for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { g.fillStyle = col[a.cells[j * a.n + i]]; g.fillRect(i * px, j * px, px, px); }
       a.pic = cv; a.picKey = key; }
     const k = CFG.MAP.px / a.cell; /* only the area itself (its ground past the edges is only there to be seen in 3D) */
     c.save(); c.beginPath(); c.rect(a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0); c.clip();
     c.imageSmoothingEnabled = false; c.drawImage(a.pic, (a.x0 - a.gx0) * k, (a.y0 - a.gy0) * k, (a.x1 - a.x0) * k, (a.y1 - a.y0) * k, a.x0, a.y0, a.x1 - a.x0, a.y1 - a.y0); c.imageSmoothingEnabled = true;
-    const q = a.pier; c.fillStyle = M.pier; c.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0);
+    const q = a.pier; if (q) { c.fillStyle = M.pier; c.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); }
+    if (a.kind === 'city') this.drawCity(c, s, a);
     c.fillStyle = M.tree; for (const t of World.trees) if (World.areaAt(t.x, t.y) === a) { const r = CFG.WORLD.treeR * t.s * M.treeDot; c.fillRect(t.x - r, t.y - r, r * 2, r * 2); }
-    c.fillStyle = M.seaRock; for (const r of a.rocks) { c.beginPath(); c.arc(r.x, r.y, r.r, 0, TAU); c.fill(); }
+    c.fillStyle = M.seaRock; for (const r of a.rocks || []) { c.beginPath(); c.arc(r.x, r.y, r.r, 0, TAU); c.fill(); }
     this.drawSign(c, s, a.way); c.restore(); },
+  /* the City's stone: the wall round the square, its towers, the gates (a shut one in wood), the houses and the fountain */
+  drawCity(c, s, a) { const M = CFG.MAP, C = CFG.CITY, W = CFG.WORLD, h = a.half; c.strokeStyle = M.cityWall; c.lineWidth = C.wall; c.strokeRect(a.cx - h, a.cy - h, h * 2, h * 2);
+    c.fillStyle = M.cityWall; for (const t of a.towers) c.fillRect(t.x - C.tower / 2, t.y - C.tower / 2, C.tower, C.tower);
+    for (const g of a.gates) { const w = g.nx ? C.wall + 4 : C.gateW, d = g.nx ? C.gateW : C.wall + 4; c.fillStyle = g.open ? M.street : M.gateShut; c.fillRect(g.x - w / 2, g.y - d / 2, w, d); }
+    c.fillStyle = M.house; for (const q of a.houses) c.fillRect(q.x - W.houseW / 2, q.y - W.houseD / 2, W.houseW, W.houseD);
+    c.fillStyle = M.fountain; c.beginPath(); c.arc(a.fountain.x, a.fountain.y, C.fountain, 0, TAU); c.fill(); },
   /* a signpost: a pink dot ringed in white */
   drawSign(c, s, o) { const M = CFG.MAP; c.beginPath(); c.arc(o.x, o.y, (o.radius || CFG.AREAS.way) * M.wellDot, 0, TAU); c.fillStyle = M.sign; c.fill(); c.lineWidth = M.ring / s; c.strokeStyle = M.caveEdge; c.stroke(); },
 

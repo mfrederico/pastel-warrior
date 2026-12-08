@@ -21,6 +21,9 @@ const Scenes = {
       if (at === 'food') { Game.go('play'); World.toFood(); Game.go('bag'); return; } /* ?at=food: the bag open on food, the player hurt */
       if (at === 'seaside') { Game.go('play'); World.toSeaside(); return; } /* ?at=seaside: on the Seaside's sand with a sword */
       if (at === 'seamap') { Game.go('play'); World.toSeaside(); Game.go('map'); return; } /* ?at=seamap: the big map at the Seaside */
+      if (at === 'city') { Game.go('play'); World.toCity(); return; } /* ?at=city: on the road outside the City's south gate, its guards ahead, no key */
+      if (at === 'highcrest') { Game.go('play'); World.toHighcrest(); return; } /* ?at=highcrest: in the City's square with the key to the city */
+      if (at === 'citymap') { Game.go('play'); World.toHighcrest(); World.fogStep(); Game.go('map'); return; } /* ?at=citymap: the big map in the City */
       if (at === 'pier') { Game.go('play'); World.toPier(); return; } /* ?at=pier: at the end of the Seaside's pier */
       if (at === 'fishing') { Game.go('play'); World.toFishing(); return; } /* ?at=fishing: at the pier's end, a sea bream on the line, reeling */
       if (at === 'cave' || at === 'golem') { Game.go('play'); World.toCave(at === 'golem'); return; } /* ?at=cave: in the cave with a good sword; ?at=golem: at the boss */
@@ -349,6 +352,9 @@ window.forgePick = (x, y) => { if (!World.player || !Stage.ok) return [];
   /* the landmarks rank after a thing that stands in front of them (the smith at the door of the smith's house) */
   World.houses.forEach((h, i) => { const who = World.TOWNSFOLK[i]; ring('house', h.x, h.y, Math.max(W.houseW, W.houseD) * 0.5, W.houseH * 0.5, 1, who ? { title: 'The ' + who + '\'s house' } : {}); });
   if (World.well) ring('well', World.well.x, World.well.y, W.wellR, W.wellR, 1);
+  for (const a of World.areas) if (a.kind === 'city') { /* the City (js/city.js): its houses, its towers (the wall's), the fountain */
+    a.houses.forEach(h => ring('house', h.x, h.y, Math.max(W.houseW, W.houseD) * 0.5, W.houseH * 0.5, 1, { title: 'A house of ' + a.name }));
+    a.towers.forEach(t => ring('city-wall', t.x, t.y, CFG.CITY.tower * 0.5, CFG.CITY.wallH * 0.5, 1)); ring('fountain', a.fountain.x, a.fountain.y, CFG.CITY.fountain, 20, 1); }
   for (const a of World.areas) if (a.pier) { const q = a.pier; ring('pier', (q.x0 + q.x1) / 2, q.y, Math.max(q.x1 - q.x0, q.y1 - q.y0) * 0.4, 0, 1); } /* the Seaside's pier (js/areas.js) */
   if (World.bridge) ring('bridge', World.bridge.x, World.bridge.y, World.bridge.len * 0.4, 0, 1);
   return out.sort((a, b) => a.rank - b.rank); };
@@ -368,6 +374,7 @@ Stage.ready(async () => {
     { id: 'forge', label: "The smith's forge", go: () => { Game.go('play'); World.toForge(); Game.go('shop', { tab: 'forge' }); } },
     { id: 'cave', label: 'The cave', go: () => { Game.go('play'); World.toCave(false); } }, { id: 'golem', label: 'The Geode Golem', go: () => { Game.go('play'); World.toCave(true); } },
     { id: 'seaside', label: 'The Seaside', go: () => { Game.go('play'); World.toSeaside(); } }, { id: 'pier', label: 'The pier', go: () => { Game.go('play'); World.toPier(); } }, { id: 'fishing', label: 'Fishing', go: () => { Game.go('play'); World.toFishing(); } },
+    { id: 'city', label: 'The City gate', go: () => { Game.go('play'); World.toCity(); } }, { id: 'highcrest', label: 'Highcrest square', go: () => { Game.go('play'); World.toHighcrest(); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
     { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'levelup', label: 'Level up', go: () => { Game.go('play'); World.toLevelUp(); Game.go('levelup'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */

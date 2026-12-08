@@ -17,6 +17,9 @@ const Render = {
       if (o.slamT > 0) this.ring(c, o.slamX, o.slamY, o.slamR, 1 - o.slamT / o.slamWarn); /* the slam's ring: where the club will land */
       if (o.hp > 0 && o.hp < o.max_hp) { const s = Stage.project(o.x, o.y, (o.radius || 16) * 2.4 + 12), w = 36;
         Draw.roundRect(s.x - w / 2, s.y - 4, w, 7, 3, 'rgba(74,58,102,0.6)'); Draw.roundRect(s.x - w / 2 + 1, s.y - 3, (w - 2) * o.hp / o.max_hp, 5, 2, '#ff8fb1'); } }
+    /* a spear guard's thrust winding up (js/city.js): the spear's line on the ground, solid and brighter as the jab comes */
+    for (const t of World.guards) { const o = t.obj; if (!(o.thrustT > 0)) continue; const k = 1 - o.thrustT / o.thrustWarn, a = Stage.project(o.x, o.y), b = Stage.project(o.x + Math.cos(o.thrustA) * o.thrustL, o.y + Math.sin(o.thrustA) * o.thrustL);
+      c.save(); c.globalAlpha = 0.35 + 0.5 * k; c.strokeStyle = '#ff7fa8'; c.lineWidth = o.thrustW * CFG.H / CFG.STAGE.cam.view * 0.6; c.lineCap = 'round'; c.setLineDash(k > 0.7 ? [] : [12, 10]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.restore(); }
     /* the sword's hit numbers, rising and fading over the foe; a critical hit's bigger, in its own colour, with a ! */
     const PO = CFG.POP; for (const q of World.pops) { const k = q.t / PO.time, s = Stage.project(q.x, q.y, q.lift + PO.rise * (1 - k)); Draw.ctx.globalAlpha = Math.min(1, k * 2);
       Draw.text(q.text, s.x, s.y, q.crit ? PO.critSize : PO.size, q.crit ? PO.critColor : PO.color, 'center', 'bold'); Draw.ctx.globalAlpha = 1; }

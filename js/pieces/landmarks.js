@@ -66,3 +66,10 @@ when('pier', 'escape', function (e) {
   Events.run('Tell', { text: e.why === 'missed' ? this.missed : this.away }, this);
   Events.run('PlaySound', { sound: 'plop' }, this);
 });
+
+// The City's wall: pale stone round Highcrest, battlements along the top, a tower at each corner and either side of each gate. Its size is
+// the City's (CFG.CITY wall, wallH, tower); nothing goes through it but by a gate.
+define('city-wall', {});
+
+// The fountain in Highcrest's square: a stone basin of water, a pillar and a little bowl that spills. Its size is CFG.CITY.fountain.
+define('fountain', {});

@@ -1,4 +1,4 @@
-// The areas, as engine: places of their own beyond the forest (the Seaside first; the City and the outer areas later). Each is a
+// The areas, as engine: places of their own beyond the forest (the Seaside; the City, js/city.js; the outer areas later). Each is a
 // rectangle of the plane far north of the forest, out of sight of it (as the cave lies far south), with its own generated ground, its
 // own fog grid (js/fog.js), minimap picture (js/minimap.js), music theme and things. A signpost at the end of a path takes the player
 // there (in the forest it stands at the map's edge) and another at the area's land edge takes them back. The engine generates the
@@ -34,11 +34,11 @@ Object.assign(World, {
     return [tx, ty, -this.river.side * (W.size / 2 - CFG.AREAS.way), ty]; },
 
   /* ---- the areas, generated from the seed after the forest and the cave (so they stay as they were) ---- */
-  genAreas() { this.areas = []; this.ways = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.genSeaside(); },
+  genAreas() { this.areas = []; this.ways = []; this.guards = []; this.botSeaDone = false; this.botSeaT = 0; this.botCasts = 0; this.fishing = null; this.botCityDone = false; this.botCityT = 0; this.botTalks = 0; this.botTalkAt = 0; this.genSeaside(); this.genCity(); /* the City (js/city.js) */ },
   /* a signpost: walking into it takes the player `to` there; it points `face` */
   addWay(x, y, to, face) { const o = { x, y, to, face, met: false }; this.ways.push(o); this.emit('spawn', 'signpost', {}, o); return o; },
   genSeaside() { const S = CFG.SEASIDE, A = CFG.AREAS, W = CFG.WORLD, K = this.SEA, dir = -this.river.side, cy = -(W.size / 2 + A.gap + S.h / 2);
-    const a = { key: 'seaside', name: S.name, music: S.music, mapTitle: S.mapTitle, dir, cx: 0, cy, w: S.w, h: S.h, cell: S.cell, ph: Rng.rand(0, TAU), rocks: [] };
+    const a = { key: 'seaside', kind: 'sea', name: S.name, music: S.music, mapTitle: S.mapTitle, dir, cx: 0, cy, w: S.w, h: S.h, cell: S.cell, ph: Rng.rand(0, TAU), rocks: [] };
     a.x0 = -S.w / 2; a.x1 = S.w / 2; a.y0 = cy - S.h / 2; a.y1 = cy + S.h / 2; a.gx0 = a.x0 - S.pad; a.gx1 = a.x1 + S.pad; a.gy0 = a.y0 - S.pad; a.gy1 = a.y1 + S.pad; this.areas.push(a);
     /* the pier: from a little up the sand straight out over the water, somewhere along the shore */
     const pv = Rng.rand(-1, 1) * S.h * S.pierSpan, su = this.shoreU(a, pv), xa = this.xAt(a, su - S.pierIn), xb = this.xAt(a, su + S.pierLen);
@@ -51,7 +51,7 @@ Object.assign(World, {
     /* the signposts: the forest's at the end of the path from town, the Seaside's at its land edge; each brings the player in a little way */
     const sp = this.seaPath(), toward = dir > 0 ? 0 : Math.PI;
     a.from = this.addWay(sp[2], sp[3], 'seaside', toward); a.back = { x: sp[2] - dir * A.arrive, y: sp[3] };
-    a.way = this.addWay(this.xAt(a, A.way), cy, 'forest', toward + Math.PI); a.arrive = { x: this.xAt(a, A.way + A.arrive), y: cy };
+    a.way = this.addWay(this.xAt(a, A.way), cy, 'forest', toward + Math.PI); a.arrive = { x: this.xAt(a, A.way + A.arrive), y: cy }; a.inFace = toward; a.outFace = toward + Math.PI; /* facing in on arriving, and back out to the forest */
     /* rows of trees frame its land: along the land edge (but for the way in) and down both long edges as far as the wet sand */
     for (let row = 0; row < S.border; row++) { const e = row * W.treeGap + W.cell * 0.5;
       for (let v = -S.h / 2; v <= S.h / 2; v += W.treeGap) if (Math.abs(v) > W.pathW) this.seaTree(a, e + Rng.rand(-W.cell, W.cell) * 0.4, v);
@@ -79,8 +79,10 @@ Object.assign(World, {
   watchAreas() { const p = this.player; for (const o of this.ways) { const on = U.hit(p.x, p.y, p.radius, o.x, o.y, o.radius || CFG.AREAS.way); if (on && !o.met) this.emit('touch', 'signpost', { by: 'player' }, o); o.met = on; } },
   /* the TakeWay function: the signpost's place: into its area, or back to the forest from the area it stands in */
   takeWay(o) { if (o.to === 'forest') { const a = this.areaAt(o.x, o.y); if (a) this.leaveArea(a); } else this.enterArea(o.to); },
-  enterArea(key) { const a = this.areas.find(x => x.key === key); if (!a) return; this.placePlayer(a.arrive.x, a.arrive.y, a.dir > 0 ? 0 : Math.PI); },
-  leaveArea(a) { this.placePlayer(a.back.x, a.back.y, a.dir > 0 ? Math.PI : 0); },
+  enterArea(key) { const a = this.areas.find(x => x.key === key); if (!a) return; this.placePlayer(a.arrive.x, a.arrive.y, a.inFace); },
+  leaveArea(a) { this.placePlayer(a.back.x, a.back.y, a.outFace); },
+  /* the autopilot's next step out of an area: the City's way out through its south gate (js/city.js), else straight to the signpost */
+  areaExit(a) { return a.kind === 'city' ? this.cityExit(a) : { x: a.way.x, y: a.way.y }; },
   placePlayer(x, y, face) { const p = this.player; p.x = x; p.y = y; p.face = face; p.target = null; p.useOn = null; p.dashT = 0; this.atMouth = false; this.atExit = false; this.botDetour = null;
     for (const o of this.ways) o.met = U.hit(x, y, p.radius, o.x, o.y, o.radius || CFG.AREAS.way); Stage.focus.x = x; Stage.focus.y = y; this.fogStep(); },
 
@@ -96,7 +98,7 @@ Object.assign(World, {
     const f = this.foes.find(f => Math.hypot(f.obj.x - p.x, f.obj.y - p.y) < p.gear.weapon.reach + (f.obj.radius || 0) * 0.5); /* a foe that caught up with it: a swing on the way */
     if (f && p.swingT <= 0) { this.botAim = { x: f.obj.x, y: f.obj.y }; Input.tapKey('KeyL'); } return true; },
   /* in an area: a few casts off the pier, then fight the nearest crab within seaSeek for seaStay seconds (swinging in reach, slinging on the way), then walk back out */
-  botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); this.botSeaDone = true;
+  botInArea(dt) { const p = this.player, B = CFG.BOT, a = this.area(); if (a.kind === 'city') { this.botInCity(dt, a); return; } /* the City has its own (js/city.js) */ this.botSeaDone = true;
     const crab = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.fishGuard); if (!crab && this.botFishing(a)) return; /* first a few casts off the pier (js/fishing.js), unless a crab is on it */
     this.botSeaT += dt;
     const foe = this.nearest(this.foes.filter(f => this.areaAt(f.obj.x, f.obj.y) === a), p, B.seaSeek);

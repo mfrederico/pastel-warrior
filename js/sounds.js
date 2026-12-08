@@ -55,6 +55,9 @@ Object.assign(SFX.FALLBACK, {
   win: [{ w: 'square', f0: 523, f1: 523, d: 0.15, v: 0.2 }, { w: 'square', f0: 659, f1: 659, d: 0.15, v: 0.2, t: 150 }, { w: 'square', f0: 784, f1: 784, d: 0.15, v: 0.2, t: 300 }, { w: 'triangle', f0: 1047, f1: 1047, d: 0.8, v: 0.35, t: 450 }], // the hero's tune
   // ---- the world ----
   rustle: [{ w: 'noise', f0: 2500, f1: 1200, d: 0.18, v: 0.22, lfo: 18, depth: 600 }, { w: 'noise', f0: 1800, f1: 900, d: 0.12, v: 0.15, t: 80 }], // leaves
+  thrust: [{ w: 'noise', f0: 1200, f1: 3800, d: 0.1, v: 0.35 }, { w: 'square', f0: 260, f1: 90, d: 0.09, v: 0.22, t: 40 }, { w: 'triangle', f0: 1900, f1: 1500, d: 0.08, v: 0.12, t: 60 }], // a spear guard's jab: a whoosh, a thud and a glint
+  halt: [{ w: 'square', f0: 220, f1: 200, d: 0.16, v: 0.22 }, { w: 'square', f0: 180, f1: 150, d: 0.2, v: 0.22, t: 160 }, { w: 'noise', f0: 600, f1: 300, d: 0.06, v: 0.15 }], // a guard's two-note "Halt!"
+  clank: [{ w: 'noise', f0: 2600, f1: 800, d: 0.12, v: 0.35 }, { w: 'square', f0: 140, f1: 110, d: 0.18, v: 0.25, crush: 1 }, { w: 'triangle', f0: 880, f1: 830, d: 0.25, v: 0.12, t: 30 }], // a shut gate's bars rattling
   growl: [{ w: 'sawtooth', f0: 95, f1: 70, d: 0.45, v: 0.35, lfo: 9, depth: 10 }, { w: 'noise', f0: 500, f1: 200, d: 0.4, v: 0.3 }], // the ogre warns you off its bridge
   unseal: [{ w: 'sawtooth', f0: 80, f1: 150, d: 0.5, v: 0.22, lfo: 10, depth: 18 }, { w: 'sine', f0: 70, f1: 35, d: 0.25, v: 0.45, t: 450 }, { w: 'triangle', f0: 523, f1: 1047, d: 0.4, v: 0.25, t: 550 }], // the bridge's way creaks open, then a bright note
   door: [{ w: 'sawtooth', f0: 90, f1: 140, d: 0.35, v: 0.2, lfo: 12, depth: 15 }, { w: 'sine', f0: 80, f1: 40, d: 0.2, v: 0.4, t: 300 }], // a creak and a thump
