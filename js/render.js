@@ -50,7 +50,7 @@ const Render = {
     if (p) { for (let i = 0; i < p.max_hp; i++) { const f = p.hp - i; Draw.text(f > 0.25 ? '♥' : '♡', (24 + i * 24) * k, 34 * k, 24 * k, f > 0.75 || f <= 0.25 ? '#ff8fb1' : '#ffc6d6'); } /* a pale heart is half gone (armour makes hits smaller) */
       /* gold, and what is in hand: the sling always, the sword once bought */
       Draw.circle(34 * k, 66 * k, 10 * k, CFG.PAL.coin, CFG.PAL.coinEdge, 3 * k); Draw.text(String(p.gold || 0), 52 * k, 74 * k, 22 * k, '#c99a2e');
-      Draw.text('★ ' + (p.fame || 0), 112 * k, 74 * k, 22 * k, '#a48ad6'); /* fame: the score */
+      Draw.text('★ ' + (p.fame || 0), 112 * k, 74 * k, 22 * k, (p.fame || 0) < 0 ? CFG.PAL.fameLow : '#a48ad6'); /* fame: the score */
       Draw.text(p.gear.weapon ? 'Sling · ' + (p.gear.weapon.title || p.gear.weapon.key) : 'Sling · no sword', 24 * k, 104 * k, 15 * k, '#7d6b99');
       /* the BAG button: opens the inventory by mouse or touch (I on the keyboard); a click on it does not walk */
       const b = this.bagRect(), n = p.bag.filter(Boolean).length; Draw.button(b.x + b.w / 2, b.y + b.h / 2, b.w, b.h, 'BAG ' + n + '/' + p.bag.length, n >= p.bag.length ? '#ffc6d6' : 'rgba(255,255,255,0.85)', '#6b5a86', Math.round(16 * k)); Controls.hud = [b];

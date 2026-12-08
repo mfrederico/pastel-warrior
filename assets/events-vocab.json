@@ -381,7 +381,7 @@
     },
     "well": {
       "name": "The well",
-      "about": "The well: the stone well in the middle of the town square",
+      "about": "The well: the stone well in the middle of the town square; E and 5 gold heal the player to full",
       "groups": [
         "prop",
         "landmark"
@@ -1036,7 +1036,7 @@
       }
     },
     "GiveFame": {
-      "about": "the player earns fame (the score)",
+      "about": "the player earns fame (the score); a negative amount takes fame away (a failed beg)",
       "params": {
         "amount": {
           "kind": "number",
@@ -1215,7 +1215,7 @@
       "kind": "number"
     },
     "player.fame": {
-      "about": "the fame the player has earned this run (the score)",
+      "about": "the fame the player has earned this run (the score; failed begs can take it below zero)",
       "kind": "number"
     },
     "self.quest": {
@@ -1228,6 +1228,10 @@
         "ready",
         "done"
       ]
+    },
+    "player.max_hp": {
+      "about": "the most health the player can have",
+      "kind": "number"
     }
   },
   "targets": {

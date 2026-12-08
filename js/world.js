@@ -42,7 +42,7 @@ const World = {
     for (let i = 0; i < W.houses; i++) { let a = out + step * (i + 0.5) + Rng.rand(-W.houseGap, W.houseGap) * 0.5;
       const h = { x: Math.cos(a) * W.houseRing, y: Math.sin(a) * W.houseRing, a, look: i };
       this.houses.push(h); this.solid(h.x, h.y, Math.max(W.houseW, W.houseD) * 0.5, 'house'); }
-    this.well = { x: 0, y: 0 }; this.solid(0, 0, W.wellR, 'well'); },
+    this.well = { x: 0, y: 0, radius: W.wellR }; this.solid(0, 0, W.wellR, 'well'); this.emit('spawn', 'well', {}, this.well); },
 
   /* the cave mouth: out in the forest, not in the river, at a random bearing from town */
   genCave() { const W = CFG.WORLD; let x = 0, y = 0;
@@ -179,9 +179,9 @@ const World = {
     for (const f of this.foes) out.push(f); for (const i of this.items) out.push(i); for (const s of this.shots) out.push(s);
     for (const c of this.chests) out.push({ key: 'chest', obj: c }); for (const r of this.runes) out.push({ key: 'rune', obj: r }); /* the cave's things (js/cave.js) */
     if (this.door) out.push({ key: 'cavedoor', obj: this.door }); if (this.cave) out.push({ key: 'cave-mouth', obj: this.cave }); if (this.exit) out.push({ key: 'cave-exit', obj: this.exit }); return out; },
-  /* what E or a click can use: the townsfolk, the bushes, and in the cave the closed chests and the rune stones (things on the ground
+  /* what E or a click can use: the townsfolk, the well, the bushes, and in the cave the closed chests and the rune stones (things on the ground
      are picked up by walking over them) */
-  usable() { const out = this.town.slice(); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
+  usable() { const out = this.town.slice(); if (this.well) out.push({ key: 'well', obj: this.well }); for (const f of this.folk) out.push({ key: 'passerby', obj: f }); for (const b of this.bushes) out.push({ key: 'bush', obj: b });
     for (const c of this.chests) if (!c.open) out.push({ key: 'chest', obj: c }); for (const r of this.runes) if (!r.lit) out.push({ key: 'rune', obj: r }); return out; },
   /* what a pebble or the sword can hit: the bushes and the foes */
   isTarget(key) { return key === 'bush' || this.isFoe(key); },
@@ -222,6 +222,7 @@ const World = {
     const giver = this.town.find(t => { const s = this.questStage(t.obj); return s === 'offer' || s === 'ready'; });
     if (giver) { if (p.useOn !== giver) { p.target = { x: giver.obj.x, y: giver.obj.y }; p.useOn = giver; } return; }
     if (this.botToCave()) return; /* armed, with the elder's quest: off to the cave */
+    if (!p.gear.weapon && this.botSlingForFame()) return; /* fame too low to beg: sling at slimes until it is back up */
     if (!p.gear.weapon) { if (p.useOn) return; /* on the way to someone: let the walk finish and the use happen */
       const folk = this.town.filter(t => t.key !== 'smith').concat(this.folk.map(f => ({ key: 'passerby', obj: f }))), ready = folk.filter(t => this.t >= (this.botBeg.get(t.obj) || 0));
       /* nobody ready: wait. Asking again too soon only gets a shoo, and a shoo starts that one's patience (beg_cooldown) over */
@@ -236,6 +237,12 @@ const World = {
     /* a bush only gives so many coins: after bushTime in reach of one the bot moves on to the next */
     if (d < reach) { p.target = null; if (p.swingT <= 0) Input.tapKey('KeyL'); if (!foe) { if (this.botBush !== goal.obj) { this.botBush = goal.obj; this.botT = B.bushTime; } else if (this.botT <= 0) goal.obj.botDone = true; } }
     else { p.target = { x: goal.obj.x, y: goal.obj.y }; p.useOn = null; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } } },
+  /* a failed beg costs fame (js/pieces/group-folk.js): at or under CFG.BOT.fameFloor the unarmed bot leaves begging for a while and
+     walks out to the nearest foe on its side of the river, slinging pebbles at it from slingAt; each kill earns fame back */
+  botSlingForFame() { const p = this.player, B = CFG.BOT; if ((p.fame || 0) > B.fameFloor) return false;
+    const side = o => Math.sign(o.x - this.riverX(o.y)), foe = this.nearest(this.foes.filter(f => side(f.obj) === side(p) && !(f.obj.botSkip > this.t)), p, B.fightSeek); if (!foe) return false;
+    const o = foe.obj, d = Math.hypot(o.x - p.x, o.y - p.y); p.useOn = null; this.botGoal = o; this.botAim = { x: o.x, y: o.y };
+    p.target = d > B.slingAt * B.slingNear ? { x: o.x, y: o.y } : null; if (d < B.slingAt && this.botUse <= 0) { this.botUse = B.useEvery; Input.tapKey('KeyJ'); } return true; },
   /* the last stand (only under a soak, Test.soak): from lastStand of the soak's seconds on, with a sword, walk at the nearest of the
      brave foes (the Bridge Ogre or a wolf, who come at it, unlike a goblin, who keeps away; any foe when none of those is left), swing at any foe in reach on the way (until guardDown of the soak, when it stops swinging so the foes end the run),
      never step out of a ring or a lunge's line, and pick nothing up. It walks round the cave mouth (and out, if it stumbled in) */
@@ -289,11 +296,12 @@ const World = {
     Events.action('Knock', (ctx, a) => this.knock(ctx.target, +a.force || 0));
     Events.action('Lunge', (ctx, a) => this.lunge(ctx.target, +a.crouch, +a.speed, +a.time));
     Events.action('ShootAt', (ctx, a) => this.foeShoot(ctx.target, String(a.item || 'arrow')));
-    Events.action('GiveFame', (ctx, a) => { const p = this.player, n = Math.round(+a.amount || 0); if (!p || !n) return; p.fame = (p.fame || 0) + n; Game.score = p.fame; Game.msg('+' + n + ' fame', '#c9a2ff'); });
+    Events.action('GiveFame', (ctx, a) => { const p = this.player, n = Math.round(+a.amount || 0); if (!p || !n) return; p.fame = (p.fame || 0) + n; Game.score = p.fame; Game.msg((n > 0 ? '+' : '') + n + ' fame', n > 0 ? '#c9a2ff' : CFG.PAL.fameLow); });
     Events.action('Shield', (ctx, a) => { if (this.player) this.player.safeT = +a.time || 0; });
     Events.action('Shake', (ctx, a) => { Game.shake = Math.max(Game.shake, +a.amount || 0); });
     Events.action('Burst', (ctx, a) => Stage.burst(ctx.target.x, ctx.target.y, String(a.color || ctx.target.color || '#ffffff'), Math.max(1, Math.round(+a.count || 1))));
     Events.state('player.hp', () => this.player ? this.player.hp : 0);
+    Events.state('player.max_hp', () => this.player ? this.player.max_hp : 0);
     Events.state('player.gold', () => this.player ? this.player.gold || 0 : 0);
     Events.state('player.armed', () => this.player && this.player.gear && this.player.gear.weapon ? 'yes' : 'no');
     Events.state('player.room', () => this.player && this.player.bag && this.bagFree() > 0 ? 'yes' : 'no');
