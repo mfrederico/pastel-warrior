@@ -151,7 +151,7 @@ const Scenes = {
       if (this.forges()) ['SHOP', 'FORGE'].forEach((label, j) => { const r = this.tabRect(j), on = (j === 1) === forge; Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, on ? '#ffc6dc' : 'rgba(255,255,255,0.8)', on ? '#4a3a66' : '#5e4f78', 17); });
       this.list().forEach((k, i) => { const r = this.card(i), v = Events.values(k), on = i === this.sel, own = this.owned(k), rc = forge && World.recipe(k);
         Draw.roundRect(r.x, r.y, r.w, r.h, 14, on ? '#f1e8ff' : '#ffffff', on ? '#b49ae6' : 'rgba(107,90,134,0.25)', on ? 4 : 2);
-        Draw.roundRect(r.x + r.w / 2 - 22, r.y + 14, 44, 44, 8, v.color || CFG.PAL.item);
+        Render.itemIcon(Object.assign({ key: k }, v), r.x + r.w / 2, r.y + 36, 52); /* the item's still 3D picture (its colour square without the stage) */
         Draw.ink(v.title || k, r.x + r.w / 2, r.y + 80, 18, '#33264d', 'center');
         Render.about(v).slice(0, 2).forEach((line, j) => Draw.ink(line, r.x + r.w / 2, r.y + 102 + j * 17, 13, '#463862', 'center'));
         /* a recipe: each element it needs, how many the bag holds of it (green when there are enough) */
