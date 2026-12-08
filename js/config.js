@@ -52,6 +52,14 @@ const CFG = {
   SAY: { time: 2.6, size: 17 },
   // the HUD (hearts, gold, what is in hand, the BAG button): how much bigger it is drawn on a touch screen
   HUD: { touch: 1.5 },
+  // the minimap (js/minimap.js), a round map in the HUD: x, y its top-left corner and r its radius (HUD units, scaled like the HUD);
+  // span: how many world units it shows across; px: pixels per ground cell in its picture of the forest; dot, tick, tickLen, ring,
+  // border: the player's dot radius, its facing tick's width and length (in dots), outlines and the frame (HUD units);
+  // treeDot, wellDot, doorDot: how big a tree, the well and the boss door are drawn (a share of their own size); then its colours
+  MAP: { x: 196, y: 14, r: 64, span: 2200, px: 2, dot: 4, tick: 2.5, tickLen: 2.6, ring: 1.5, border: 3, treeDot: 1.6, wellDot: 1.6, doorDot: 0.6,
+    grass: '#bfe8c4', path: '#f0d9b0', plaza: '#f8ead6', water: '#9fd3f2', bridge: '#d9ac7e', tree: '#8fcf9f', house: '#ffb3c7', well: '#a8d8f4',
+    caveMouth: '#6d5b8f', caveEdge: '#ffffff', edge: '#b4e2bc', rock: '#3b3150', floor: '#cfc3e6', boss: '#ff8fb1', exit: '#fff3b0', door: '#8a6fb3',
+    player: '#ff6f9f', playerEdge: '#ffffff', frame: 'rgba(255,255,255,0.9)' },
   // the player's walk: how near a clicked spot counts as reached, and how near a thing must be to use it with E (world units)
   WALK: { reachIn: 0.7, arrive: 10, use: 70, pick: 2.2, stuck: 0.2, turn: 5, holdFire: 0.25, doubleTap: 0.28, tapMin: 0.5, tapSame: 0.7 }, // reachIn: how far into the sword's reach a click on a foe walks before it swings (a share of the reach); doubleTap: the most seconds between two taps of a direction that make a dash (Dash Boots); tapMin: how far the stick or keys must push to count as a tap; tapSame: how alike the two taps' directions must be (cosine); turn: how fast the townsfolk turn to face you; holdFire: how long the left mouse button is held before it starts slinging (a quick click walks); pick: how many of a thing's radii a click may land from it and still pick it; stuck: a walker that covers less than this share of its step gives up the walk
   // the autopilot (soak tests): how long it walks toward each waypoint before picking another, and how near counts as reached
