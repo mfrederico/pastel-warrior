@@ -18,6 +18,7 @@ const Scenes = {
       if (at === 'map') { Game.go('play'); World.toMap(); Game.go('map'); return; } /* ?at=map: the big map, quests marked, the paths and the cave mouth seen */
       if (at === 'quests') { Game.go('play'); World.toQuests(); Game.go('quests'); return; } /* ?at=quests: the quest log with quests under way, one ready, one done */
       if (at === 'levelup') { Game.go('play'); World.toLevelUp(); Game.go('levelup'); return; } /* ?at=levelup: level 2 reached, its point to spend */
+      if (at === 'names') { Game.go('play'); World.toNames(); Game.go('bag'); return; } /* ?at=names: the bag open on the longest names */
       if (at === 'food') { Game.go('play'); World.toFood(); Game.go('bag'); return; } /* ?at=food: the bag open on food, the player hurt */
       if (at === 'seaside') { Game.go('play'); World.toSeaside(); return; } /* ?at=seaside: on the Seaside's sand with a sword */
       if (at === 'seamap') { Game.go('play'); World.toSeaside(); Game.go('map'); return; } /* ?at=seamap: the big map at the Seaside */
@@ -200,20 +201,27 @@ const Scenes = {
       /* the character: level and experience by the heading, each attribute and its first effect in the strip under the bag */
       const nx = CFG.XP.levels[(p.level || 1) - 1]; Draw.text('lv ' + (p.level || 1) + ' · ' + (p.xp || 0) + (nx ? ' / ' + nx : '') + ' xp', P.x + 230, P.y + 50, 18, '#8f6ad6');
       World.ATTRS.forEach((k, i) => { const r = this.chip(i), n = World.attrNow(k); Draw.roundRect(r.x, r.y, r.w, r.h, 10, '#f4eefc', 'rgba(107,90,134,0.2)', 2);
-        Draw.text(k.slice(0, 3).toUpperCase() + ' ' + n, r.x + r.w / 2, r.y + 20, 16, '#6b5a86', 'center'); Draw.text(World.attrLines(k, n)[0], r.x + r.w / 2, r.y + 38, 10, '#a497b8', 'center'); });
+        Draw.text(k.slice(0, 3).toUpperCase() + ' ' + n, r.x + r.w / 2, r.y + 20, 16, '#6b5a86', 'center'); Render.textW(World.attrLines(k, n)[0], r.x + r.w / 2, r.y + 38, r.w - 8, 10, '#a497b8', 'center'); });
       Draw.text('WORN', P.x + 36, P.y + 80, 18, '#a497b8'); Draw.text('BAG · ' + World.bagFree() + ' free of ' + p.bag.length, P.x + 36, P.y + 214, 18, '#a497b8');
       for (let i = 0; i < n; i++) { const r = this.cell(i), o = World.itemAt(i), on = i === this.sel;
         Draw.roundRect(r.x, r.y, r.w, r.h, 12, i < S.length ? '#f4eefc' : '#ffffff', on ? '#ff9fc4' : 'rgba(107,90,134,0.25)', on ? 5 : 2);
-        if (o) { Draw.roundRect(r.x + r.w / 2 - 20, r.y + 14, 40, 40, 8, o.color || CFG.PAL.item); Draw.text(o.title || o.key, r.x + r.w / 2, r.y + 76, 13, '#6b5a86', 'center');
+        /* the item's swatch and its name under it, inside the slot: a name that needs two lines ("Ring of the Dead King") gets a
+           smaller swatch and the room under it, wrapping and shrinking to fit (Render.textBox) */
+        if (o) { const name = o.title || o.key, two = Render.wrap(name, r.w - 12, 13).length > 1, sw = two ? 32 : 40;
+          Draw.roundRect(r.x + r.w / 2 - sw / 2, r.y + (two ? 8 : 14), sw, sw, 8, o.color || CFG.PAL.item);
+          Render.textBox([name], r.x + r.w / 2, r.y + (two ? 44 : 66), r.w - 12, two ? 40 : 20, 13, 9, '#6b5a86', 'center');
           if (o.count > 1) Draw.text('x' + o.count, r.x + r.w - 8, r.y + 24, 16, '#6b5a86', 'right'); } /* a stack (gel, elements): how many */
         else if (i < S.length) Draw.text(S[i], r.x + r.w / 2, r.y + r.h / 2 + 6, 17, '#c2b6d6', 'center'); }
       /* the chosen item: its name, what it does, and what it would sell for */
-      const o = World.itemAt(this.sel), dx = P.x + 480, smith = World.town.find(t => t.key === 'smith');
-      if (o) { Draw.text(o.title || o.key, dx, P.y + 120, 26, '#6b5a86'); Render.about(o).forEach((line, j) => Draw.text(line, dx, P.y + 156 + j * 24, 17, '#7d6b99'));
+      /* the details column runs from dx to the panel's right edge less its margin; the name (up to two lines) and what the item does
+         (down to the hp line) wrap and shrink to stay in it */
+      const o = World.itemAt(this.sel), dx = P.x + 480, dw = P.x + P.w - 36 - dx, smith = World.town.find(t => t.key === 'smith');
+      if (o) { const th = Render.textBox([o.title || o.key], dx, P.y + 100, dw, 66, 26, 15, '#6b5a86');
+        Render.textBox(Render.about(o), dx, P.y + 104 + th, dw, P.y + 288 - (P.y + 104 + th), 17, 12, '#7d6b99');
         const worth = Math.floor((o.price || 0) * (smith ? smith.obj.sell_share : 0)); Draw.text(World.canSell() ? 'Sells for ' + worth + ' gold' : 'Sell it in a town', dx, P.y + 330, 16, '#a497b8'); }
       else Draw.text('An empty slot', dx, P.y + 120, 22, '#c2b6d6');
       /* the newest line for the player (a food's "You're full"), while it lasts, and the health food would mend */
-      const m = Game.msgs.filter(x => x.t > 0).pop(); if (m) { Draw.ctx.globalAlpha = Math.min(1, m.t); Draw.text(m.text, dx, P.y + 362, 18, CFG.PAL.tell); Draw.ctx.globalAlpha = 1; }
+      const m = Game.msgs.filter(x => x.t > 0).pop(); if (m) { Draw.ctx.globalAlpha = Math.min(1, m.t); Render.textBox([m.text], dx, P.y + 346, dw, 56, 18, 12, CFG.PAL.tell); Draw.ctx.globalAlpha = 1; }
       Draw.text('hp ' + p.hp + ' / ' + p.max_hp, dx, P.y + 300, 16, '#a497b8');
       const worn = this.sel < S.length, can = !!o, sell = can && World.canSell(), food = World.isFood(o);
       [[food ? 'EAT' : worn ? 'TAKE OFF' : 'EQUIP', can && (food || worn || S.includes(o.slot))], ['DROP', can], ['SELL', sell]].forEach(([label, ok], j) => { const r = this.btn(j); Draw.button(r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, label, ok ? '#c9b6ff' : '#e4dcef', ok ? '#4a3a66' : '#a497b8', 17); });
@@ -448,7 +456,7 @@ Stage.ready(async () => {
     { id: 'army', label: 'The North Gate', go: () => { Game.go('play'); World.toArmy(); } }, { id: 'armywave', label: 'A wave of the North', go: () => { Game.go('play'); World.toArmyWave(); } },
     { id: 'shield', label: 'A shield raised', go: () => { Game.go('play'); World.toShield(); } }, { id: 'warlord', label: 'The Warlord of the North', go: () => { Game.go('play'); World.toWarlord(); } },
     { id: 'win', label: 'Victory', go: () => { Game.go('play'); Game.go('win'); } },
-    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'levelup', label: 'Level up', go: () => { Game.go('play'); World.toLevelUp(); Game.go('levelup'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
+    { id: 'bag', label: 'The bag', go: () => { Game.go('play'); Game.go('bag'); } }, { id: 'tree', label: 'A shaken tree', go: () => { Game.go('play'); World.toTree(); } }, { id: 'well', label: 'The well', go: () => { Game.go('play'); World.toWell(); } }, { id: 'levelup', label: 'Level up', go: () => { Game.go('play'); World.toLevelUp(); Game.go('levelup'); } }, { id: 'food', label: 'Food in the bag', go: () => { Game.go('play'); World.toFood(); Game.go('bag'); } }, { id: 'names', label: 'Long names in the bag', go: () => { Game.go('play'); World.toNames(); Game.go('bag'); } }, { id: 'quests', label: 'The quest log', go: () => { Game.go('play'); World.toQuests(); Game.go('quests'); } }, { id: 'map', label: 'The big map', go: () => { Game.go('play'); World.toMap(); Game.go('map'); } }, { id: 'gameover', label: 'Game over', go: () => { Game.go('play'); Game.go('gameover'); } }];
   /* the Studio's play: continue the saved run when there is one, else start a new one */
   window.forgePlay = () => { if (Game.state !== 'title') return null; if (Save.load()) { Game.go('play', { save: Save.data }); return 'Continued the saved run.'; } Game.go('play'); return 'Started a new run.'; };
 });

@@ -176,6 +176,7 @@ const CFG = {
   LAIR: { below: 40, toBank: 0.25, stand: 90 }, // stand: how far up the bank the Studio's jump to the ogre puts the player
   TREE_JUMP: { away: 500, clear: 140, stand: 46, berries: 2 }, // the Studio's jump "A shaken tree" (and ?at=tree): how far from town the tree is at least, how far its nearest other tree (a lone tree, so the player is not hidden in a grove), how far south of it the player stands, and the berries that fall
   WELL_JUMP: { hp: 12, gold: 7, fame: -2, stand: 50 }, // the Studio's jump "The well" (and ?at=well): the player's health, gold and fame (below zero, to show it), and how far south of the well they stand
+  NAMES_JUMP: { items: ['ring-of-the-dead-king', 'odd-scabbard', 'sheathed-oldguard-blade', 'war-banner', 'bread', 'bread'] }, // the Studio's jump "Long names in the bag" (and ?at=names): the things with the longest names and notes, to see the bag screen keep them in their slots
   FOOD_JUMP: { hp: 12, foods: ['bread', 'bread', 'honey-bun', 'berry-pie'] }, // the Studio's jump "Food in the bag" (and ?at=food): the player's health and the food put in the bag
   PIER_JUMP: { back: 30 }, // the Studio's jump "The pier" (and ?at=pier): how far back from the pier's end the player stands, facing the sea
   // fishing off the pier's end (js/fishing.js, after Fishmonger's cast / bite / reel). meter: how fast the power meter sweeps (whole bars a

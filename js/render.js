@@ -84,6 +84,22 @@ const Render = {
     if (v.armour) out.push('takes ' + Math.round(v.armour * 100) + '% off each hit'); if (v.weight) out.push('weight ' + v.weight + ' (strength lifts it)'); if (v.speed_bonus) out.push(v.speed_bonus > 0 ? 'walk ' + v.speed_bonus + ' faster' : 'walk ' + -v.speed_bonus + ' slower');
     if (v.dash_speed) out.push('double-tap a direction to dash'); if (v.shot === 'bolt') out.push('the sling throws magic bolts');
     if (v.mend_every) out.push('heals ' + v.heal + ' every ' + v.mend_every + ' s'); for (const k of World.ATTRS) if (v[k]) out.push(k + ' +' + v[k]); /* a worn thing raising an attribute (the family ring) */ if (v.note) out.push(v.note); return out; },
+  /* the string s cut into lines no wider than w at size px (bold, the kit's font); words stay whole, so one word wider than w
+     is a line of its own that is still too wide (textW squeezes it) */
+  wrap(s, w, size) { const c = Draw.ctx, out = []; let line = ''; c.font = `bold ${size}px ${Draw.FONT}`;
+    for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (line && c.measureText(t).width > w) { out.push(line); line = word; } else line = t; }
+    if (line) out.push(line); return out; },
+  /* one line of text kept inside w: drawn as it is when it fits, else squeezed sideways about x until it does */
+  textW(s, x, y, w, size, color, align) { const c = Draw.ctx; c.font = `bold ${size}px ${Draw.FONT}`; const tw = c.measureText(s).width;
+    if (tw <= w) { Draw.text(s, x, y, size, color, align); return; } c.save(); c.translate(x, y); c.scale(w / tw, 1); Draw.text(s, 0, 0, size, color, align); c.restore(); },
+  /* text kept inside a box (x, y the top left, or the top middle when align is 'center'; w wide, h tall): the paragraphs wrapped to
+     w, shrinking a point at a time from size toward min until every line fits in w and all of them in h (a line is 1.25 × size tall).
+     What still does not fit at min is cut and its last line ends in "…". Returns the height it used, so text below can follow it */
+  textBox(paras, x, y, w, h, size, min, color, align) { const c = Draw.ctx; let z = size, L = [];
+    for (;; z--) { L = [].concat(...paras.map(p => this.wrap(p, w, z))); c.font = `bold ${z}px ${Draw.FONT}`;
+      if ((L.length * Math.round(z * 1.25) <= h && L.every(l => c.measureText(l).width <= w)) || z <= min) break; }
+    const lh = Math.round(z * 1.25), n = Math.max(1, Math.min(L.length, Math.floor(h / lh))); if (n < L.length) { L = L.slice(0, n); L[n - 1] += '…'; }
+    L.forEach((l, j) => this.textW(l, x, y + lh / 2 + j * lh, w, z, color, align)); return L.length * lh; },
   /* the HUD's scale: bigger on a touch screen, where the canvas is shown small (an upright phone) */
   hudK() { return Game.uiScale * (Input.touch ? CFG.HUD.touch : 1); },
   bagRect() { const k = this.hudK(); return { x: 20 * k, y: 118 * k, w: 120 * k, h: 40 * k }; },

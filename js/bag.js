@@ -50,6 +50,8 @@ Object.assign(World, {
      the player is already at full health; its piece heals and uses one up (js/pieces/group-food.js) */
   isFood(o) { return !!o && o.slot === 'bag' && +o.heal > 0; },
   eatAt(i) { const o = this.itemAt(i), p = this.player; if (!this.isFood(o)) return false; this.emit('eat', o.key, { slot: i, full: p.hp >= p.max_hp }, o); return true; },
+  /* the Studio's jump (and ?at=names): the things with the longest names in the bag, to see the bag screen fit them */
+  toNames() { CFG.NAMES_JUMP.items.forEach(k => this.giveItem(k)); },
   /* the Studio's jump (and ?at=food): food in the bag and the player hurt, so eating shows at once */
   toFood() { const J = CFG.FOOD_JUMP; J.foods.forEach(k => this.giveItem(k)); this.player.hp = J.hp; },
   /* the bag slot of the food the autopilot would eat now (its health at CFG.BOT.eatAt of the most or less), or -1 */
