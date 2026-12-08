@@ -58,8 +58,9 @@ const Stage = {
       if (k === K.water) cells.push([p.x, -W.depth, p.y, c, W.depth - W.waterDrop, c, this.pick(P.water, h)]);
       else cells.push([p.x, -W.depth, p.y, c, W.depth, c, this.pick(k === K.plaza ? P.plaza : k === K.path ? P.path : P.grass, h)]); }
     this.many(g, cells);
-    /* beyond the map's edge the meadow goes on (the border trees keep the player in), so the sky never shows through the ground */
-    const outer = new this.T.Mesh(new this.T.PlaneGeometry(W.size * 4, W.size * 4), this.mat(P.grass[2])); outer.rotation.x = -Math.PI / 2; outer.position.y = -W.depth - 1; g.add(outer); this.outer = outer;
+    /* beyond the map's edge the meadow goes on (the border trees keep the player in), so the sky never shows through the ground; it lies
+       below the areas' base slabs (their tops at -W.depth - 1), never level with one, or the two would flicker as the camera moves */
+    const outer = new this.T.Mesh(new this.T.PlaneGeometry(W.size * 4, W.size * 4), this.mat(P.grass[2])); outer.rotation.x = -Math.PI / 2; outer.position.y = -W.depth - 3; g.add(outer); this.outer = outer;
     /* trees: a lilac trunk and two stacked canopy blocks, a few colours of leaves */
     const trunks = [], low = [], top = [];
     for (const t of Wd.trees) { const s = t.s, col = this.pick(P.leaves, t.look * 97), th = 30 * s;
@@ -196,7 +197,7 @@ const Stage = {
       cells.push([x, -W.depth, y, c, W.depth - (k === K.lane ? 1 : 0), c, this.pick(col[k], h)]); }
     this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.moss[1], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2);
     const st = []; for (const s of a.stones) { const col = this.pick(P.headstone, s.look * 7), lean = s.tilt * 20;
-      st.push([s.x, 0, s.y + 24, 26, 4, 36, P.plot[1]], [s.x, 0, s.y + 4, 24, 4, 6, P.stoneMoss]); /* the grave's low mound before it, moss at its foot */
+      st.push([s.x, 0, s.y + 24, 26, 4, 36, P.plot[1]], [s.x, 0, s.y + 3.5, 24, 4, 5, P.stoneMoss]); /* the grave's low mound before it, moss at its foot (up to the mound's edge, not under it: two tops level would flicker) */
       if (s.kind === 1) st.push([s.x, 0, s.y, 7, 36, 7, col], [s.x + lean * 0.5, 22, s.y, 24, 7, 7, col]); /* a cross */
       else if (s.kind === 2) st.push([s.x, 0, s.y, 26, 20, 9, col], [s.x + lean * 0.4, 20, s.y, 18, 6, 9, col], [s.x + lean * 0.6, 26, s.y, 10, 3, 9, col]); /* a rounded stone */
       else st.push([s.x, 0, s.y, 22, 28, 7, col], [s.x + lean * 0.5, 28, s.y, 15, 5, 7, col], [s.x - 5, 10, s.y + 3.5, 12, 2, 1, P.cryptDark]); } /* a slab, its line of lettering */
@@ -381,7 +382,7 @@ const Stage = {
     for (let j = 0; j < a.m; j++) for (let i = 0; i < a.n; i++) { const k = a.cells[j * a.n + i], h = (i * 7 + j * 13 + ((i * j) % 5)), x = a.gx0 + (i + 0.5) * c, y = a.gy0 + (j + 0.5) * c;
       if (x < a.x0 - c || x > a.x1 + c || y < a.y0 - c || y > a.y1 + c) continue; /* past its edges the meadow is one slab (below): only seen, never walked, and far fewer blocks */
       cells.push([x, -W.depth, y, c, W.depth - (k === K.street || k === K.square ? 1 : 0), c, this.pick(col[k], h)]); }
-    this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.grass[2], (a.gx0 + a.gx1) / 2, -W.depth - 1, (a.gy0 + a.gy1) / 2);
+    this.many(g, cells); this.box(g, a.gx1 - a.gx0, W.depth, a.gy1 - a.gy0, P.grass[2], (a.gx0 + a.gx1) / 2, -W.depth * 2 - 1, (a.gy0 + a.gy1) / 2); /* the slab below the cells' bottoms, like every area's: topping at -1 it lay level with the sunk streets and flickered through them */
     /* the walls: each side in two runs either side of its gate, battlements along the top */
     const stone = [], h = a.half, t = C.wall, seg = (x1, y1, x2, y2, k) => { const horiz = y1 === y2, len = Math.abs(horiz ? x2 - x1 : y2 - y1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, wc = this.pick(P.cityWall, k);
       stone.push([mx, -W.depth, my, horiz ? len : t, C.wallH + W.depth, horiz ? t : len, wc]);
@@ -412,9 +413,10 @@ const Stage = {
      rolls in from span out at sea and sinks as it reaches the shore */
   waves(t) { const w = this.wave; if (!w) return; const V = CFG.WAVES, W = CFG.WORLD, a = w.a, o = this.tmp || (this.tmp = new this.T.Object3D()); o.rotation.set(0, 0, 0);
     for (let i = 0; i < w.n; i++) { const v = w.v0 + (i + 0.5) * V.foam, su = World.shoreU(a, v), k = 0.5 + 0.5 * Math.sin(t * V.washSpeed + v * 0.012), L = k * V.wash + 8;
-      o.position.set(World.xAt(a, su + 4 - L / 2), -1, a.cy + v); o.scale.set(L, 2, V.foam * 0.92); o.updateMatrix(); w.foam.setMatrixAt(i, o.matrix);
+      o.position.set(World.xAt(a, su + 4 - L / 2), (V.foamTop - 2) / 2, a.cy + v); o.scale.set(L, V.foamTop + 2, V.foam * 0.92); /* from below the wet sand to foamTop over the sand, never level with it */ o.updateMatrix(); w.foam.setMatrixAt(i, o.matrix);
       for (let r = 0; r < V.rows; r++) { const ph = (t * V.speed / V.span + r / V.rows + i * 0.013) % 1, rise = Math.sin(ph * Math.PI), u = su + V.span * (1 - ph);
-        o.position.set(World.xAt(a, u), -W.waterDrop + rise * V.height * 0.5, a.cy + v); o.scale.set(10 + rise * 10, Math.max(0.01, rise * V.height), V.foam * 0.95); o.updateMatrix(); w.swell.setMatrixAt(i * V.rows + r, o.matrix); } }
+        const hh = rise * V.height, up = hh > V.lip; /* a swell lower than lip over the sea is sunk out of sight, not left a hair over the water to flicker */
+        o.position.set(World.xAt(a, u), up ? -W.waterDrop - 0.5 + hh / 2 : -W.waterDrop - 2, a.cy + v); o.scale.set(10 + rise * 10, up ? hh + 1 : 1, V.foam * 0.95); o.updateMatrix(); w.swell.setMatrixAt(i * V.rows + r, o.matrix); } }
     w.foam.instanceMatrix.needsUpdate = true; w.swell.instanceMatrix.needsUpdate = true; },
   /* a signpost: a post with a board pointing the way it leads, a stripe of the place's colour on the board (sea blue, the City's lilac roofs, the Desert's sand, the Graveyard's grey stone, or grass green back to the forest) */
   signpost(parent, o) { const P = CFG.PAL, m = new this.T.Group(); m.position.set(o.x, 0, o.y); m.rotation.y = -o.face; parent.add(m);

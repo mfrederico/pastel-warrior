@@ -374,8 +374,9 @@ const CFG = {
     mapTitle: 'MAP · THE SEASIDE', name: 'The Seaside' },
   // the Seaside's waves (js/stage.js): foam washing up the sand (wash: how far, washSpeed how fast; foam its blocks' length along the shore)
   // and swells rolling in (rows of them, span how far out they start, speed how fast they roll, height how high a swell rises); after
-  // Fishmonger's lake, whose water swells on a few sines
-  WAVES: { wash: 34, washSpeed: 1.3, foam: 40, rows: 5, span: 420, speed: 70, height: 5 },
+  // Fishmonger's lake, whose water swells on a few sines; foamTop: how far the foam stands over the sand, lip: the least a swell shows over
+  // the sea (lower, it is sunk out of sight): both keep the water's tops off the ground's, which would flicker
+  WAVES: { wash: 34, washSpeed: 1.3, foam: 40, rows: 5, span: 420, speed: 70, height: 5, foamTop: 0.5, lip: 0.4 },
   // quests and the saved run: the "!" (a quest to give) and "?" (ready to hand in) over a giver's head, how high (world units) and how
   // big they are drawn, how fast they bob; the colour of the "Run saved" message
   QUEST: { markH: 96, markSize: 40, bob: 4, offer: '#ffcf4a', ready: '#7fd6a0', saved: '#8fcfa8', touchY: 80 }, // touchY: how far down (canvas units) the HUD's quest list moves on a touch screen, below the corner buttons
